@@ -1,0 +1,10 @@
+Recette du paquet neohome-socle (Node.js, modules du serveur, pilotes Z-Wave, Zigbee et Matter).
+
+La version du socle se calcule sur ce fichier et sur les fichiers de dépendances
+(package-lock.json à la racine, package.json et package-lock.json de zwave/, zigbee/ et matter/).
+Tant qu'aucun ne change, le socle garde la même version et les machines ne le retéléchargent pas.
+
+Quand on change autre chose qui compte pour le socle (la version de Node.js, ce que build.sh
+garde ou retire des modules), augmenter le numéro ci-dessous pour forcer un nouveau socle.
+
+Révision : 1

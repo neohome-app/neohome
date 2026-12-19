@@ -1,0 +1,605 @@
+{
+ "mode": {
+  "mode": "home",
+  "arrival": null,
+  "preheatMinutes": 240,
+  "since": 0,
+  "effective": "home",
+  "preheatAt": null
+ },
+ "temps": {
+  "comfort": 20,
+  "eco": 17,
+  "night": 16,
+  "frost": 8
+ },
+ "labels": {
+  "comfort": "Confort",
+  "eco": "Éco",
+  "night": "Nuit",
+  "frost": "Hors-gel"
+ },
+ "programs": [
+  {
+   "id": "semaine-type",
+   "name": "Semaine type",
+   "days": {
+    "1": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:30",
+      "preset": "eco"
+     },
+     {
+      "at": "17:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "2": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:30",
+      "preset": "eco"
+     },
+     {
+      "at": "17:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "3": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:30",
+      "preset": "eco"
+     },
+     {
+      "at": "17:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "4": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:30",
+      "preset": "eco"
+     },
+     {
+      "at": "17:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "5": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:30",
+      "preset": "eco"
+     },
+     {
+      "at": "17:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "23:00",
+      "preset": "night"
+     }
+    ],
+    "6": [
+     {
+      "at": "08:00",
+      "preset": "comfort"
+     },
+     {
+      "at": "23:00",
+      "preset": "night"
+     }
+    ],
+    "7": [
+     {
+      "at": "08:00",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ]
+   }
+  },
+  {
+   "id": "chambre",
+   "name": "Chambre",
+   "days": {
+    "1": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "2": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "3": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "4": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ],
+    "5": [
+     {
+      "at": "06:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "08:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "23:00",
+      "preset": "night"
+     }
+    ],
+    "6": [
+     {
+      "at": "08:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "10:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "23:00",
+      "preset": "night"
+     }
+    ],
+    "7": [
+     {
+      "at": "08:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "10:00",
+      "preset": "eco"
+     },
+     {
+      "at": "20:30",
+      "preset": "comfort"
+     },
+     {
+      "at": "22:30",
+      "preset": "night"
+     }
+    ]
+   }
+  },
+  {
+   "id": "maison-vide",
+   "name": "Maison vide",
+   "days": {
+    "1": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ],
+    "2": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ],
+    "3": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ],
+    "4": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ],
+    "5": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ],
+    "6": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ],
+    "7": [
+     {
+      "at": "00:00",
+      "preset": "frost"
+     }
+    ]
+   }
+  }
+ ],
+ "rooms": [
+  {
+   "room": "technique",
+   "programId": null,
+   "programName": null,
+   "override": null,
+   "target": null,
+   "applied": null,
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": null,
+    "valves": [],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Technique",
+   "heaters": 0
+  },
+  {
+   "room": "couloir-rdc",
+   "programId": null,
+   "programName": null,
+   "override": null,
+   "target": null,
+   "applied": null,
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": null,
+    "valves": [],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Couloir RDC",
+   "heaters": 0
+  },
+  {
+   "room": "cuisine",
+   "programId": "semaine-type",
+   "programName": "Semaine type",
+   "override": null,
+   "target": {
+    "source": "program",
+    "preset": "comfort",
+    "setpoint": 20,
+    "frost": false,
+    "since": 1793291400000,
+    "next": {
+     "at": 1793309400000,
+     "preset": "night",
+     "setpoint": 16
+    }
+   },
+   "applied": {
+    "key": "heat:20",
+    "at": 1793305834658,
+    "setpoints": {
+     "trv-cuisine": 20
+    }
+   },
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": 20,
+    "valves": [
+     {
+      "deviceId": "trv-cuisine",
+      "name": "Radiateur cuisine",
+      "corrected": false,
+      "skipped": null,
+      "temperature": null,
+      "temperatureAt": null,
+      "offset": null,
+      "next": 20,
+      "sent": 20,
+      "lastCorrectionAt": null,
+      "issue": null
+     }
+    ],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Cuisine",
+   "heaters": 1
+  },
+  {
+   "room": "salon",
+   "programId": "semaine-type",
+   "programName": "Semaine type",
+   "override": {
+    "preset": "comfort",
+    "until": 1793309400000,
+    "at": 1793305834683
+   },
+   "target": {
+    "source": "override",
+    "preset": "comfort",
+    "setpoint": 20,
+    "frost": false,
+    "since": 1793305834683,
+    "next": {
+     "at": 1793309400000,
+     "preset": "night",
+     "setpoint": 16
+    }
+   },
+   "applied": {
+    "key": "heat:20",
+    "at": 1793305834658,
+    "setpoints": {
+     "trv-salon": 20
+    }
+   },
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": 20,
+    "valves": [
+     {
+      "deviceId": "trv-salon",
+      "name": "Radiateur salon",
+      "corrected": false,
+      "skipped": null,
+      "temperature": null,
+      "temperatureAt": null,
+      "offset": null,
+      "next": 20,
+      "sent": 20,
+      "lastCorrectionAt": null,
+      "issue": null
+     }
+    ],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Salon",
+   "heaters": 1
+  },
+  {
+   "room": "entree",
+   "programId": null,
+   "programName": null,
+   "override": null,
+   "target": null,
+   "applied": null,
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": null,
+    "valves": [
+     {
+      "deviceId": "trv-entree",
+      "name": "Radiateur entrée",
+      "corrected": false,
+      "skipped": null,
+      "temperature": null,
+      "temperatureAt": null,
+      "offset": null,
+      "next": null,
+      "sent": null,
+      "lastCorrectionAt": null,
+      "issue": null
+     }
+    ],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Entrée",
+   "heaters": 1
+  },
+  {
+   "room": "chambre-rdc",
+   "programId": null,
+   "programName": null,
+   "override": null,
+   "target": null,
+   "applied": null,
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": null,
+    "valves": [
+     {
+      "deviceId": "trv-chambre-rdc",
+      "name": "Radiateur chambre RDC",
+      "corrected": false,
+      "skipped": null,
+      "temperature": null,
+      "temperatureAt": null,
+      "offset": null,
+      "next": null,
+      "sent": null,
+      "lastCorrectionAt": null,
+      "issue": null
+     }
+    ],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Chambre RDC",
+   "heaters": 1
+  },
+  {
+   "room": "sous-sol",
+   "programId": null,
+   "programName": null,
+   "override": null,
+   "target": null,
+   "applied": null,
+   "lastError": null,
+   "calibration": {
+    "sensor": null,
+    "correction": false,
+    "windowDetection": false,
+    "room": null,
+    "wanted": null,
+    "valves": [
+     {
+      "deviceId": "trv-sous-sol-couloir",
+      "name": "Radiateur couloir sous-sol",
+      "corrected": false,
+      "skipped": null,
+      "temperature": null,
+      "temperatureAt": null,
+      "offset": null,
+      "next": null,
+      "sent": null,
+      "lastCorrectionAt": null,
+      "issue": null
+     }
+    ],
+    "window": null,
+    "failure": {
+     "belowSince": null,
+     "alertedAt": null
+    },
+    "fallback": null
+   },
+   "name": "Sous-sol",
+   "heaters": 1
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "room": "chambre-rdc",
+ "programId": "chambre",
+ "programName": "Chambre",
+ "override": {
+  "setpoint": 20.5,
+  "until": 1793309400000,
+  "at": 1793305905555
+ },
+ "target": {
+  "source": "override",
+  "preset": null,
+  "setpoint": 20.5,
+  "frost": false,
+  "since": 1793305905555,
+  "next": {
+   "at": 1793309400000,
+   "preset": "night",
+   "setpoint": 16
+  }
+ },
+ "applied": null,
+ "lastError": null,
+ "calibration": {
+  "sensor": null,
+  "correction": false,
+  "windowDetection": false,
+  "room": null,
+  "wanted": 20.5,
+  "valves": [
+   {
+    "deviceId": "trv-chambre-rdc",
+    "name": "Radiateur chambre RDC",
+    "corrected": false,
+    "skipped": null,
+    "temperature": null,
+    "temperatureAt": null,
+    "offset": null,
+    "next": 20.5,
+    "sent": null,
+    "lastCorrectionAt": null,
+    "issue": null
+   }
+  ],
+  "window": null,
+  "failure": {
+   "belowSince": null,
+   "alertedAt": null
+  },
+  "fallback": null
+ }
+}

@@ -1,0 +1,12 @@
+[Unit]
+Description=Mise à jour de NeoHome (avec retour arrière)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/neohome/bin/neohome-update
+# /var/lib/neohome-update : dossier du service (root), où il note l'avancement. L'appli peut le lire, pas l'écrire.
+StateDirectory=neohome-update
+StateDirectoryMode=0755
+# Pas de [Install] : ce service est lancé à la demande par l'appli, jamais au démarrage.

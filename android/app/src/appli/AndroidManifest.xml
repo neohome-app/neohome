@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Forme « appli » : NeoHome comme une appli ordinaire. Pas d'écran d'accueil (celui de la box reste en place),
+     donc pas besoin non plus de connaître les apps les plus utilisées. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:node="remove" />
+
+    <application>
+        <activity
+            android:name="fr.neovation.neohome.tv.LauncherActivity"
+            tools:node="remove" />
+    </application>
+</manifest>

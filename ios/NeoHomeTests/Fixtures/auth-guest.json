@@ -1,0 +1,26 @@
+{
+ "mode": "builtin",
+ "loggedIn": true,
+ "setupDone": true,
+ "needsAdmin": false,
+ "legacyPassword": false,
+ "site": "La Grange",
+ "user": {
+  "id": "43806990-0eac-40e5-b474-4f5e470b13ca",
+  "name": "Famille Martin",
+  "email": "invite@example.fr",
+  "role": "guest",
+  "scope": "guest",
+  "rooms": [
+   "chambre-rdc",
+   "salon"
+  ],
+  "bounds": {
+   "min": 17,
+   "max": 21
+  },
+  "validFrom": 1793302305496,
+  "validTo": 1793737905496
+ },
+ "error": null
+}

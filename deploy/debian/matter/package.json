@@ -1,0 +1,8 @@
+{
+  "name": "neohome-matter",
+  "private": true,
+  "description": "Contrôleur Matter de NeoHome (matter-server, projet matter.js), embarqué dans le paquet Debian.",
+  "dependencies": {
+    "matter-server": "1.6.1"
+  }
+}

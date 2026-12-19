@@ -1,0 +1,9 @@
+{
+  "name": "neohome-zigbee",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pilote de la clé Zigbee pour NeoHome installé sans Docker (paquet Debian) : Zigbee2MQTT. Logiciel libre sous GPL-3.0, embarqué tel quel.",
+  "dependencies": {
+    "zigbee2mqtt": "2.14.4"
+  }
+}

@@ -1,0 +1,69 @@
+{
+ "room": "cuisine",
+ "programId": "semaine-type",
+ "programName": "Semaine type",
+ "override": null,
+ "target": {
+  "source": "program",
+  "preset": "comfort",
+  "setpoint": 20,
+  "frost": false,
+  "since": 1793291400000,
+  "next": {
+   "at": 1793309400000,
+   "preset": "night",
+   "setpoint": 16
+  }
+ },
+ "applied": {
+  "key": "heat:20",
+  "at": 1793305834658,
+  "setpoints": {
+   "trv-cuisine": 20
+  }
+ },
+ "lastError": null,
+ "calibration": {
+  "sensor": {
+   "deviceId": "th-cuisine",
+   "key": "temperature",
+   "name": "Thermomètre cuisine",
+   "label": "Température"
+  },
+  "correction": true,
+  "windowDetection": true,
+  "room": {
+   "value": 18.6,
+   "last": 18.7,
+   "at": 1793291400000
+  },
+  "wanted": 20,
+  "valves": [
+   {
+    "deviceId": "trv-cuisine",
+    "name": "Radiateur cuisine",
+    "corrected": true,
+    "skipped": null,
+    "temperature": 21.4,
+    "temperatureAt": 1793291400000,
+    "offset": 2.8,
+    "next": 22.5,
+    "sent": 22,
+    "lastCorrectionAt": 1793291400000,
+    "issue": null
+   }
+  ],
+  "window": {
+   "phase": "open",
+   "since": 1793291400000,
+   "until": 1793292300000,
+   "from": 19.4,
+   "to": 18.2
+  },
+  "failure": {
+   "belowSince": null,
+   "alertedAt": null
+  },
+  "fallback": null
+ }
+}

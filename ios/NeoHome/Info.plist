@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyLists-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Fusionné avec l'Info.plist généré par Xcode (GENERATE_INFOPLIST_FILE) :
+	     lien neohome://connect?server=…&email=… (page /app du serveur, QR code du site). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>fr.neovation.neohome.connect</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>neohome</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Contrôleur sur le réseau de la maison : adresse par défaut http://neohome.local:8080.
+	     iOS bloque le HTTP simple vers les noms en .local sans cette autorisation (les adresses IP
+	     passent déjà) ; le reste d'Internet reste en HTTPS obligatoire. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NeoHome se connecte au contrôleur NeoHome installé sur le réseau de ta maison pour afficher et piloter tes appareils.</string>
+</dict>
+</plist>

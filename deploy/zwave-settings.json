@@ -1,0 +1,14 @@
+{
+  "zwave": {
+    "port": "/dev/zwave",
+    "serverEnabled": true,
+    "serverPort": 3000,
+    "serverHost": "0.0.0.0",
+    "logEnabled": true,
+    "logLevel": "info",
+    "commandsTimeout": 30,
+    "enableStatistics": false
+  },
+  "mqtt": { "disabled": true },
+  "gateway": { "type": 0, "payloadType": 0, "nodeNames": true, "hassDiscovery": false, "logEnabled": true }
+}

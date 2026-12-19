@@ -1,0 +1,29 @@
+[Unit]
+Description=NeoHome — clé Z-Wave (Z-Wave JS)
+Documentation=https://neohome.fr
+After=network.target
+Before=neohome.service
+# Créé par neohome-setup quand une clé Z-Wave est branchée.
+ConditionPathExists=/etc/neohome/zwave.env
+
+[Service]
+User=neohome
+Group=neohome
+# Accès au port série de la clé.
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/neohome/zwave
+Environment=NODE_ENV=production
+Environment=ZWAVE_CACHE=/var/lib/neohome/zwave
+EnvironmentFile=/etc/neohome/zwave.env
+ExecStart=/opt/neohome/node/bin/node node_modules/.bin/zwave-server ${ZWAVE_DEVICE} --config /opt/neohome/zwave/config.cjs --port 3000 --host 127.0.0.1 --disable-dns-sd --reconnect
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

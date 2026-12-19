@@ -1,0 +1,332 @@
+# Contenu du manuel d'installation, en trois langues.
+# Chaque section : (titre, [blocs]) ; un bloc est ("p", texte) | ("steps", [..]) | ("code", texte)
+# | ("table", [entêtes], [[..]]) | ("img", fichier, légende) | ("note", texte) | ("h3", texte) | ("list", [..])
+
+INSTALL = "curl -fsSL https://apt.neohome.fr/install.sh | sudo sh"
+UPDATE = "sudo apt update && sudo apt install --only-upgrade neohome"
+
+T = {}
+
+T["fr"] = {
+    "lang": "fr",
+    "title": "Manuel d'installation",
+    "subtitle": "Du Raspberry Pi tout neuf à la maison qui se pilote toute seule, en une demi-heure.",
+    "edition": "Version bêta · décembre 2026",
+    "toc": "Sommaire",
+    "page": "Page",
+    "footer": "NeoHome · Manuel d'installation",
+    "sections": [
+        ("Avant de commencer", [
+            ("p", "NeoHome tourne sur un petit ordinateur posé dans la maison, en général un Raspberry Pi. Tout se passe chez toi : pas de compte en ligne obligatoire, pas de cloud, et le chauffage continue de fonctionner même si Internet tombe."),
+            ("h3", "Le matériel"),
+            ("table", ["", "Conseillé", "Remarque"], [
+                ["Ordinateur", "Raspberry Pi 5 ou 4 (2 Go de mémoire ou plus)", "NeoHome est léger : un Raspberry Pi plus ancien convient aussi, tout comme un mini-PC sous Debian ou Ubuntu, ou un PC Windows."],
+                ["Stockage", "Carte microSD 32 Go (classe A1) ou petit SSD USB", "Le SSD dure plus longtemps qu'une carte SD."],
+                ["Alimentation", "Le bloc officiel du Raspberry Pi", "Une alimentation trop faible cause des pannes bizarres."],
+                ["Clé Z-Wave", "Zooz ZST39 (série 800)", "Pour les têtes thermostatiques, prises, capteurs Z-Wave."],
+                ["Clé Zigbee", "SONOFF Dongle Plus MG24", "Pour les capteurs, prises et ampoules Zigbee (Aqara, IKEA, Hue…)."],
+                ["Réseau", "Câble Ethernet vers la box", "Le Wi-Fi marche aussi."],
+            ]),
+            ("note", "Branche les clés Z-Wave et Zigbee sur une rallonge USB, à 50 cm au moins du Raspberry Pi : ses ondes brouillent la radio. Aucune clé n'est obligatoire : les appareils Wi-Fi (Shelly, ESPHome, WiZ) et Matter s'en passent."),
+        ]),
+        ("Préparer le Raspberry Pi", [
+            ("p", "Sur ton ordinateur habituel, installe <b>Raspberry Pi Imager</b> (raspberrypi.com/software), puis :"),
+            ("steps", [
+                "Choisis ton modèle de Raspberry Pi, puis le système <b>Raspberry Pi OS Lite (64-bit)</b>, rubrique « Raspberry Pi OS (other) ».",
+                "Choisis la carte microSD (ou le SSD) et clique sur <b>Suivant</b>, puis <b>Modifier réglages</b>.",
+                "Donne un nom à la machine : <code>neohome</code>. Choisis un nom d'utilisateur et un mot de passe. Si tu n'utilises pas de câble, indique ton Wi-Fi.",
+                "Dans l'onglet <b>Services</b>, active <b>SSH</b> avec mot de passe. Enregistre, puis écris la carte.",
+                "Mets la carte dans le Raspberry Pi, branche le réseau, les clés radio, puis l'alimentation. Il lui faut deux minutes pour démarrer.",
+            ]),
+            ("p", "Depuis ton ordinateur, ouvre un terminal (sous Windows : « Terminal » ou « PowerShell ») et connecte-toi :"),
+            ("code", "ssh ton-utilisateur@neohome.local"),
+            ("note", "Si <code>neohome.local</code> ne répond pas, cherche l'adresse du Raspberry Pi dans la liste des appareils de ta box (par exemple 192.168.1.20) et utilise-la à la place."),
+        ]),
+        ("Installer NeoHome", [
+            ("p", "Une seule commande, à coller dans le terminal du Raspberry Pi :"),
+            ("code", INSTALL),
+            ("p", "Le script ajoute le dépôt NeoHome, installe le paquet adapté à ta machine (64 bits, 32 bits ou PC), détecte les clés Z-Wave et Zigbee branchées, génère les clés de sécurité de tes réseaux radio et démarre tout. Compte cinq minutes. Il te demandera ton mot de passe une fois."),
+            ("h3", "Et ensuite ?"),
+            ("table", ["Situation", "Commande"], [
+                ["Tu branches une clé radio après l'installation", "<code>sudo neohome-setup</code>"],
+                ["Tu veux des appareils Matter (IKEA, Eve, Nanoleaf…)", "<code>sudo apt install bluez</code> puis <code>sudo neohome-setup --matter</code>"],
+                ["Tu veux vérifier que NeoHome tourne", "<code>systemctl status neohome</code>"],
+            ]),
+            ("note", "Pour les appareils Matter sur Thread (ampoules IKEA, capteurs à pile), il faut en plus une clé radio passée en firmware OpenThread et un routeur de bordure Thread. NeoHome le détecte s'il est là."),
+            ("h3", "Sous Windows"),
+            ("p", "Télécharge <b>NeoHome-Setup.exe</b> sur neohome.fr et lance-le (Windows peut afficher un avertissement : « Informations complémentaires », puis « Exécuter quand même »). Choisis tes clés Z-Wave et Zigbee dans la liste des ports COM proposée par l'installateur, et coche « Contrôleur Matter » si tu as des appareils Matter. NeoHome, les pilotes radio et l'assistant tournent comme services Windows et redémarrent tout seuls."),
+        ]),
+        ("Premier démarrage", [
+            ("p", "Sur n'importe quel ordinateur, tablette ou téléphone de la maison, ouvre :"),
+            ("code", "http://neohome.local:8080"),
+            ("p", "Un assistant te pose quatre questions : le nom de ta maison, sa commune (pour la météo et les heures du soleil), ses pièces, puis ton compte. Tu pourras tout changer ensuite."),
+            ("img", "setupc", "L'assistant de premier démarrage."),
+            ("p", "La langue (français, anglais, allemand) se choisit en bas de l'écran de connexion, et à tout moment dans les Réglages."),
+        ]),
+        ("Ajouter tes appareils", [
+            ("p", "Va dans <b>Appareils</b> › <b>Ajouter</b>, prépare ton appareil (branche-le ou mets ses piles), puis touche <b>Chercher mon appareil</b>. Pas besoin de savoir comment il communique : NeoHome écoute partout à la fois."),
+            ("img", "add", "Ajouter un appareil, avec le catalogue des modèles compatibles."),
+            ("table", ["Type", "Ce qu'il faut faire"], [
+                ["Z-Wave", "Pendant la recherche, appuie sur le bouton d'inclusion de l'appareil (souvent trois fois). S'il demande un code, saisis les 5 premiers chiffres du DSK imprimé sur son étiquette."],
+                ["Zigbee", "Mets l'appareil en mode appairage (voir sa notice) : il apparaît tout seul."],
+                ["Matter", "Saisis le code à 11 chiffres imprimé sous le QR code de l'appareil."],
+                ["Wi-Fi local", "Shelly, ESPHome et WiZ sont trouvés tout seuls sur le réseau ; sinon, ajoute-les par leur adresse IP."],
+            ]),
+            ("p", "Chaque appareil trouvé te propose une pièce. NeoHome lit tout ce qu'il sait faire ; tu gardes ce qui t'intéresse. Le champ de recherche sous le bouton dit si ton modèle est déjà connu : plus de 8 000 modèles sont référencés."),
+        ]),
+        ("Au quotidien", [
+            ("p", "L'accueil montre toute la maison d'un coup d'œil : la température de chaque pièce, l'écart avec dehors, la chaudière, les scènes en un clic."),
+            ("img", "home", "L'accueil."),
+            ("h3", "Sur le téléphone"),
+            ("imgphone", "phone", "NeoHome sur un téléphone."),
+            ("p", "Ouvre l'adresse de NeoHome dans le navigateur du téléphone, puis « Ajouter à l'écran d'accueil » : NeoHome s'ouvre alors comme une appli et peut t'envoyer des alertes. Sur iPhone, une appli NeoHome existe aussi."),
+            ("h3", "Hors de la maison"),
+            ("p", "L'accès à distance s'active dans <b>Réglages</b> › <b>Maison et pièces</b>. Sans lui, NeoHome reste joignable seulement depuis le réseau de la maison."),
+        ]),
+        ("Mises à jour et sauvegardes", [
+            ("h3", "Mettre à jour"),
+            ("code", UPDATE),
+            ("p", "Tes réglages, tes appareils et leur historique sont gardés. <code>sudo apt upgrade</code> met à jour NeoHome avec tout le reste du système."),
+            ("h3", "Ce qu'il faut sauvegarder"),
+            ("p", "Les sauvegardes automatiques se règlent dans <b>Réglages</b> › <b>Sauvegardes</b> (copie sur un autre disque ou en ligne). Garde aussi, une fois pour toutes, une copie de ces fichiers : sans eux, il faudrait ré-appairer tous les appareils."),
+            ("table", ["Quoi", "Où"], [
+                ["Clés de sécurité Z-Wave", "<code>/etc/neohome/zwave.env</code>"],
+                ["Réseau Zigbee (clés comprises)", "<code>/var/lib/neohome/zigbee/configuration.yaml</code>"],
+                ["Réseau Matter (clés comprises)", "<code>/var/lib/neohome/matter</code>"],
+                ["Base de données et sauvegardes", "<code>/var/lib/neohome/data</code>"],
+            ]),
+        ]),
+        ("En cas de souci", [
+            ("p", "Commence par la page <b>Santé</b> de l'appli : elle dit ce qui demande de l'attention et quoi faire (piles à changer, appareil muet, sauvegarde, disque, liaisons)."),
+            ("table", ["Ce que tu vois", "Que faire"], [
+                ["La page ne s'ouvre pas", "Vérifie que le Raspberry Pi est allumé et sur le réseau, puis <code>systemctl status neohome</code>."],
+                ["La clé Z-Wave ou Zigbee n'est pas vue", "Débranche-la, rebranche-la, puis <code>sudo neohome-setup</code>."],
+                ["Un appareil ne répond plus", "Rapproche-le, ou ajoute une prise Z-Wave entre lui et le Raspberry Pi : elle sert de relais."],
+                ["Une tête thermostatique sur pile tarde à réagir", "C'est normal : elle dort et se réveille toutes les quelques minutes pour prendre les ordres."],
+                ["Il faut voir ce qui se passe", "<code>journalctl -u neohome -f</code> (Z-Wave : <code>-u neohome-zwave</code>, Zigbee : <code>-u neohome-zigbee</code>)."],
+            ]),
+            ("h3", "Où sont les choses"),
+            ("table", ["", ""], [
+                ["Adresse de l'appli", "<code>http://neohome.local:8080</code>"],
+                ["Réglages avancés", "<code>/etc/neohome/neohome.env</code>, puis <code>sudo systemctl restart neohome</code>"],
+                ["Désinstaller", "<code>sudo apt remove neohome</code> garde les données ; <code>sudo apt purge neohome</code> efface tout."],
+            ]),
+        ]),
+    ],
+}
+
+T["en"] = {
+    "lang": "en",
+    "title": "Installation guide",
+    "subtitle": "From a brand-new Raspberry Pi to a home that runs itself, in half an hour.",
+    "edition": "Beta · December 2026",
+    "toc": "Contents",
+    "page": "Page",
+    "footer": "NeoHome · Installation guide",
+    "sections": [
+        ("Before you start", [
+            ("p", "NeoHome runs on a small computer kept at home, usually a Raspberry Pi. Everything stays with you: no online account required, no cloud, and the heating keeps working even when the Internet is down."),
+            ("h3", "Hardware"),
+            ("table", ["", "Recommended", "Note"], [
+                ["Computer", "Raspberry Pi 5 or 4 (2 GB of memory or more)", "NeoHome is lightweight: an older Raspberry Pi works too, as does a mini-PC running Debian or Ubuntu, or a Windows PC."],
+                ["Storage", "32 GB microSD card (class A1) or a small USB SSD", "An SSD lasts longer than an SD card."],
+                ["Power", "The official Raspberry Pi power supply", "A weak power supply causes strange failures."],
+                ["Z-Wave stick", "Zooz ZST39 (800 series)", "For Z-Wave thermostatic heads, plugs and sensors."],
+                ["Zigbee stick", "SONOFF Dongle Plus MG24", "For Zigbee sensors, plugs and bulbs (Aqara, IKEA, Hue…)."],
+                ["Network", "Ethernet cable to your router", "Wi-Fi works too."],
+            ]),
+            ("note", "Plug the Z-Wave and Zigbee sticks into a USB extension cable, at least 50 cm from the Raspberry Pi: its interference disturbs the radio. No stick is mandatory: Wi-Fi devices (Shelly, ESPHome, WiZ) and Matter devices do without."),
+        ]),
+        ("Prepare the Raspberry Pi", [
+            ("p", "On your usual computer, install <b>Raspberry Pi Imager</b> (raspberrypi.com/software), then:"),
+            ("steps", [
+                "Choose your Raspberry Pi model, then the <b>Raspberry Pi OS Lite (64-bit)</b> system, under “Raspberry Pi OS (other)”.",
+                "Choose the microSD card (or the SSD), click <b>Next</b>, then <b>Edit settings</b>.",
+                "Name the machine <code>neohome</code>. Pick a user name and a password. If you don't use a cable, enter your Wi-Fi.",
+                "In the <b>Services</b> tab, turn on <b>SSH</b> with password. Save, then write the card.",
+                "Put the card in the Raspberry Pi, plug in the network, the radio sticks, then the power. It needs two minutes to start.",
+            ]),
+            ("p", "From your computer, open a terminal (on Windows: “Terminal” or “PowerShell”) and connect:"),
+            ("code", "ssh your-user@neohome.local"),
+            ("note", "If <code>neohome.local</code> doesn't answer, look up the Raspberry Pi's address in your router's device list (for example 192.168.1.20) and use it instead."),
+        ]),
+        ("Install NeoHome", [
+            ("p", "One command, pasted into the Raspberry Pi's terminal:"),
+            ("code", INSTALL),
+            ("p", "The script adds the NeoHome repository, installs the package that suits your machine (64-bit, 32-bit or PC), detects the plugged-in Z-Wave and Zigbee sticks, generates the security keys of your radio networks and starts everything. Allow five minutes. It will ask for your password once."),
+            ("h3", "What next?"),
+            ("table", ["Situation", "Command"], [
+                ["You plug in a radio stick after installing", "<code>sudo neohome-setup</code>"],
+                ["You want Matter devices (IKEA, Eve, Nanoleaf…)", "<code>sudo apt install bluez</code> then <code>sudo neohome-setup --matter</code>"],
+                ["You want to check NeoHome is running", "<code>systemctl status neohome</code>"],
+            ]),
+            ("note", "Matter devices over Thread (IKEA bulbs, battery sensors) also need a radio stick with OpenThread firmware and a Thread border router. NeoHome detects it when present."),
+            ("h3", "On Windows"),
+            ("p", "Download <b>NeoHome-Setup.exe</b> from neohome.fr and run it (Windows may show a warning: “More info”, then “Run anyway”). Pick your Z-Wave and Zigbee sticks in the list of COM ports offered by the installer, and tick “Matter controller” if you have Matter devices. NeoHome, the radio drivers and the assistant run as Windows services and restart by themselves."),
+        ]),
+        ("First start", [
+            ("p", "On any computer, tablet or phone at home, open:"),
+            ("code", "http://neohome.local:8080"),
+            ("p", "A wizard asks four questions: your home's name, its town (for the weather and sun times), its rooms, then your account. You can change everything later."),
+            ("img", "setupc", "The first-start wizard."),
+            ("p", "The language (French, English, German) is chosen at the bottom of the sign-in screen, and at any time in Settings."),
+        ]),
+        ("Add your devices", [
+            ("p", "Go to <b>Devices</b> › <b>Add</b>, get your device ready (plug it in or put in its batteries), then tap <b>Look for my device</b>. No need to know how it communicates: NeoHome listens everywhere at once."),
+            ("img", "add", "Adding a device, with the catalogue of compatible models."),
+            ("table", ["Type", "What to do"], [
+                ["Z-Wave", "While searching, press the device's inclusion button (often three times). If it asks for a code, enter the first 5 digits of the DSK printed on its label."],
+                ["Zigbee", "Put the device in pairing mode (see its manual): it appears by itself."],
+                ["Matter", "Enter the 11-digit code printed under the device's QR code."],
+                ["Local Wi-Fi", "Shelly, ESPHome and WiZ are found on the network by themselves; otherwise, add them by their IP address."],
+            ]),
+            ("p", "Each device found offers you a room. NeoHome reads everything it can do; you keep what interests you. The search box under the button tells you whether your model is already known: more than 8,000 models are listed."),
+        ]),
+        ("Day to day", [
+            ("p", "The home screen shows the whole house at a glance: each room's temperature, the gap with outside, the boiler, one-click scenes."),
+            ("img", "home", "The home screen."),
+            ("h3", "On your phone"),
+            ("imgphone", "phone", "NeoHome on a phone."),
+            ("p", "Open NeoHome's address in the phone's browser, then “Add to Home Screen”: NeoHome then opens like an app and can send you alerts. There is also a NeoHome app for iPhone."),
+            ("h3", "Away from home"),
+            ("p", "Remote access is turned on in <b>Settings</b> › <b>Home and rooms</b>. Without it, NeoHome is only reachable from the home network."),
+        ]),
+        ("Updates and backups", [
+            ("h3", "Update"),
+            ("code", UPDATE),
+            ("p", "Your settings, your devices and their history are kept. <code>sudo apt upgrade</code> updates NeoHome along with the rest of the system."),
+            ("h3", "What to back up"),
+            ("p", "Automatic backups are set in <b>Settings</b> › <b>Backups</b> (copy to another disk or online). Also keep, once and for all, a copy of these files: without them, every device would need pairing again."),
+            ("table", ["What", "Where"], [
+                ["Z-Wave security keys", "<code>/etc/neohome/zwave.env</code>"],
+                ["Zigbee network (keys included)", "<code>/var/lib/neohome/zigbee/configuration.yaml</code>"],
+                ["Matter network (keys included)", "<code>/var/lib/neohome/matter</code>"],
+                ["Database and backups", "<code>/var/lib/neohome/data</code>"],
+            ]),
+        ]),
+        ("Troubleshooting", [
+            ("p", "Start with the app's <b>Health</b> page: it tells you what needs attention and what to do (batteries to change, silent device, backup, disk, links)."),
+            ("table", ["What you see", "What to do"], [
+                ["The page doesn't open", "Check the Raspberry Pi is on and on the network, then <code>systemctl status neohome</code>."],
+                ["The Z-Wave or Zigbee stick isn't seen", "Unplug it, plug it back in, then <code>sudo neohome-setup</code>."],
+                ["A device no longer responds", "Bring it closer, or add a Z-Wave plug between it and the Raspberry Pi: it acts as a relay."],
+                ["A battery thermostatic head is slow to react", "That's normal: it sleeps and wakes up every few minutes to take orders."],
+                ["You need to see what's going on", "<code>journalctl -u neohome -f</code> (Z-Wave: <code>-u neohome-zwave</code>, Zigbee: <code>-u neohome-zigbee</code>)."],
+            ]),
+            ("h3", "Where things are"),
+            ("table", ["", ""], [
+                ["App address", "<code>http://neohome.local:8080</code>"],
+                ["Advanced settings", "<code>/etc/neohome/neohome.env</code>, then <code>sudo systemctl restart neohome</code>"],
+                ["Uninstall", "<code>sudo apt remove neohome</code> keeps the data; <code>sudo apt purge neohome</code> erases everything."],
+            ]),
+        ]),
+    ],
+}
+
+T["de"] = {
+    "lang": "de",
+    "title": "Installationsanleitung",
+    "subtitle": "Vom nagelneuen Raspberry Pi zum Haus, das sich selbst steuert – in einer halben Stunde.",
+    "edition": "Beta · Dezember 2026",
+    "toc": "Inhalt",
+    "page": "Seite",
+    "footer": "NeoHome · Installationsanleitung",
+    "sections": [
+        ("Bevor du anfängst", [
+            ("p", "NeoHome läuft auf einem kleinen Computer im Haus, meist einem Raspberry Pi. Alles bleibt bei dir: kein Online-Konto nötig, keine Cloud, und die Heizung läuft weiter, auch wenn das Internet ausfällt."),
+            ("h3", "Die Hardware"),
+            ("table", ["", "Empfohlen", "Hinweis"], [
+                ["Computer", "Raspberry Pi 5 oder 4 (2 GB Speicher oder mehr)", "NeoHome ist schlank: Ein älterer Raspberry Pi geht auch, ebenso ein Mini-PC mit Debian oder Ubuntu oder ein Windows-PC."],
+                ["Speicher", "microSD-Karte 32 GB (Klasse A1) oder kleine USB-SSD", "Eine SSD hält länger als eine SD-Karte."],
+                ["Stromversorgung", "Das offizielle Raspberry-Pi-Netzteil", "Ein zu schwaches Netzteil verursacht seltsame Fehler."],
+                ["Z-Wave-Stick", "Zooz ZST39 (Serie 800)", "Für Z-Wave-Thermostatköpfe, Steckdosen und Sensoren."],
+                ["Zigbee-Stick", "SONOFF Dongle Plus MG24", "Für Zigbee-Sensoren, -Steckdosen und -Lampen (Aqara, IKEA, Hue…)."],
+                ["Netzwerk", "Ethernet-Kabel zum Router", "WLAN geht auch."],
+            ]),
+            ("note", "Steck die Z-Wave- und Zigbee-Sticks an ein USB-Verlängerungskabel, mindestens 50 cm vom Raspberry Pi entfernt: seine Störungen beeinträchtigen den Funk. Kein Stick ist Pflicht: WLAN-Geräte (Shelly, ESPHome, WiZ) und Matter-Geräte kommen ohne aus."),
+        ]),
+        ("Den Raspberry Pi vorbereiten", [
+            ("p", "Installiere auf deinem gewohnten Computer den <b>Raspberry Pi Imager</b> (raspberrypi.com/software), dann:"),
+            ("steps", [
+                "Wähle dein Raspberry-Pi-Modell, dann das System <b>Raspberry Pi OS Lite (64-bit)</b> unter „Raspberry Pi OS (other)“.",
+                "Wähle die microSD-Karte (oder die SSD), klicke auf <b>Weiter</b>, dann auf <b>Einstellungen bearbeiten</b>.",
+                "Nenne den Rechner <code>neohome</code>. Wähle einen Benutzernamen und ein Passwort. Ohne Kabel gib dein WLAN an.",
+                "Aktiviere im Reiter <b>Dienste</b> <b>SSH</b> mit Passwort. Speichern, dann die Karte beschreiben.",
+                "Steck die Karte in den Raspberry Pi, schließ Netzwerk und Funksticks an, dann den Strom. Er braucht zwei Minuten zum Starten.",
+            ]),
+            ("p", "Öffne auf deinem Computer ein Terminal (unter Windows: „Terminal“ oder „PowerShell“) und verbinde dich:"),
+            ("code", "ssh dein-benutzer@neohome.local"),
+            ("note", "Antwortet <code>neohome.local</code> nicht, such die Adresse des Raspberry Pi in der Geräteliste deines Routers (zum Beispiel 192.168.1.20) und nimm sie stattdessen."),
+        ]),
+        ("NeoHome installieren", [
+            ("p", "Ein einziger Befehl, im Terminal des Raspberry Pi eingefügt:"),
+            ("code", INSTALL),
+            ("p", "Das Skript fügt die NeoHome-Paketquelle hinzu, installiert das passende Paket für deinen Rechner (64 Bit, 32 Bit oder PC), erkennt die angeschlossenen Z-Wave- und Zigbee-Sticks, erzeugt die Sicherheitsschlüssel deiner Funknetze und startet alles. Rechne mit fünf Minuten. Es fragt einmal nach deinem Passwort."),
+            ("h3", "Und dann?"),
+            ("table", ["Situation", "Befehl"], [
+                ["Du steckst einen Funkstick nach der Installation ein", "<code>sudo neohome-setup</code>"],
+                ["Du willst Matter-Geräte (IKEA, Eve, Nanoleaf…)", "<code>sudo apt install bluez</code>, dann <code>sudo neohome-setup --matter</code>"],
+                ["Du willst prüfen, ob NeoHome läuft", "<code>systemctl status neohome</code>"],
+            ]),
+            ("note", "Matter-Geräte über Thread (IKEA-Lampen, Batteriesensoren) brauchen zusätzlich einen Funkstick mit OpenThread-Firmware und einen Thread-Border-Router. NeoHome erkennt ihn, wenn er da ist."),
+            ("h3", "Unter Windows"),
+            ("p", "Lade <b>NeoHome-Setup.exe</b> auf neohome.fr herunter und starte es (Windows zeigt eventuell eine Warnung: „Weitere Informationen“, dann „Trotzdem ausführen“). Wähle deine Z-Wave- und Zigbee-Sticks in der Liste der COM-Ports, die das Installationsprogramm anbietet, und kreuze „Matter-Controller“ an, wenn du Matter-Geräte hast. NeoHome, die Funktreiber und der Assistent laufen als Windows-Dienste und starten von selbst neu."),
+        ]),
+        ("Erster Start", [
+            ("p", "Öffne auf einem beliebigen Computer, Tablet oder Telefon im Haus:"),
+            ("code", "http://neohome.local:8080"),
+            ("p", "Ein Assistent stellt vier Fragen: den Namen deines Hauses, den Ort (für Wetter und Sonnenzeiten), die Räume, dann dein Konto. Du kannst später alles ändern."),
+            ("img", "setupc", "Der Assistent beim ersten Start."),
+            ("p", "Die Sprache (Französisch, Englisch, Deutsch) wählst du unten auf dem Anmeldebildschirm und jederzeit in den Einstellungen."),
+        ]),
+        ("Geräte hinzufügen", [
+            ("p", "Geh zu <b>Geräte</b> › <b>Hinzufügen</b>, bereite dein Gerät vor (einstecken oder Batterien einlegen) und tippe auf <b>Mein Gerät suchen</b>. Du musst nicht wissen, wie es kommuniziert: NeoHome lauscht überall gleichzeitig."),
+            ("img", "add", "Ein Gerät hinzufügen, mit dem Katalog kompatibler Modelle."),
+            ("table", ["Art", "Was zu tun ist"], [
+                ["Z-Wave", "Drück während der Suche die Inklusionstaste des Geräts (oft dreimal). Verlangt es einen Code, gib die ersten 5 Ziffern des DSK von seinem Etikett ein."],
+                ["Zigbee", "Versetz das Gerät in den Kopplungsmodus (siehe Anleitung): es erscheint von selbst."],
+                ["Matter", "Gib den 11-stelligen Code unter dem QR-Code des Geräts ein."],
+                ["Lokales WLAN", "Shelly, ESPHome und WiZ werden im Netz von selbst gefunden; sonst füge sie über ihre IP-Adresse hinzu."],
+            ]),
+            ("p", "Für jedes gefundene Gerät schlägt NeoHome einen Raum vor. NeoHome liest alles, was es kann; du behältst, was dich interessiert. Das Suchfeld unter der Taste sagt dir, ob dein Modell schon bekannt ist: über 8.000 Modelle sind erfasst."),
+        ]),
+        ("Im Alltag", [
+            ("p", "Der Startbildschirm zeigt das ganze Haus auf einen Blick: die Temperatur jedes Raums, den Unterschied zu draußen, den Heizkessel, Szenen mit einem Klick."),
+            ("img", "home", "Der Startbildschirm."),
+            ("h3", "Auf dem Telefon"),
+            ("imgphone", "phone", "NeoHome auf einem Telefon."),
+            ("p", "Öffne die Adresse von NeoHome im Browser des Telefons, dann „Zum Home-Bildschirm“: NeoHome öffnet sich dann wie eine App und kann dir Meldungen schicken. Fürs iPhone gibt es auch eine NeoHome-App."),
+            ("h3", "Unterwegs"),
+            ("p", "Der Fernzugriff wird unter <b>Einstellungen</b> › <b>Haus und Räume</b> aktiviert. Ohne ihn ist NeoHome nur aus dem Heimnetz erreichbar."),
+        ]),
+        ("Updates und Sicherungen", [
+            ("h3", "Aktualisieren"),
+            ("code", UPDATE),
+            ("p", "Deine Einstellungen, deine Geräte und ihr Verlauf bleiben erhalten. <code>sudo apt upgrade</code> aktualisiert NeoHome zusammen mit dem restlichen System."),
+            ("h3", "Was du sichern solltest"),
+            ("p", "Automatische Sicherungen stellst du unter <b>Einstellungen</b> › <b>Sicherungen</b> ein (Kopie auf eine andere Festplatte oder online). Bewahre außerdem einmalig eine Kopie dieser Dateien auf: ohne sie müssten alle Geräte neu gekoppelt werden."),
+            ("table", ["Was", "Wo"], [
+                ["Z-Wave-Sicherheitsschlüssel", "<code>/etc/neohome/zwave.env</code>"],
+                ["Zigbee-Netz (mit Schlüsseln)", "<code>/var/lib/neohome/zigbee/configuration.yaml</code>"],
+                ["Matter-Netz (mit Schlüsseln)", "<code>/var/lib/neohome/matter</code>"],
+                ["Datenbank und Sicherungen", "<code>/var/lib/neohome/data</code>"],
+            ]),
+        ]),
+        ("Wenn etwas nicht klappt", [
+            ("p", "Fang mit der Seite <b>Zustand</b> in der App an: sie sagt, was Aufmerksamkeit braucht und was zu tun ist (Batterien wechseln, stummes Gerät, Sicherung, Festplatte, Verbindungen)."),
+            ("table", ["Was du siehst", "Was zu tun ist"], [
+                ["Die Seite öffnet sich nicht", "Prüfe, ob der Raspberry Pi an und im Netz ist, dann <code>systemctl status neohome</code>."],
+                ["Der Z-Wave- oder Zigbee-Stick wird nicht erkannt", "Abziehen, wieder einstecken, dann <code>sudo neohome-setup</code>."],
+                ["Ein Gerät antwortet nicht mehr", "Bring es näher heran oder setz eine Z-Wave-Steckdose zwischen das Gerät und den Raspberry Pi: sie dient als Repeater."],
+                ["Ein Thermostatkopf mit Batterie reagiert verzögert", "Das ist normal: er schläft und wacht alle paar Minuten auf, um Befehle abzuholen."],
+                ["Du willst sehen, was passiert", "<code>journalctl -u neohome -f</code> (Z-Wave: <code>-u neohome-zwave</code>, Zigbee: <code>-u neohome-zigbee</code>)."],
+            ]),
+            ("h3", "Wo was liegt"),
+            ("table", ["", ""], [
+                ["Adresse der App", "<code>http://neohome.local:8080</code>"],
+                ["Erweiterte Einstellungen", "<code>/etc/neohome/neohome.env</code>, dann <code>sudo systemctl restart neohome</code>"],
+                ["Deinstallieren", "<code>sudo apt remove neohome</code> behält die Daten; <code>sudo apt purge neohome</code> löscht alles."],
+            ]),
+        ]),
+    ],
+}

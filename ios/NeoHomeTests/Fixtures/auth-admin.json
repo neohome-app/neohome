@@ -1,0 +1,23 @@
+{
+ "mode": "builtin",
+ "loggedIn": true,
+ "setupDone": true,
+ "needsAdmin": false,
+ "legacyPassword": false,
+ "site": "La Grange",
+ "user": {
+  "id": "50469802-0f52-4b9c-b79a-1518f329484e",
+  "name": "Alex",
+  "email": "admin@example.fr",
+  "role": "admin",
+  "scope": "admin",
+  "rooms": [],
+  "bounds": {
+   "min": 17,
+   "max": 21
+  },
+  "validFrom": null,
+  "validTo": null
+ },
+ "error": null
+}

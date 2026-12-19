@@ -1,0 +1,385 @@
+#!/usr/bin/env bash
+# NeoHome — réglage de l'installation (paquet Debian). Lancé à l'installation, relançable sans risque :
+#
+#   sudo neohome-setup                    détecte les clés Z-Wave et Zigbee branchées et (re)démarre NeoHome
+#   sudo neohome-setup --zwave <port>     impose le port de la clé Z-Wave (ex. /dev/serial/by-id/usb-…)
+#   sudo neohome-setup --no-zwave         NeoHome sans clé Z-Wave
+#   sudo neohome-setup --zigbee <port>    impose le port de la clé Zigbee
+#   sudo neohome-setup --no-zigbee        NeoHome sans clé Zigbee
+#   sudo neohome-setup --thread <port>    clé passée en Thread : jamais prise pour une clé Zigbee
+#   sudo neohome-setup --matter           active le contrôleur Matter (Bluetooth et routeur Thread détectés)
+#   sudo neohome-setup --no-matter        coupe le contrôleur Matter
+#   sudo neohome-setup --maj              active le bouton « Mettre à jour » de l'appli (avec retour arrière)
+#   sudo neohome-setup --no-maj           le désactive : les mises à jour se font de nouveau par apt
+#   sudo neohome-setup --restore <fichier>  remet une sauvegarde NeoHome (machine neuve ou réinstallée) :
+#                                         la base, les réglages et les réseaux Z-Wave, Zigbee et Matter
+#
+# Les réglages, les clés de sécurité Z-Wave et Zigbee et les données existants sont toujours gardés.
+set -euo pipefail
+
+ETC=/etc/neohome
+VAR=/var/lib/neohome
+QUIET=0
+ZW_FORCED=""
+NO_ZW=0
+ZB_FORCED=""
+NO_ZB=0
+TH_FORCED=""
+MATTER=""
+MAJ=""
+RESTORE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --postinst) QUIET=1 ;;
+    --zwave) ZW_FORCED="${2:-}"; shift ;;
+    --no-zwave) NO_ZW=1 ;;
+    --zigbee) ZB_FORCED="${2:-}"; shift ;;
+    --no-zigbee) NO_ZB=1 ;;
+    --thread) TH_FORCED="${2:-}"; shift ;;
+    --matter) MATTER=1 ;;
+    --no-matter) MATTER=0 ;;
+    --maj) MAJ=1 ;;
+    --no-maj) MAJ=0 ;;
+    --restore) RESTORE="${2:-}"; shift ;;
+    -h | --help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "Option inconnue : $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
+info() { printf '  · %s\n' "$*"; }
+
+# Bouton « Mettre à jour » de l'appli : un réglage à part, qui ne touche ni aux clés ni aux pilotes.
+# systemd surveille /var/lib/neohome/update-request (neohome-update.path) : quand l'appli y écrit, il lance
+# neohome-update.service en root. NeoHome lui-même n'a aucun droit root et ne peut rien déclencher d'autre.
+if [ -n "$MAJ" ]; then
+  [ "$(id -u)" = 0 ] || { echo "À lancer avec sudo : sudo neohome-setup $([ "$MAJ" = 1 ] && echo --maj || echo --no-maj)" >&2; exit 1; }
+  [ -d /run/systemd/system ] || { echo "systemd n'est pas actif ici : le bouton « Mettre à jour » ne peut pas être activé." >&2; exit 1; }
+  if [ "$MAJ" = 1 ]; then
+    [ -x /opt/neohome/bin/neohome-update ] || { echo "Cette version de NeoHome n'a pas encore le script de mise à jour : mets d'abord NeoHome à jour par apt." >&2; exit 1; }
+    systemctl daemon-reload
+    systemctl enable --now neohome-update.path >/dev/null
+    ok "Bouton « Mettre à jour » activé (Réglages → Système). Pour l'enlever : sudo neohome-setup --no-maj"
+  else
+    systemctl disable --now neohome-update.path >/dev/null 2>&1 || true
+    rm -f "$VAR/update-request"
+    ok "Bouton « Mettre à jour » désactivé : les mises à jour se font par apt."
+  fi
+  exit 0
+fi
+[ "$(id -u)" -eq 0 ] || { echo "Lance : sudo neohome-setup" >&2; exit 1; }
+
+install -d -m 755 "$ETC"
+install -d -o neohome -g neohome -m 750 "$VAR" "$VAR/data" "$VAR/zwave" "$VAR/zigbee" "$VAR/matter"
+
+# 0. Restauration d'une sauvegarde, avant tout le reste : la suite retrouve ainsi les réglages et les
+#    clés des réseaux comme sur une machine déjà installée, et ne redétecte que les ports des clés USB.
+if [ -n "$RESTORE" ]; then
+  [ -f "$RESTORE" ] || { echo "Sauvegarde introuvable : $RESTORE" >&2; exit 1; }
+  # Une sauvegarde chiffrée (.nhb) : la phrase secrète vient de NEOHOME_RESTORE_PASS, sinon on la demande
+  # (jamais en argument : elle se lirait dans la liste des processus).
+  if [ "$(head -c 4 "$RESTORE")" = "NHB1" ] && [ -z "${NEOHOME_RESTORE_PASS:-}" ]; then
+    [ -t 0 ] || { echo "Sauvegarde chiffrée : donne sa phrase secrète dans NEOHOME_RESTORE_PASS." >&2; exit 1; }
+    printf 'Phrase secrète de la sauvegarde : '
+    read -rs NEOHOME_RESTORE_PASS
+    echo
+  fi
+  export NEOHOME_RESTORE_PASS="${NEOHOME_RESTORE_PASS:-}"
+  if [ -d /run/systemd/system ]; then
+    systemctl stop neohome.service neohome-zwave.service neohome-zigbee.service neohome-matter.service 2>/dev/null || true
+  fi
+  info "Restauration de $(basename "$RESTORE")…"
+  /opt/neohome/node/bin/node /opt/neohome/app/dist/tools/restore-backup.js "$RESTORE" --paquet || { echo "Rien n'a été démarré. Corrige, puis relance : sudo neohome-setup --restore $RESTORE" >&2; exit 1; }
+  unset NEOHOME_RESTORE_PASS
+  # Les droits d'une installation normale : les réseaux à NeoHome, les réglages lisibles par lui seul.
+  chown -R neohome:neohome "$VAR"
+  for f in "$ETC"/*.env; do
+    [ -f "$f" ] || continue
+    chown root:neohome "$f"
+    chmod 640 "$f"
+  done
+  ok "Sauvegarde remise en place : appareils, scénarios, réglages et réseaux radio"
+fi
+
+# 1. Réglages (gardés s'ils existent)
+if [ ! -f "$ETC/neohome.env" ]; then
+  cat >"$ETC/neohome.env" <<EOT
+# Réglages NeoHome (modifiables ; puis : sudo systemctl restart neohome)
+AUTH_MODE=builtin
+COMMANDS_ENABLED=true
+WEATHER_ENABLED=true
+LOG_LEVEL=info
+# Port de l'appli web :
+# HTTP_PORT=8080
+# Invitations par e-mail (facultatif, réglable aussi dans Réglages) :
+# SMTP_URL=smtps://utilisateur%40gmail.com:motdepasse@smtp.gmail.com:465
+# MAIL_FROM=NeoHome <utilisateur@gmail.com>
+# PUBLIC_URL=https://neohome.exemple.fr
+# Réglé par neohome-setup selon la clé Z-Wave trouvée :
+ZWAVE_MODE=none
+EOT
+  chown root:neohome "$ETC/neohome.env"
+  chmod 640 "$ETC/neohome.env"
+  ok "Réglages créés dans $ETC/neohome.env"
+fi
+
+# 2. Clé Z-Wave. Une clé Zigbee (Sonoff, ConBee, SkyConnect…) branchée à côté n'est jamais prise pour elle.
+is_zigbee() { case "$1" in *zigbee* | *sonoff* | *conbee* | *skyconnect* | *ember* | *thread* | *openthread*) return 0 ;; *) return 1 ;; esac; }
+find_zwave() {
+  local d n generic=""
+  for d in /dev/serial/by-id/*; do
+    [ -e "$d" ] || continue
+    n="$(basename "$d" | tr '[:upper:]' '[:lower:]')"
+    is_zigbee "$n" && continue
+    case "$n" in
+      *zooz* | *aeotec* | *z-wave* | *zwave* | *z-stick* | *uzb* | *0658_0200* | *zst*) echo "$d"; return ;;
+      # Beaucoup de clés Z-Wave 700 / 800 ne s'annoncent que par leur puce série.
+      *silicon_labs* | *cp210*) [ -z "$generic" ] && generic="$d" ;;
+    esac
+  done
+  [ -n "$generic" ] && echo "$generic"
+  return 0
+}
+ZW=""
+if [ "$NO_ZW" = 1 ]; then
+  ZW=""
+elif [ -n "$ZW_FORCED" ]; then
+  [ -e "$ZW_FORCED" ] || { echo "Port introuvable : $ZW_FORCED" >&2; exit 1; }
+  ZW="$ZW_FORCED"
+else
+  ZW="$(find_zwave)"
+  # Clé débranchée au moment de la mise à jour : on garde celle qui était réglée.
+  if [ -z "$ZW" ] && [ -f "$ETC/zwave.env" ]; then ZW="$(sed -n 's/^ZWAVE_DEVICE=//p' "$ETC/zwave.env" | tail -n 1)"; fi
+fi
+
+set_mode() { # ZWAVE_MODE dans les réglages, sans toucher au reste
+  if grep -q '^ZWAVE_MODE=' "$ETC/neohome.env"; then sed -i "s/^ZWAVE_MODE=.*/ZWAVE_MODE=$1/" "$ETC/neohome.env"; else echo "ZWAVE_MODE=$1" >>"$ETC/neohome.env"; fi
+}
+
+if [ -n "$ZW" ]; then
+  if [ ! -f "$ETC/zwave.env" ]; then
+    k() { od -An -tx1 -N16 /dev/urandom | tr -d ' \n' | tr '[:lower:]' '[:upper:]'; }
+    umask 077
+    cat >"$ETC/zwave.env" <<EOT
+# Clé Z-Wave de NeoHome. Les six clés de sécurité sont à sauvegarder :
+# sans elles, les appareils du réseau Z-Wave seraient à ré-inclure.
+ZWAVE_DEVICE=$ZW
+KEY_S0_Legacy=$(k)
+KEY_S2_Unauthenticated=$(k)
+KEY_S2_Authenticated=$(k)
+KEY_S2_AccessControl=$(k)
+KEY_LR_S2_Authenticated=$(k)
+KEY_LR_S2_AccessControl=$(k)
+EOT
+    umask 022
+    ok "Clés de sécurité Z-Wave générées ($ETC/zwave.env)"
+  else
+    sed -i "s|^ZWAVE_DEVICE=.*|ZWAVE_DEVICE=$ZW|" "$ETC/zwave.env"
+  fi
+  chown root:neohome "$ETC/zwave.env"
+  chmod 640 "$ETC/zwave.env"
+  set_mode direct
+  ok "Clé Z-Wave : $(basename "$ZW")"
+else
+  set_mode none
+  info "Pas de clé Z-Wave détectée : branche-la, puis lance  sudo neohome-setup"
+fi
+
+# 3. Clé Zigbee (Zigbee2MQTT, qui publie sur le serveur MQTT local mosquitto)
+# Une clé passée en Thread ressemble à s'y méprendre à une clé Zigbee (même nom USB) : on la
+# reconnaît à ce qu'elle est déclarée (--thread) ou déjà ouverte par un autre logiciel (routeur Thread).
+[ -n "$TH_FORCED" ] && { [ -e "$TH_FORCED" ] || { echo "Port introuvable : $TH_FORCED" >&2; exit 1; }; echo "$TH_FORCED" >"$ETC/thread-port"; }
+TH="$( [ -f "$ETC/thread-port" ] && cat "$ETC/thread-port" || true)"
+in_use_elsewhere() { # le port est-il ouvert par un logiciel autre que Zigbee2MQTT ?
+  local want p f
+  want="$(stat -L -c '%t:%T' "$1" 2>/dev/null)" || return 1
+  for p in /proc/[0-9]*; do
+    case "$(cat "$p/comm" 2>/dev/null || true)" in node) grep -q zigbee2mqtt "$p/cmdline" 2>/dev/null && continue ;; esac
+    for f in "$p"/fd/*; do
+      [ "$(stat -L -c '%t:%T' "$f" 2>/dev/null)" = "$want" ] && [ -c "$f" ] && return 0
+    done
+  done 2>/dev/null
+  return 1
+}
+find_zigbee() {
+  local d n
+  for d in /dev/serial/by-id/*; do
+    [ -e "$d" ] || continue
+    [ -n "$ZW" ] && [ "$(readlink -f "$d")" = "$(readlink -f "$ZW")" ] && continue
+    [ -n "$TH" ] && [ "$(readlink -f "$d")" = "$(readlink -f "$TH")" ] && continue
+    n="$(basename "$d" | tr '[:upper:]' '[:lower:]')"
+    is_zigbee "$n" || continue
+    in_use_elsewhere "$d" && { info "$(basename "$d") est déjà utilisée (routeur Thread ?) : ignorée pour Zigbee" >&2; continue; }
+    echo "$d"
+    return
+  done
+  return 0
+}
+# Puce de la clé → pilote Zigbee2MQTT. Silicon Labs (Sonoff MG24 et Dongle-E, SkyConnect) : ember.
+zigbee_adapter() {
+  case "$(basename "$1" | tr '[:upper:]' '[:lower:]')" in
+    *conbee* | *raspbee* | *dresden*) echo deconz ;;
+    *mg24* | *mg21* | *dongle_plus_v2* | *dongle-e* | *skyconnect* | *zbt-1* | *ember*) echo ember ;;
+    *cc2652* | *cc1352* | *cc2531* | *slae* | *zstack* | *sonoff_zigbee_3.0_usb_dongle_plus*) echo zstack ;;
+    *) echo ember ;;
+  esac
+}
+set_env() { # VAR=valeur dans les réglages, sans toucher au reste
+  if grep -q "^$1=" "$ETC/neohome.env"; then sed -i "s|^$1=.*|$1=$2|" "$ETC/neohome.env"; else echo "$1=$2" >>"$ETC/neohome.env"; fi
+}
+ZB=""
+ZB_CONF="$VAR/zigbee/configuration.yaml"
+if [ "$NO_ZB" = 1 ]; then
+  ZB=""
+elif [ -n "$ZB_FORCED" ]; then
+  [ -e "$ZB_FORCED" ] || { echo "Port introuvable : $ZB_FORCED" >&2; exit 1; }
+  ZB="$ZB_FORCED"
+else
+  # La clé déjà réglée prime, si elle est branchée ; sinon on cherche ; sinon on garde le réglage.
+  CONF_PORT="$( [ -f "$ZB_CONF" ] && sed -n 's/^  port: //p' "$ZB_CONF" | head -n 1 || true)"
+  if [ -n "$CONF_PORT" ] && [ -e "$CONF_PORT" ]; then ZB="$CONF_PORT"; else ZB="$(find_zigbee)"; fi
+  if [ -z "$ZB" ] && [ -n "$CONF_PORT" ]; then ZB="$CONF_PORT"; fi
+fi
+
+if [ -n "$ZB" ] && [ ! -e "$ZB" ]; then
+  # Réglée mais débranchée : on garde son réglage (et son réseau) et on la met en pause.
+  set_env ZIGBEE_MQTT_URL ""
+  info "Clé Zigbee $(basename "$ZB") débranchée : Zigbee en pause (rebranche-la, puis  sudo neohome-setup)"
+  ZB=""
+  ZB_PAUSED=1
+elif [ -n "$ZB" ]; then
+  if [ ! -f "$ZB_CONF" ]; then
+    cat >"$ZB_CONF" <<EOT
+# Zigbee2MQTT de NeoHome (réglé par neohome-setup).
+# Les clés du réseau (network_key, pan_id, ext_pan_id) sont tirées au premier démarrage
+# et écrites ici : ce fichier est à sauvegarder, sans lui les appareils seraient à réappairer.
+version: 4
+mqtt:
+  base_topic: zigbee2mqtt
+  server: mqtt://127.0.0.1:1883
+serial:
+  port: $ZB
+  adapter: $(zigbee_adapter "$ZB")
+frontend:
+  enabled: false
+advanced:
+  network_key: GENERATE
+  pan_id: GENERATE
+  ext_pan_id: GENERATE
+  # Canal 25 : à l'écart du Wi-Fi 2,4 GHz (canaux 1, 6 et 11).
+  channel: 25
+  log_output:
+    - console
+  log_level: info
+EOT
+    ok "Zigbee2MQTT réglé ($ZB_CONF)"
+  else
+    sed -i "s|^  port: .*|  port: $ZB|" "$ZB_CONF"
+  fi
+  chown neohome:neohome "$ZB_CONF"
+  chmod 640 "$ZB_CONF"
+  set_env ZIGBEE_MQTT_URL mqtt://127.0.0.1:1883
+  ok "Clé Zigbee : $(basename "$ZB")"
+  command -v mosquitto >/dev/null || info "Serveur MQTT absent : sudo apt install mosquitto, puis  sudo neohome-setup"
+elif [ -z "${ZB_PAUSED:-}" ]; then
+  set_env ZIGBEE_MQTT_URL ""
+  info "Pas de clé Zigbee détectée (facultative)"
+fi
+
+# 4. Contrôleur Matter (matter-server) : activé à la demande (--matter), puis gardé.
+MT_ENV="$ETC/matter.env"
+OTBR_URL="http://127.0.0.1:8081"
+otbr_up() { /opt/neohome/node/bin/node -e "fetch('$OTBR_URL/node',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; }
+if [ "$MATTER" = 0 ]; then
+  rm -f "$MT_ENV"
+  set_env MATTER_URL ""
+  set_env MATTER_OTBR_URL ""
+  info "Contrôleur Matter coupé"
+elif [ "$MATTER" = 1 ] || [ -f "$MT_ENV" ]; then
+  IFACE="$(ip route show default 2>/dev/null | awk '{print $5; exit}')"
+  # Matter et Thread ne marchent qu'en IPv6 : une interface où il est coupé bloque tout.
+  if [ -n "$IFACE" ] && [ "$(cat "/proc/sys/net/ipv6/conf/$IFACE/disable_ipv6" 2>/dev/null || echo 0)" = 1 ]; then
+    sysctl -qw "net.ipv6.conf.$IFACE.disable_ipv6=0" || true
+    info "IPv6 était coupé sur $IFACE : réactivé (indispensable à Matter)."
+    CONN="$(nmcli -t -f NAME,DEVICE connection show --active 2>/dev/null | awk -F: -v d="$IFACE" '$2==d{print $1; exit}')"
+    if [ -n "$CONN" ]; then
+      nmcli connection modify "$CONN" ipv6.method auto >/dev/null 2>&1 && info "Réglage gardé dans la connexion « $CONN »." || true
+    else
+      info "Pour qu'il le reste après redémarrage, réactive IPv6 dans le réglage réseau de $IFACE."
+    fi
+  fi
+  ARGS=""
+  [ -n "$IFACE" ] && ARGS="--primary-interface $IFACE"
+  if [ -d /sys/class/bluetooth/hci0 ]; then
+    ARGS="$ARGS --bluetooth-adapter 0"
+    BT="Bluetooth hci0"
+  else
+    BT="sans Bluetooth (seuls les appareils déjà en Wi-Fi pourront s'appairer)"
+  fi
+  cat >"$MT_ENV" <<EOT
+# Contrôleur Matter de NeoHome (réglé par neohome-setup). Ses clés et ses appareils sont
+# dans /var/lib/neohome/matter : à sauvegarder, sans eux les appareils seraient à réappairer.
+MATTER_ARGS=${ARGS# }
+EOT
+  chown root:neohome "$MT_ENV"
+  chmod 640 "$MT_ENV"
+  set_env MATTER_URL ws://127.0.0.1:5580/ws
+  if otbr_up; then
+    set_env MATTER_OTBR_URL "$OTBR_URL"
+    THREAD="routeur Thread trouvé"
+  else
+    set_env MATTER_OTBR_URL ""
+    THREAD="pas de routeur Thread sur $OTBR_URL (appareils Thread impossibles pour l'instant)"
+  fi
+  ok "Contrôleur Matter : ${IFACE:-interface ?}, $BT, $THREAD"
+fi
+
+# 5. Services
+# À la mise à jour de NeoHome seul (--postinst), un pilote qui tourne déjà n'a pas changé : on le laisse tourner,
+# pour ne pas couper Z-Wave, Zigbee ou Matter à chaque version. Le paquet du socle les relance quand lui change ;
+# « sudo neohome-setup » à la main les relance toujours.
+driver() {
+  if [ "$QUIET" = 1 ] && systemctl is-active --quiet "$1"; then return 0; fi
+  systemctl restart "$1"
+}
+if [ -d /run/systemd/system ]; then
+  systemctl daemon-reload
+  if [ -n "$ZW" ]; then
+    systemctl enable neohome-zwave.service >/dev/null 2>&1 || true
+    driver neohome-zwave.service || info "Le pilote Z-Wave n'a pas démarré : journalctl -u neohome-zwave"
+  else
+    systemctl disable --now neohome-zwave.service >/dev/null 2>&1 || true
+  fi
+  if [ -n "$ZB" ]; then
+    systemctl enable --now mosquitto.service >/dev/null 2>&1 || true
+    systemctl enable neohome-zigbee.service >/dev/null 2>&1 || true
+    driver neohome-zigbee.service || info "Le pilote Zigbee n'a pas démarré : journalctl -u neohome-zigbee"
+  else
+    systemctl disable --now neohome-zigbee.service >/dev/null 2>&1 || true
+  fi
+  if [ -f "$MT_ENV" ]; then
+    systemctl enable neohome-matter.service >/dev/null 2>&1 || true
+    driver neohome-matter.service || info "Le contrôleur Matter n'a pas démarré : journalctl -u neohome-matter"
+  else
+    systemctl disable --now neohome-matter.service >/dev/null 2>&1 || true
+  fi
+  systemctl enable neohome.service >/dev/null 2>&1 || true
+  systemctl restart neohome.service
+  PORT="$(sed -n 's/^HTTP_PORT=//p' "$ETC/neohome.env" | tail -n 1)"
+  PORT="${PORT:-8080}"
+  # Sur un petit Raspberry Pi, le premier démarrage (création de la base) peut prendre une minute.
+  UP=0
+  for _ in $(seq 1 60); do
+    if /opt/neohome/node/bin/node -e "fetch('http://127.0.0.1:$PORT/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; then UP=1; break; fi
+    sleep 2
+  done
+  IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  if [ "$UP" = 1 ]; then
+    ok "NeoHome tourne : http://${IP:-cette-machine}:$PORT"
+  else
+    info "NeoHome ne répond pas encore. Pour voir pourquoi : journalctl -u neohome -n 50"
+  fi
+elif [ "$QUIET" = 0 ]; then
+  info "systemd n'est pas actif ici : NeoHome n'a pas été démarré."
+fi

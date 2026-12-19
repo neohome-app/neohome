@@ -1,0 +1,30 @@
+[Unit]
+Description=NeoHome — domotique (appli web, chauffage, automatismes)
+Documentation=https://neohome.fr
+After=network-online.target neohome-zwave.service neohome-zigbee.service neohome-matter.service
+Wants=network-online.target
+
+[Service]
+User=neohome
+Group=neohome
+WorkingDirectory=/opt/neohome/app
+Environment=NODE_ENV=production
+Environment=HTTP_HOST=0.0.0.0
+Environment=HTTP_PORT=8080
+Environment=DB_PATH=/var/lib/neohome/data/neohome.db
+Environment=DEVICES_FILE=/etc/neohome/devices.yaml
+Environment=ZWAVE_MODE=none
+Environment=ZWAVE_WS_URL=ws://127.0.0.1:3000
+Environment=GIT_SHA=@GIT_SHA@
+# Réglages de l'installation (créés par neohome-setup) : ils l'emportent sur les valeurs ci-dessus.
+EnvironmentFile=-/etc/neohome/neohome.env
+ExecStart=/opt/neohome/node/bin/node dist/index.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

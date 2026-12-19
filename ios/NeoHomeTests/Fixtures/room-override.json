@@ -1,0 +1,52 @@
+{
+ "room": "salon",
+ "programId": "semaine-type",
+ "programName": "Semaine type",
+ "override": {
+  "preset": "comfort",
+  "until": 1793309400000,
+  "at": 1793305834683
+ },
+ "target": {
+  "source": "override",
+  "preset": "comfort",
+  "setpoint": 20,
+  "frost": false,
+  "since": 1793305834683,
+  "next": {
+   "at": 1793309400000,
+   "preset": "night",
+   "setpoint": 16
+  }
+ },
+ "applied": null,
+ "lastError": null,
+ "calibration": {
+  "sensor": null,
+  "correction": false,
+  "windowDetection": false,
+  "room": null,
+  "wanted": 20,
+  "valves": [
+   {
+    "deviceId": "trv-salon",
+    "name": "Radiateur salon",
+    "corrected": false,
+    "skipped": null,
+    "temperature": null,
+    "temperatureAt": null,
+    "offset": null,
+    "next": 20,
+    "sent": null,
+    "lastCorrectionAt": null,
+    "issue": null
+   }
+  ],
+  "window": null,
+  "failure": {
+   "belowSince": null,
+   "alertedAt": null
+  },
+  "fallback": null
+ }
+}

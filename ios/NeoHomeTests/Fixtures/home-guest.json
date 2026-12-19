@@ -1,0 +1,53 @@
+{
+ "guest": true,
+ "site": {
+  "name": "La Grange"
+ },
+ "now": 1793305905574,
+ "outside": {
+  "temperature": 6.7,
+  "code": 3,
+  "isDay": true
+ },
+ "rooms": [
+  {
+   "id": "salon",
+   "name": "Salon",
+   "icon": null,
+   "temperature": 19.1,
+   "temperatureAt": 1793305773803,
+   "humidity": null,
+   "heating": false,
+   "setpoint": 19,
+   "preset": null,
+   "override": null
+  },
+  {
+   "id": "chambre-rdc",
+   "name": "Chambre RDC",
+   "icon": null,
+   "temperature": 17.6,
+   "temperatureAt": 1793305773803,
+   "humidity": null,
+   "heating": true,
+   "setpoint": 20.5,
+   "preset": null,
+   "override": {
+    "until": 1793309400000,
+    "setpoint": 20.5,
+    "preset": null
+   }
+  }
+ ],
+ "bounds": {
+  "min": 17,
+  "max": 21
+ },
+ "presets": {
+  "comfort": 20,
+  "eco": 17
+ },
+ "validFrom": 1793302305496,
+ "validTo": 1793737905496,
+ "control": true
+}

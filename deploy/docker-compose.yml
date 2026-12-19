@@ -1,0 +1,56 @@
+# NeoHome — installation complète (créée par install.sh dans /opt/neohome).
+#   neohome      : l'application (interface + automatismes), port 8080
+#   zwave-js-ui  : pilote de la clé Z-Wave (profil « zwave », activé si une clé est détectée)
+#   embed        : compréhension locale de l'assistant, EmbeddingGemma sur llama.cpp
+#                  (profil « assistant », activé par défaut ; modèle ~330 Mo téléchargé au 1er démarrage)
+# Les mises à jour sont faites par update.sh (sauvegarde, puis retour arrière si besoin).
+services:
+  neohome:
+    image: ${NEOHOME_IMAGE:-ghcr.io/chris926867/neohome}:${NEOHOME_TAG:-latest}
+    container_name: neohome
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: 3000
+      ZWAVE_WS_URL: ws://zwave-js-ui:3000
+      # Tout ce qui est monté sous /app/backup-sources part dans chaque sauvegarde (chiffrée) : clés et dossier
+      # du réseau Z-Wave, réglages de l'installation. Sans eux, une machine neuve devrait ré-inclure tous les appareils.
+      BACKUP_EXTRA_DIR: /app/backup-sources
+    ports:
+      - "${NEOHOME_PORT:-8080}:3000"
+    volumes:
+      - ./data:/app/data
+      - ./zwave:/app/backup-sources/zwave:ro
+      - ./.env:/app/backup-sources/env/.env:ro
+      - ./.env.zwave:/app/backup-sources/env/.env.zwave:ro
+      - ./.env.compose:/app/backup-sources/env/.env.compose:ro
+
+  zwave-js-ui:
+    profiles: ["zwave"]
+    image: zwavejs/zwave-js-ui:${ZWAVE_JS_UI_TAG:-latest}
+    container_name: zwave-js-ui
+    restart: unless-stopped
+    stop_signal: SIGINT
+    env_file: .env.zwave
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+    devices:
+      - "${ZWAVE_DEVICE:-/dev/ttyACM0}:/dev/zwave"
+    volumes:
+      - ./zwave:/usr/src/app/store
+    ports:
+      - "127.0.0.1:8091:8091" # interface d'expert Z-Wave JS UI, locale uniquement
+
+  embed:
+    profiles: ["assistant"]
+    image: ghcr.io/ggml-org/llama.cpp:${LLAMA_CPP_TAG:-server}
+    container_name: neohome-embed
+    restart: unless-stopped
+    # Modèle : EmbeddingGemma 300M (Google, conditions d'utilisation Gemma : https://ai.google.dev/gemma/terms).
+    command: ["-hf", "${EMBED_MODEL:-ggml-org/embeddinggemma-300m-qat-q8_0-GGUF}", "--embeddings", "--host", "0.0.0.0", "--port", "8080", "--ctx-size", "8192", "--parallel", "4"]
+    environment:
+      LLAMA_CACHE: /models
+    volumes:
+      - ./models:/models

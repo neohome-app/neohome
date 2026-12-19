@@ -1,0 +1,14 @@
+[Unit]
+Description=NeoHome : demande de mise à jour depuis l'appli
+Documentation=https://neohome.fr
+
+# L'appli (utilisateur « neohome », sans aucun droit root) écrit ce fichier quand l'administrateur
+# appuie sur « Mettre à jour ». systemd le voit et lance lui-même neohome-update.service, en root.
+# L'appli ne peut donc déclencher que ce script, sans paramètre : ni sudo, ni règle sudoers.
+[Path]
+PathChanged=/var/lib/neohome/update-request
+Unit=neohome-update.service
+
+# Activé à la demande : sudo neohome-setup --maj (et --no-maj pour l'enlever).
+[Install]
+WantedBy=paths.target

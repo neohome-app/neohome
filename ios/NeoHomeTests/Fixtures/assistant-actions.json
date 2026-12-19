@@ -1,0 +1,1 @@
+{"text":"Je fais ça : Salon à 20 °C ?","cards":[{"type":"actions","title":"Salon à 20 °C","actions":[{"type":"heat","deviceId":"trv-salon","mode":"heat","setpoint":20}],"confirm":"Faire maintenant","danger":false}]}

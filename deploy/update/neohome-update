@@ -1,0 +1,65 @@
+#!/bin/sh
+# Mise à jour de NeoHome, lancée par neohome-update.service (root), lui-même déclenché par
+# neohome-update.path quand l'appli écrit /var/lib/neohome/update-request (aucun sudo).
+# Ce script ne lit rien dans ce fichier : il n'accepte aucun paramètre venu de l'appli.
+#
+# Met à jour le paquet depuis le rayon configuré (stable/test), puis vérifie que le nouveau
+# NeoHome répond. S'il ne démarre pas, RETOUR ARRIÈRE automatique à la version précédente.
+# L'appli lit l'avancement dans /var/lib/neohome-update/status.json (dossier du service, root : l'appli
+# ne peut que le lire. Un script root n'écrit jamais dans un dossier que l'utilisateur « neohome » contrôle).
+set -u
+
+ETC=/etc/neohome/neohome.env
+STATUS=/var/lib/neohome-update/status.json
+mkdir -p /var/lib/neohome-update && chmod 755 /var/lib/neohome-update
+PORT="$([ -f "$ETC" ] && sed -n 's/^HTTP_PORT=//p' "$ETC" | tail -n 1)"
+# Un port, rien d'autre : la valeur part dans une commande.
+case "$PORT" in '' | *[!0-9]*) PORT=8080 ;; esac
+HEALTH="http://127.0.0.1:$PORT/health"
+NODE=/opt/neohome/node/bin/node
+# Le Node livré avec NeoHome : pas besoin que curl soit installé sur la machine.
+healthy() { "$NODE" -e "fetch('$HEALTH',{signal:AbortSignal.timeout(3000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; }
+
+now() { date +%s000; }
+write() { tmp="$STATUS.tmp"; printf '%s' "$1" > "$tmp" && chmod 644 "$tmp" && mv "$tmp" "$STATUS"; }
+ver() { dpkg-query -W -f='${Version}' neohome 2>/dev/null || echo ""; }
+
+from="$(ver)"
+fail() { write "{\"phase\":\"failed\",\"from\":\"$from\",\"message\":\"$1\",\"at\":$(now)}"; exit 1; }
+
+# « step » dit où l'on en est dans « updating », pour la barre d'avancement de l'appli. La phase ne change
+# pas : une appli plus ancienne que ce script continue de comprendre.
+write "{\"phase\":\"updating\",\"step\":\"fetch\",\"from\":\"$from\",\"at\":$(now)}"
+
+# Rafraîchir uniquement le dépôt NeoHome, puis mettre à jour le paquet.
+apt-get update -o Dir::Etc::sourceparts=- -o Dir::Etc::sourcelist=/etc/apt/sources.list.d/neohome.list >/dev/null 2>&1 || fail "la lecture du dépôt a échoué"
+write "{\"phase\":\"updating\",\"step\":\"install\",\"from\":\"$from\",\"at\":$(now)}"
+# Si apt est déjà pris (mises à jour automatiques du système), on attend son tour au lieu d'échouer.
+DEBIAN_FRONTEND=noninteractive apt-get install -y --only-upgrade -o DPkg::Lock::Timeout=180 neohome >/dev/null 2>&1 || fail "l'installation a échoué"
+
+to="$(ver)"
+write "{\"phase\":\"checking\",\"from\":\"$from\",\"to\":\"$to\",\"at\":$(now)}"
+
+# Laisser le service redémarrer, puis vérifier qu'il répond (jusqu'à ~60 s).
+up() { i=0; while [ "$i" -lt 30 ]; do healthy && return 0; i=$((i + 1)); sleep 2; done; return 1; }
+
+if up; then
+  write "{\"phase\":\"ok\",\"from\":\"$from\",\"to\":\"$to\",\"message\":\"NeoHome est à jour\",\"at\":$(now)}"
+  exit 0
+fi
+
+# Retour arrière : réinstaller la version de départ (encore présente dans le dépôt). Le paquet remis
+# redémarre NeoHome tout seul ; s'il n'y avait rien à remettre, on le relance simplement.
+back=0
+if [ -n "$from" ] && [ "$from" != "$to" ]; then
+  DEBIAN_FRONTEND=noninteractive apt-get install -y --allow-downgrades -o DPkg::Lock::Timeout=180 "neohome=$from" >/dev/null 2>&1 && back=1
+fi
+[ "$back" = 1 ] || systemctl restart neohome >/dev/null 2>&1 || true
+
+# On n'annonce « version précédente rétablie » que si elle répond vraiment.
+if up; then
+  write "{\"phase\":\"rolledback\",\"from\":\"$from\",\"to\":\"$to\",\"message\":\"le nouveau NeoHome n'a pas démarré : version précédente rétablie\",\"at\":$(now)}"
+else
+  write "{\"phase\":\"failed\",\"from\":\"$from\",\"to\":\"$to\",\"message\":\"NeoHome ne démarre plus, même avec la version précédente. Sur la machine : journalctl -u neohome -n 50\",\"at\":$(now)}"
+  exit 1
+fi

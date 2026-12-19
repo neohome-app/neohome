@@ -1,0 +1,301 @@
+{
+ "site": {
+  "name": "La Grange",
+  "latitude": 45.777,
+  "longitude": 3.087,
+  "elevation": 410
+ },
+ "now": 1793305843170,
+ "outside": {
+  "temperature": 6.7,
+  "humidity": 82,
+  "apparent": 4.7,
+  "code": 3,
+  "isDay": true,
+  "wind": 14,
+  "source": "démo",
+  "at": 1793305790811
+ },
+ "today": null,
+ "boiler": {
+  "phase": "standby",
+  "burnerOn": false,
+  "powered": true,
+  "verdict": "Elle fonctionne : 9 allumages dans la dernière heure.",
+  "lastStartAt": 1793305560950.0535,
+  "health": "short-cycling",
+  "headline": "Brûleur en veille",
+  "detail": "Dernière flamme il y a 2 min. Cycles courts : 9 allumages dans l'heure, 3,7 min de flamme en moyenne. Ça use le brûleur ; un réglage du thermostat de chaudière (aquastat) peut allonger les cycles.",
+  "watts": 63,
+  "plugOn": true,
+  "since": 1793305701400,
+  "today": {
+   "cycles": 132,
+   "burnMinutes": 495,
+   "avgCycleMinutes": 3.7,
+   "failedIgnitions": 0
+  },
+  "lastHour": {
+   "cycles": 9,
+   "burnMinutes": 28,
+   "dutyPct": 46,
+   "starts": [
+    1793302243149,
+    1793302411533.9707,
+    1793302818304.3271,
+    1793303317039.2742,
+    1793303722891.0447,
+    1793304115343.1826,
+    1793304590303.3647,
+    1793305073823.4316,
+    1793305560950.0535
+   ]
+  },
+  "consumption": {
+   "idleW": 65,
+   "activeW": 207
+  },
+  "plugId": "plug-chaudiere"
+ },
+ "indoor": 17.2,
+ "rooms": [
+  {
+   "id": "technique",
+   "name": "Technique",
+   "floor": null,
+   "sort": 0,
+   "icon": null,
+   "color": null,
+   "devices": 2,
+   "temperature": null,
+   "temperatureAt": null,
+   "setpoint": null,
+   "humidity": null,
+   "heating": false,
+   "valve": null,
+   "heaters": 0,
+   "issues": [],
+   "stale": false
+  },
+  {
+   "id": "couloir-rdc",
+   "name": "Couloir RDC",
+   "floor": null,
+   "sort": 1,
+   "icon": null,
+   "color": null,
+   "devices": 1,
+   "temperature": null,
+   "temperatureAt": null,
+   "setpoint": null,
+   "humidity": null,
+   "heating": false,
+   "valve": null,
+   "heaters": 0,
+   "issues": [],
+   "stale": false
+  },
+  {
+   "id": "cuisine",
+   "name": "Cuisine",
+   "floor": null,
+   "sort": 3,
+   "icon": null,
+   "color": null,
+   "devices": 1,
+   "temperature": 18.4,
+   "temperatureAt": 1793305701400,
+   "setpoint": 20,
+   "humidity": null,
+   "heating": true,
+   "valve": 0,
+   "heaters": 1,
+   "issues": [],
+   "stale": false
+  },
+  {
+   "id": "salon",
+   "name": "Salon",
+   "floor": null,
+   "sort": 4,
+   "icon": null,
+   "color": null,
+   "devices": 1,
+   "temperature": 19.1,
+   "temperatureAt": 1793305701400,
+   "setpoint": 20,
+   "humidity": null,
+   "heating": true,
+   "valve": 0,
+   "heaters": 1,
+   "issues": [],
+   "stale": false
+  },
+  {
+   "id": "entree",
+   "name": "Entrée",
+   "floor": null,
+   "sort": 5,
+   "icon": null,
+   "color": null,
+   "devices": 1,
+   "temperature": 16.8,
+   "temperatureAt": 1793305701400,
+   "setpoint": 17,
+   "humidity": null,
+   "heating": false,
+   "valve": 0,
+   "heaters": 1,
+   "issues": [],
+   "stale": false
+  },
+  {
+   "id": "chambre-rdc",
+   "name": "Chambre RDC",
+   "floor": null,
+   "sort": 6,
+   "icon": null,
+   "color": null,
+   "devices": 1,
+   "temperature": 17.6,
+   "temperatureAt": 1793305701400,
+   "setpoint": 18,
+   "humidity": null,
+   "heating": true,
+   "valve": 0,
+   "heaters": 1,
+   "issues": [],
+   "stale": false
+  },
+  {
+   "id": "sous-sol",
+   "name": "Sous-sol",
+   "floor": null,
+   "sort": 7,
+   "icon": null,
+   "color": null,
+   "devices": 1,
+   "temperature": 14.2,
+   "temperatureAt": 1793305701400,
+   "setpoint": 16,
+   "humidity": null,
+   "heating": true,
+   "valve": 0,
+   "heaters": 1,
+   "issues": [],
+   "stale": false
+  }
+ ],
+ "scenes": [
+  {
+   "id": "confort",
+   "name": "Confort",
+   "icon": "sun",
+   "color": "#F4892F",
+   "description": "Toute la maison à 19 °C",
+   "actions": [
+    {
+     "target": {
+      "type": "all"
+     },
+     "heat": {
+      "mode": "heat",
+      "setpoint": 19
+     }
+    }
+   ],
+   "sort": 0
+  },
+  {
+   "id": "eco",
+   "name": "Éco",
+   "icon": "leaf",
+   "color": "#30A46C",
+   "description": "Toute la maison à 16 °C",
+   "actions": [
+    {
+     "target": {
+      "type": "all"
+     },
+     "heat": {
+      "mode": "heat",
+      "setpoint": 16
+     }
+    }
+   ],
+   "sort": 1
+  },
+  {
+   "id": "absence",
+   "name": "Absence",
+   "icon": "suitcase",
+   "color": "#3A82F7",
+   "description": "Pièces principales à 10 °C, chambres de l'étage en hors-gel",
+   "actions": [
+    {
+     "target": {
+      "type": "all"
+     },
+     "heat": {
+      "mode": "heat",
+      "setpoint": 10
+     }
+    },
+    {
+     "target": {
+      "type": "room",
+      "id": "chambre-lucas"
+     },
+     "heat": {
+      "preset": "frost"
+     }
+    },
+    {
+     "target": {
+      "type": "room",
+      "id": "chambre-lea"
+     },
+     "heat": {
+      "preset": "frost"
+     }
+    }
+   ],
+   "sort": 2
+  },
+  {
+   "id": "horsgel",
+   "name": "Hors-gel",
+   "icon": "snowflake",
+   "color": "#5AA9E6",
+   "description": "Toute la maison en hors-gel",
+   "actions": [
+    {
+     "target": {
+      "type": "all"
+     },
+     "heat": {
+      "preset": "frost"
+     }
+    }
+   ],
+   "sort": 3
+  }
+ ],
+ "lastScene": null,
+ "notifications": {
+  "unread": 1,
+  "latest": [
+   {
+    "at": 1793305834742,
+    "title": "Test",
+    "message": "Alerte de test depuis La Grange ✅",
+    "source": "test",
+    "level": "info"
+   }
+  ]
+ },
+ "control": {
+  "enabled": true,
+  "zwave": "simulator"
+ }
+}

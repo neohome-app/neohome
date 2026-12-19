@@ -1,0 +1,33 @@
+[Unit]
+Description=NeoHome — contrôleur Matter (matter-server)
+Documentation=https://neohome.fr
+After=network-online.target bluetooth.service
+Wants=network-online.target
+Before=neohome.service
+# Créé par « neohome-setup --matter ».
+ConditionPathExists=/etc/neohome/matter.env
+
+[Service]
+User=neohome
+Group=neohome
+EnvironmentFile=/etc/neohome/matter.env
+Environment=NODE_ENV=production
+Environment=HOME=/var/lib/neohome/matter
+WorkingDirectory=/var/lib/neohome/matter
+# Écoute en local seulement : seul NeoHome lui parle. MATTER_ARGS (réglé par neohome-setup) :
+# interface réseau principale et adaptateur Bluetooth.
+ExecStart=/opt/neohome/node/bin/node /opt/neohome/matter/node_modules/matter-server/dist/esm/bin.js --storage-path /var/lib/neohome/matter --listen-address 127.0.0.1 --port 5580 $MATTER_ARGS
+# Bluetooth (appairage) : accès direct à l'adaptateur, sans être root.
+AmbientCapabilities=CAP_NET_RAW CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_RAW CAP_NET_ADMIN
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

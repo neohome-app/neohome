@@ -1,0 +1,37 @@
+{
+ "room": "entree",
+ "programId": null,
+ "programName": null,
+ "override": null,
+ "target": null,
+ "applied": null,
+ "lastError": null,
+ "calibration": {
+  "sensor": null,
+  "correction": false,
+  "windowDetection": false,
+  "room": null,
+  "wanted": null,
+  "valves": [
+   {
+    "deviceId": "trv-entree",
+    "name": "Radiateur entrée",
+    "corrected": false,
+    "skipped": null,
+    "temperature": null,
+    "temperatureAt": null,
+    "offset": null,
+    "next": null,
+    "sent": null,
+    "lastCorrectionAt": null,
+    "issue": null
+   }
+  ],
+  "window": null,
+  "failure": {
+   "belowSince": null,
+   "alertedAt": null
+  },
+  "fallback": null
+ }
+}

@@ -1,0 +1,30 @@
+[Unit]
+Description=NeoHome — clé Zigbee (Zigbee2MQTT)
+Documentation=https://neohome.fr
+After=network.target mosquitto.service
+Wants=mosquitto.service
+Before=neohome.service
+# Créé par neohome-setup quand une clé Zigbee est branchée.
+ConditionPathExists=/var/lib/neohome/zigbee/configuration.yaml
+
+[Service]
+User=neohome
+Group=neohome
+# Accès au port série de la clé.
+SupplementaryGroups=dialout
+# Hors de tout dépôt git : Zigbee2MQTT ne cherche alors pas à se recompiler au démarrage.
+WorkingDirectory=/var/lib/neohome/zigbee
+Environment=NODE_ENV=production
+Environment=ZIGBEE2MQTT_DATA=/var/lib/neohome/zigbee
+ExecStart=/opt/neohome/node/bin/node /opt/neohome/zigbee/node_modules/zigbee2mqtt/index.js
+Restart=always
+RestartSec=10
+KillSignal=SIGINT
+TimeoutStopSec=20
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

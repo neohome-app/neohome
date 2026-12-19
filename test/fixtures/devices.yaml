@@ -1,0 +1,86 @@
+# Registre des appareils de la maison de La Grange.
+# Clé Z-Wave Zooz ZST39 LR ; relevé du 26/10/2026.
+#
+# nodeId = identifiant du nœud Z-Wave.
+# Un nœud qui apparaîtrait sans être listé ici : GET /api/nodes/unassigned.
+
+site:
+  name: La Grange
+  # Coordonnées de la maison (Base Adresse Nationale), arrondies à ~100 m :
+  # largement assez précis pour des modèles météo à maille de 1,5 à 2,5 km.
+  latitude: 45.777
+  longitude: 3.087
+  # Altitude au point (modèle de terrain Open-Meteo).
+  elevation: 410
+
+devices:
+  - id: controller
+    name: Clé Z-Wave
+    kind: controller
+    room: technique
+    nodeId: 1
+    model: Zooz ZST39 LR (800 Series)
+
+  - id: repeater-couloir-rdc
+    name: Répéteur couloir RDC
+    kind: repeater
+    room: couloir-rdc
+    nodeId: 6
+    model: Aeotec Range Extender 7 (ZW189-C15)
+
+  - id: plug-chaudiere
+    name: Prise chaudière
+    kind: boiler-plug
+    room: technique
+    nodeId: 11
+    model: Shelly Wave Plug S
+    critical: true # couper cette prise = plus de chauffage dans toute la maison
+
+  - id: trv-cuisine
+    name: Radiateur cuisine
+    kind: trv
+    room: cuisine
+    nodeId: 2
+    model: Eurotronic Spirit
+
+  - id: trv-salon
+    name: Radiateur salon
+    kind: trv
+    room: salon
+    nodeId: 3
+    model: Eurotronic Spirit
+
+  - id: trv-entree
+    name: Radiateur entrée
+    kind: trv
+    room: entree
+    nodeId: 4
+    model: Eurotronic Spirit
+
+  - id: trv-chambre-rdc
+    name: Radiateur chambre RDC
+    kind: trv
+    room: chambre-rdc
+    nodeId: 5
+    model: Eurotronic Spirit
+
+  - id: trv-sous-sol-couloir
+    name: Radiateur couloir sous-sol
+    kind: trv
+    room: sous-sol
+    nodeId: 7
+    model: Eurotronic Spirit
+
+  - id: trv-chambre-lucas
+    name: Radiateur chambre Lucas
+    kind: trv
+    room: chambre-lucas
+    nodeId: 15
+    model: Fibaro Heat Controller + capteur de température
+
+  - id: trv-chambre-lea
+    name: Radiateur chambre Léa
+    kind: trv
+    room: chambre-lea
+    nodeId: 17
+    model: Fibaro Heat Controller + capteur de température

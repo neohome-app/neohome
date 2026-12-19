@@ -1,0 +1,1 @@
+{"text":"Je te préviendrai si le brûleur n'a pas démarré depuis 2 h, quand une pièce demande de la chaleur. Les alertes arrivent dans NeoHome et sur ton workflow (Telegram) s'il est réglé.","cards":[{"type":"boiler-alert","title":"Alerte chaudière","alert":{"enabled":true,"hours":2,"onlyWhenDemand":true,"noPower":true}}]}

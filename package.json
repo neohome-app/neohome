@@ -1,0 +1,44 @@
+{
+  "name": "neohome",
+  "version": "0.1.0",
+  "description": "NeoHome : la domotique de la maison, en local — chauffage pièce par pièce, énergie, Zigbee, Z-Wave, Matter, Wi-Fi.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.7.0",
+    "bonjour-service": "^1.4.4",
+    "fastify": "^5.2.0",
+    "mqtt": "^5.10.0",
+    "nodemailer": "^10.2.1",
+    "qrcode": "^1.5.4",
+    "ssh2": "^1.17.0",
+    "web-push": "^3.6.7",
+    "ws": "^8.22.0",
+    "yaml": "^2.7.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.12",
+    "@types/node": "^22.10.0",
+    "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
+    "@types/ssh2": "^1.15.6",
+    "@types/web-push": "^3.6.4",
+    "@types/ws": "^8.18.2",
+    "hap-nodejs": "^0.14.3",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  },
+  "license": "Apache-2.0"
+}

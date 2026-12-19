@@ -1,0 +1,41 @@
+[
+  {
+    "id": "zwave:0148:0003:0001",
+    "since": "2026-11-20",
+    "notes": "Tête thermostatique : consigne, température mesurée, ouverture de la vanne, pile. En service sur plusieurs radiateurs."
+  },
+  {
+    "id": "zwave:010f:1301:1000",
+    "since": "2026-11-20",
+    "notes": "Tête thermostatique rechargeable par USB. Fonctionne avec ou sans son capteur de température déporté.",
+    "pairing": "Appuie 3 fois rapidement sur le bouton de la tête (ou sers-toi de la clé fournie). L'anneau clignote en blanc, puis devient vert quand c'est fait."
+  },
+  {
+    "id": "zwave:010f:0602:1001",
+    "since": "2026-11-20",
+    "notes": "Prise avec mesure de la consommation : marche / arrêt, puissance du moment, énergie cumulée.",
+    "pairing": "Appuie 3 fois rapidement sur le bouton B, sur le boîtier de la prise."
+  },
+  {
+    "id": "zwave:0460:0002:0087",
+    "since": "2026-11-20",
+    "notes": "Prise avec mesure de la consommation. Sert à suivre la chaudière (brûleur allumé ou non d'après la puissance)."
+  },
+  {
+    "id": "zwave:0371:0004:00bd",
+    "since": "2026-11-20",
+    "notes": "Relais de signal à brancher sur une prise, entre la clé et les appareils éloignés.",
+    "pairing": "Branche-le, puis appuie une fois sur son bouton : le voyant clignote vite en blanc pendant 30 secondes. Si NeoHome demande un code, ce sont les 5 premiers chiffres imprimés sur l'étiquette."
+  },
+  {
+    "id": "zigbee:sonoff:snzb-02d",
+    "since": "2026-11-20",
+    "notes": "Thermomètre à écran : température, humidité, pile. Sert de sonde de référence pour le chauffage d'une pièce.",
+    "pairing": "Garde le bouton à l'arrière appuyé 5 secondes, jusqu'à ce que le symbole de signal clignote à l'écran."
+  },
+  {
+    "id": "zigbee:lixee:zlinky-tic",
+    "since": "2026-11-20",
+    "notes": "Se branche sur la prise « TIC » du compteur Linky : consommation en direct, index, puissance souscrite."
+  }
+]

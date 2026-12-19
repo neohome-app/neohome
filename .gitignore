@@ -1,0 +1,32 @@
+node_modules/
+dist/
+data/
+.env
+*.log
+coverage/
+# Réglages Z-Wave JS : contiennent les clés de sécurité du réseau.
+infra/zwave-js-ui/store/
+infra/*/.env
+.claude/worktrees/
+# Zigbee2MQTT : base des appareils et clés du réseau Zigbee.
+infra/zigbee2mqtt/data/
+infra/zigbee2mqtt/mosquitto/
+# App iPhone : sorties de compilation Xcode
+ios/build/
+xcuserdata/
+
+downloads/*.apk
+deploy/windows/stage/
+deploy/windows/cache/
+deploy/windows/out/
+
+__pycache__/
+
+# Site neohome.fr : fabriqué par site/src/build.py
+site/out/
+# Manuel : captures et HTML intermédiaires (les PDF publiés sont dans site/manuel)
+docs/manuel/img/
+docs/manuel/manuel-*.html
+
+# Connexions fournies d'office : écrit à la fabrication à partir des secrets du dépôt (scripts/connexions.mjs)
+/connexions.json

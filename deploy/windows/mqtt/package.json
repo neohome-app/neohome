@@ -1,0 +1,9 @@
+{
+  "name": "neohome-mqtt",
+  "private": true,
+  "description": "Serveur MQTT local de NeoHome sous Windows (aedes), pour Zigbee2MQTT.",
+  "type": "module",
+  "dependencies": {
+    "aedes": "1.2.0"
+  }
+}

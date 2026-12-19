@@ -1,0 +1,12 @@
+node_modules
+web/node_modules
+web/dist
+dist
+data
+.env
+.git
+infra
+coverage
+*.log
+ios
+codemagic.yaml

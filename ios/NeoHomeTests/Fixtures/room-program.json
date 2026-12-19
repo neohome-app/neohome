@@ -1,0 +1,54 @@
+{
+ "room": "cuisine",
+ "programId": "semaine-type",
+ "programName": "Semaine type",
+ "override": null,
+ "target": {
+  "source": "program",
+  "preset": "comfort",
+  "setpoint": 20,
+  "frost": false,
+  "since": 1793291400000,
+  "next": {
+   "at": 1793309400000,
+   "preset": "night",
+   "setpoint": 16
+  }
+ },
+ "applied": {
+  "key": "heat:20",
+  "at": 1793305834658,
+  "setpoints": {
+   "trv-cuisine": 20
+  }
+ },
+ "lastError": null,
+ "calibration": {
+  "sensor": null,
+  "correction": false,
+  "windowDetection": false,
+  "room": null,
+  "wanted": 20,
+  "valves": [
+   {
+    "deviceId": "trv-cuisine",
+    "name": "Radiateur cuisine",
+    "corrected": false,
+    "skipped": null,
+    "temperature": null,
+    "temperatureAt": null,
+    "offset": null,
+    "next": 20,
+    "sent": 20,
+    "lastCorrectionAt": null,
+    "issue": null
+   }
+  ],
+  "window": null,
+  "failure": {
+   "belowSince": null,
+   "alertedAt": null
+  },
+  "fallback": null
+ }
+}

@@ -1,0 +1,48 @@
+# Déploiement Docker de NeoHome (Pi 5), à côté de Z-Wave JS UI, Mosquitto et Zigbee2MQTT (voir infra/).
+#
+# Réseau hôte : NeoHome joint les autres services sur 127.0.0.1 et voit les annonces
+# du réseau local (mDNS, Tuya, WiZ). On évite ainsi les règles d'isolation entre réseaux Docker.
+# L'API reste privée grâce à HTTP_HOST=127.0.0.1 (voir .env).
+services:
+  neohome:
+    build:
+      context: .
+      args:
+        # GIT_SHA=$(git rev-parse --short HEAD) docker compose up -d --build
+        GIT_SHA: ${GIT_SHA:-}
+    image: neohome:latest
+    container_name: neohome
+    restart: unless-stopped
+    network_mode: host
+    env_file: .env
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      - ./data:/app/data
+      - ./config:/app/config:ro
+      # Sauvegardes : ce qui est monté sous /app/backup-sources part dans chaque sauvegarde (BACKUP_EXTRA_DIR
+      # dans .env). À monter ici en lecture seule : le dossier de Z-Wave JS UI (clés S0/S2 du réseau) et .env, ex. :
+      # - ../zwavejsui/store:/app/backup-sources/zwave:ro
+      # - ./.env:/app/backup-sources/env/.env:ro
+
+  # Compréhension locale de l'assistant (EmbeddingGemma sur llama.cpp), partagée avec OpenClaw :
+  # sa mémoire (provider « embed-local ») vise la même adresse, 127.0.0.1:1237.
+  # Dans .env : EMBED_URL=http://127.0.0.1:1237
+  embed:
+    image: ghcr.io/ggml-org/llama.cpp:${LLAMA_CPP_TAG:-server}
+    container_name: neohome-embed
+    restart: unless-stopped
+    network_mode: host
+    # Modèle : EmbeddingGemma 300M (Google, conditions d'utilisation Gemma : https://ai.google.dev/gemma/terms).
+    command: ["-hf", "${EMBED_MODEL:-ggml-org/embeddinggemma-300m-qat-q8_0-GGUF}", "--embeddings", "--host", "127.0.0.1", "--port", "1237", "--ctx-size", "8192", "--parallel", "4"]
+    environment:
+      LLAMA_CACHE: /models
+    # L'image contrôle le port 8080 par défaut : sans ceci, le conteneur s'affiche « unhealthy » alors qu'il répond.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:1237/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 300s
+    volumes:
+      - ./models:/models

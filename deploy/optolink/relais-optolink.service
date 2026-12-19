@@ -1,0 +1,18 @@
+[Unit]
+Description=Relais Optolink de NeoHome (cordon Viessmann vers le réseau)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Remplacer l'adresse par celle de la machine NeoHome.
+ExecStart=/usr/bin/python3 /opt/relais-optolink/relais-optolink.py --allow 192.168.0.36
+DynamicUser=yes
+SupplementaryGroups=dialout
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

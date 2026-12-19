@@ -1,0 +1,10 @@
+{
+ "mode": "builtin",
+ "loggedIn": false,
+ "setupDone": true,
+ "needsAdmin": true,
+ "legacyPassword": false,
+ "site": "La Grange",
+ "user": null,
+ "error": null
+}

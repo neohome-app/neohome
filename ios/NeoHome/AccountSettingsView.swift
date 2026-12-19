@@ -1,0 +1,615 @@
+import SwiftUI
+import UIKit
+
+/// Réglages : mon profil (nom, mot de passe, déconnexion) et, pour l'administrateur,
+/// les comptes : inviter la famille ou un invité, renvoyer un lien, révoquer.
+struct AccountSettingsView: View {
+    @Environment(AppModel.self) private var model
+    @State private var name = ""
+    @State private var current = ""
+    @State private var newPassword = ""
+    @State private var confirmPassword = ""
+    @State private var confirmLogout = false
+    @State private var accounts: UsersResponse?
+    @State private var inviteOpen = DemoMode.flag("-openInvite")
+    @State private var result: InviteResult?
+    @State private var resultTitle = ""
+    @State private var askRevoke: AccountView?
+
+    private var version: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?"
+        return "\(short) (\(build))"
+    }
+
+    /// Les maisons connues de l'appli : toucher pour y passer, glisser pour en retirer une.
+    private var housesSection: some View {
+        Section {
+            ForEach(model.houses) { house in
+                Button {
+                    Task { @MainActor in await model.switchHouse(house) }
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: "house.fill")
+                            .foregroundStyle(model.isCurrent(house) ? NeoStyle.ember : NeoStyle.ink3)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(house.name)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(NeoStyle.ink)
+                            Text(URL(string: house.address)?.host ?? house.address)
+                                .font(.footnote)
+                                .foregroundStyle(NeoStyle.ink3)
+                        }
+                        Spacer()
+                        if model.isCurrent(house) {
+                            Image(systemName: "checkmark")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(NeoStyle.ember)
+                                .accessibilityLabel("Maison affichée")
+                        }
+                    }
+                }
+                .disabled(model.busy)
+                .listRowBackground(NeoStyle.panel)
+                .swipeActions(edge: .trailing) {
+                    if !model.isCurrent(house) {
+                        Button("Retirer", role: .destructive) { model.forgetHouse(house) }
+                    }
+                }
+            }
+            Button {
+                model.addHouse()
+            } label: {
+                Label("Ajouter une maison", systemImage: "plus")
+            }
+            .listRowBackground(NeoStyle.panel)
+        } header: {
+            Text("Mes maisons")
+        } footer: {
+            Text("Touche une maison pour l'afficher. Chacune garde sa connexion : pas besoin de retaper le mot de passe.")
+        }
+    }
+
+    var body: some View {
+        List {
+            profileSection
+            Section {
+                AppearanceRows()
+                    .listRowBackground(NeoStyle.panel)
+            } header: {
+                Text("Apparence")
+            }
+            passwordSection
+            if model.isAdmin {
+                accountsSection
+            }
+            Section {
+                row("Serveur", model.isDemo ? "démonstration" : model.api.serverLabel)
+                row("Maison", model.siteName)
+                row("Version", version)
+            } header: {
+                Text("Maison")
+            }
+            if !model.isDemo {
+                housesSection
+            } else {
+                Section {
+                    Link(destination: NeoLinks.install) {
+                        Label("Installer NeoHome chez toi", systemImage: "arrow.down.circle")
+                    }
+                    .tint(NeoStyle.ember)
+                    .listRowBackground(NeoStyle.panel)
+                } footer: {
+                    Text("NeoHome s'installe sur une petite machine ou un PC de la maison ; l'appli s'y connecte ensuite.")
+                }
+            }
+            Section {
+                Button(role: .destructive) {
+                    confirmLogout = true
+                } label: {
+                    Label(model.isDemo ? "Quitter la démo" : "Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+                .listRowBackground(NeoStyle.panel)
+            } footer: {
+                Text("Siri et Raccourcis utilisent la même connexion : après la déconnexion, ils ne pourront plus piloter la maison.")
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(AuroraBackground().ignoresSafeArea())
+        .navigationTitle("Réglages")
+        .task {
+            if name.isEmpty { name = model.user?.name ?? "" }
+            await loadAccounts()
+        }
+        .refreshable { await loadAccounts() }
+        .confirmationDialog(model.isDemo ? "Quitter la maison de démo ?" : "Se déconnecter de NeoHome ?", isPresented: $confirmLogout, titleVisibility: .visible) {
+            Button(model.isDemo ? "Quitter la démo" : "Se déconnecter", role: .destructive) {
+                Task { @MainActor in await model.logout() }
+            }
+            Button("Annuler", role: .cancel) {}
+        }
+        .confirmationDialog(askRevoke.map { "Révoquer l'accès de \($0.name) ?" } ?? "",
+                            isPresented: Binding(get: { askRevoke != nil }, set: { if !$0 { askRevoke = nil } }),
+                            titleVisibility: .visible) {
+            if let account = askRevoke {
+                Button("Révoquer", role: .destructive) { revoke(account) }
+            }
+            Button("Annuler", role: .cancel) {}
+        } message: {
+            Text("La personne est déconnectée tout de suite.")
+        }
+        .sheet(isPresented: $inviteOpen) {
+            InviteSheet(rooms: model.home?.rooms ?? [], mailConfigured: accounts?.mail?.configured == true) { invite in
+                result = invite
+                resultTitle = "Invitation de \(invite.user?.name ?? "")"
+                Task { @MainActor in await loadAccounts() }
+            }
+        }
+        .sheet(item: Binding(get: { result.map { InviteLink(result: $0, title: resultTitle) } }, set: { if $0 == nil { result = nil } })) { link in
+            InviteResultSheet(link: link)
+        }
+    }
+
+    // MARK: Profil
+
+    private var profileSection: some View {
+        Section {
+            TextField("Prénom ou nom", text: $name)
+                .textContentType(.name)
+                .foregroundStyle(NeoStyle.ink)
+                .listRowBackground(NeoStyle.panel)
+            if name.trimmingCharacters(in: .whitespaces) != (model.user?.name ?? ""), !name.trimmingCharacters(in: .whitespaces).isEmpty {
+                Button("Enregistrer le nom") { saveName() }
+                    .disabled(model.busy)
+                    .listRowBackground(NeoStyle.panel)
+            }
+            if let email = model.user?.email {
+                row("E-mail", email)
+            }
+            row("Rôle", model.user?.roleLabel ?? "–")
+        } header: {
+            Text("Mon profil")
+        }
+    }
+
+    private func saveName() {
+        let clean = name.trimmingCharacters(in: .whitespaces)
+        Task { @MainActor in
+            let ok = await model.act("Nom enregistré") {
+                try await model.api.rename(clean)
+            }
+            if ok { model.user?.name = clean }
+        }
+    }
+
+    private var passwordSection: some View {
+        Section {
+            SecureField("Mot de passe actuel", text: $current)
+                .textContentType(.password)
+                .listRowBackground(NeoStyle.panel)
+            SecureField("Nouveau (10 caractères minimum)", text: $newPassword)
+                .textContentType(.newPassword)
+                .listRowBackground(NeoStyle.panel)
+            SecureField("Encore une fois", text: $confirmPassword)
+                .textContentType(.newPassword)
+                .listRowBackground(NeoStyle.panel)
+            Button("Changer le mot de passe") { changePassword() }
+                .disabled(model.busy || current.isEmpty || newPassword.isEmpty)
+                .listRowBackground(NeoStyle.panel)
+        } header: {
+            Text("Mot de passe")
+        } footer: {
+            Text("Tes autres appareils devront se reconnecter.")
+        }
+    }
+
+    private func changePassword() {
+        guard newPassword.count >= 10 else {
+            model.show("Le nouveau mot de passe doit faire au moins 10 caractères", isError: true)
+            return
+        }
+        guard newPassword == confirmPassword else {
+            model.show("Les deux nouveaux mots de passe ne correspondent pas", isError: true)
+            return
+        }
+        let old = current
+        let fresh = newPassword
+        Task { @MainActor in
+            let ok = await model.act("Mot de passe changé") {
+                try await model.api.changePassword(current: old, new: fresh)
+            }
+            if ok {
+                current = ""
+                newPassword = ""
+                confirmPassword = ""
+            }
+        }
+    }
+
+    // MARK: Comptes (administrateur)
+
+    private func loadAccounts() async {
+        guard model.isAdmin else { return }
+        if let fresh = await model.load(quiet: accounts != nil, { try await model.api.users() }) {
+            accounts = fresh
+        }
+    }
+
+    @ViewBuilder
+    private var accountsSection: some View {
+        Section {
+            if let accounts {
+                if accounts.mode == "proxy" {
+                    Text("Les invitations ne sont pas disponibles avec la connexion actuelle de la maison.")
+                        .font(.footnote)
+                        .foregroundStyle(NeoStyle.ink2)
+                        .listRowBackground(NeoStyle.panel)
+                } else {
+                    Button {
+                        inviteOpen = true
+                    } label: {
+                        Label("Inviter quelqu'un", systemImage: "person.badge.plus")
+                    }
+                    .listRowBackground(NeoStyle.panel)
+                }
+                ForEach(accounts.users) { account in
+                    accountRow(account, proxy: accounts.mode == "proxy")
+                }
+            } else {
+                ProgressView()
+                    .tint(NeoStyle.ember)
+                    .listRowBackground(NeoStyle.panel)
+            }
+        } header: {
+            Text("Comptes")
+        } footer: {
+            Text("Famille : toute la maison. Invité : quelques pièces, pendant son séjour.")
+        }
+    }
+
+    private func accountRow(_ account: AccountView, proxy: Bool) -> some View {
+        let me = account.id == model.user?.id
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(account.name + (me ? " (toi)" : ""))
+                    .font(.headline)
+                    .foregroundStyle(NeoStyle.ink)
+                Spacer()
+                Pill(text: account.roleLabel, color: account.role == "guest" ? NeoStyle.glacier : NeoStyle.ink2)
+                Pill(text: account.statusLabel, color: statusColor(account.status))
+            }
+            Text(accountDetail(account))
+                .font(.caption)
+                .foregroundStyle(NeoStyle.ink2)
+                .fixedSize(horizontal: false, vertical: true)
+            if !proxy, !account.isClosed {
+                HStack(spacing: 16) {
+                    Button {
+                        resend(account)
+                    } label: {
+                        Label(account.status == "invited" ? "Renvoyer le lien" : "Nouveau lien", systemImage: account.status == "invited" ? "envelope" : "key")
+                            .font(.caption.weight(.bold))
+                    }
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(NeoStyle.ember)
+                    if !me {
+                        Button(role: .destructive) {
+                            askRevoke = account
+                        } label: {
+                            Label("Révoquer", systemImage: "person.fill.xmark")
+                                .font(.caption.weight(.bold))
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                .disabled(model.busy)
+            }
+        }
+        .padding(.vertical, 4)
+        .listRowBackground(NeoStyle.panel)
+    }
+
+    private func accountDetail(_ a: AccountView) -> String {
+        var parts: [String] = []
+        if let email = a.email { parts.append(email) }
+        if a.scope == "guest" {
+            let names = (a.rooms ?? []).map { id in model.home?.rooms.first(where: { $0.id == id })?.name ?? id }
+            if !names.isEmpty { parts.append(names.joined(separator: ", ")) }
+            if let b = a.bounds { parts.append("\(Fmt.number(b.min, compact: true))–\(Fmt.temperature(b.max, compact: true))") }
+        }
+        if a.role == "guest", let from = a.validFrom, let to = a.validTo {
+            parts.append("du \(Fmt.dateTime(Fmt.date(ms: from))) au \(Fmt.dateTime(Fmt.date(ms: to)))")
+        }
+        if a.status == "invited" {
+            parts.append(a.linkExpiresAt.map { "lien valable jusqu'au \(Fmt.dateTime(Fmt.date(ms: $0)))" } ?? "lien expiré : renvoie l'invitation")
+        } else {
+            parts.append("dernière connexion : \(Fmt.ago(a.lastLoginAt.map { Fmt.date(ms: $0) }))")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func statusColor(_ status: String) -> Color {
+        switch status {
+        case "active": return NeoStyle.moss
+        case "invited": return NeoStyle.amber
+        case "revoked": return NeoStyle.alert
+        default: return NeoStyle.ink3
+        }
+    }
+
+    private func resend(_ account: AccountView) {
+        let id = account.id
+        Task { @MainActor in
+            model.busy = true
+            do {
+                let fresh = try await model.api.resendInvite(id)
+                model.busy = false
+                resultTitle = account.status == "invited" ? "Invitation de \(account.name)" : "Nouveau mot de passe pour \(account.name)"
+                result = fresh
+                Haptics.success()
+                await loadAccounts()
+            } catch {
+                model.busy = false
+                model.report(error)
+            }
+        }
+    }
+
+    private func revoke(_ account: AccountView) {
+        let id = account.id
+        Task { @MainActor in
+            let ok = await model.act("Accès de \(account.name) révoqué") {
+                try await model.api.revoke(id)
+            }
+            if ok { await loadAccounts() }
+        }
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        HStack {
+            Text(title)
+                .foregroundStyle(NeoStyle.ink2)
+            Spacer()
+            Text(value)
+                .foregroundStyle(NeoStyle.ink)
+                .multilineTextAlignment(.trailing)
+        }
+        .listRowBackground(NeoStyle.panel)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Le lien à transmettre (fiche affichée après une invitation).
+struct InviteLink: Identifiable {
+    var result: InviteResult
+    var title: String
+
+    var id: String { result.link }
+}
+
+// MARK: - Inviter quelqu'un
+
+struct InviteSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let rooms: [RoomSummary]
+    let mailConfigured: Bool
+    let onDone: (InviteResult) -> Void
+    @State private var name = ""
+    @State private var email = ""
+    @State private var role = "guest"
+    @State private var from: Date
+    @State private var to: Date
+    @State private var chosen: Set<String>
+    @State private var minTemp = 17.0
+    @State private var maxTemp = 21.0
+
+    init(rooms: [RoomSummary], mailConfigured: Bool, onDone: @escaping (InviteResult) -> Void) {
+        self.rooms = rooms
+        self.mailConfigured = mailConfigured
+        self.onDone = onDone
+        let calendar = Calendar.current
+        let today = calendar.date(bySettingHour: 16, minute: 0, second: 0, of: Date()) ?? Date()
+        let leave = calendar.date(byAdding: .day, value: 2, to: calendar.date(bySettingHour: 11, minute: 0, second: 0, of: Date()) ?? Date()) ?? Date()
+        _from = State(initialValue: today)
+        _to = State(initialValue: leave)
+        _chosen = State(initialValue: Set(rooms.filter { ($0.heaters ?? 0) > 0 }.map(\.id)))
+    }
+
+    private var isGuest: Bool { role == "guest" }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField("Prénom ou nom", text: $name)
+                        .textContentType(.name)
+                    TextField("Adresse e-mail", text: $email)
+                        .textContentType(.emailAddress)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Picker("Rôle", selection: $role) {
+                        Text("Invité").tag("guest")
+                        Text("Famille").tag("member")
+                        Text("Administrateur").tag("admin")
+                    }
+                } header: {
+                    Text("Qui ?")
+                } footer: {
+                    Text(roleHelp)
+                }
+                .listRowBackground(NeoStyle.panel)
+
+                if isGuest {
+                    Section {
+                        DatePicker("Arrivée", selection: $from, displayedComponents: [.date, .hourAndMinute])
+                        DatePicker("Départ", selection: $to, in: from..., displayedComponents: [.date, .hourAndMinute])
+                    } header: {
+                        Text("Séjour")
+                    } footer: {
+                        Text("Le compte ne marche qu'entre ces deux dates, puis se ferme tout seul.")
+                    }
+                    .listRowBackground(NeoStyle.panel)
+                    .environment(\.locale, Locale(identifier: "fr_FR"))
+
+                    Section {
+                        ForEach(rooms) { room in
+                            Toggle(isOn: Binding(get: { chosen.contains(room.id) }, set: { on in
+                                if on { chosen.insert(room.id) } else { chosen.remove(room.id) }
+                            })) {
+                                Text(room.name + ((room.heaters ?? 0) > 0 ? "" : " (sans chauffage)"))
+                            }
+                            .tint(NeoStyle.ember)
+                        }
+                    } header: {
+                        Text("Pièces autorisées")
+                    }
+                    .listRowBackground(NeoStyle.panel)
+
+                    Section {
+                        Stepper(value: $minTemp, in: 5...28, step: 0.5) {
+                            Text("Mini : \(Fmt.temperature(minTemp, compact: true))")
+                        }
+                        Stepper(value: $maxTemp, in: 5...28, step: 0.5) {
+                            Text("Maxi : \(Fmt.temperature(maxTemp, compact: true))")
+                        }
+                    } header: {
+                        Text("Températures permises")
+                    }
+                    .listRowBackground(NeoStyle.panel)
+                }
+
+                Section {
+                    Button {
+                        submit()
+                    } label: {
+                        Text("Inviter")
+                    }
+                    .buttonStyle(NeoPrimaryButtonStyle())
+                    .disabled(model.busy || name.trimmingCharacters(in: .whitespaces).isEmpty || !email.contains("@"))
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                } footer: {
+                    Text(mailConfigured
+                         ? "Un e-mail part avec un lien pour choisir son mot de passe (valable 72 h, une seule fois). Tu pourras aussi le partager toi-même."
+                         : "Tu recevras un lien à envoyer toi-même (SMS, WhatsApp…). Valable 72 h, une seule fois.")
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(AuroraBackground().ignoresSafeArea())
+            .navigationTitle("Inviter quelqu'un")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Annuler") { dismiss() }
+                }
+            }
+        }
+    }
+
+    private var roleHelp: String {
+        switch role {
+        case "member": return "Famille : voit tout, pilote le chauffage, crée des scènes."
+        case "admin": return "Administrateur : tout, y compris les comptes et réglages."
+        default: return "Invité : quelques pièces, pendant son séjour."
+        }
+    }
+
+    private func submit() {
+        if isGuest && chosen.isEmpty {
+            model.show("Choisis au moins une pièce", isError: true)
+            return
+        }
+        if isGuest && minTemp > maxTemp {
+            model.show("La température minimale doit être inférieure à la maximale", isError: true)
+            return
+        }
+        let request = InviteRequest(
+            name: name.trimmingCharacters(in: .whitespaces),
+            email: email.trimmingCharacters(in: .whitespaces),
+            role: role,
+            validFrom: isGuest ? Fmt.ms(from) : nil,
+            validTo: isGuest ? Fmt.ms(to) : nil,
+            rooms: isGuest ? rooms.map(\.id).filter { chosen.contains($0) } : nil,
+            min: isGuest ? minTemp : nil,
+            max: isGuest ? maxTemp : nil
+        )
+        Task { @MainActor in
+            model.busy = true
+            do {
+                let result = try await model.api.invite(request)
+                model.busy = false
+                Haptics.success()
+                dismiss()
+                onDone(result)
+            } catch {
+                model.busy = false
+                model.report(error)
+            }
+        }
+    }
+}
+
+/// Le lien d'invitation : à copier ou partager (SMS, WhatsApp…).
+struct InviteResultSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let link: InviteLink
+
+    init(link: InviteLink) {
+        self.link = link
+    }
+
+    var body: some View {
+        let r = link.result
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                if r.mail?.sent == true {
+                    Label("E-mail envoyé. Le lien est valable jusqu'au \(Fmt.dateTime(Fmt.date(ms: r.expiresAt))).", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(NeoStyle.moss)
+                    Text("Tu peux aussi l'envoyer autrement :")
+                        .foregroundStyle(NeoStyle.ink2)
+                } else {
+                    Label("\(r.mail?.error ?? "E-mail non envoyé"). Envoie ce lien par SMS ou WhatsApp (valable jusqu'au \(Fmt.dateTime(Fmt.date(ms: r.expiresAt))), une seule fois).",
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(NeoStyle.amber)
+                }
+                Text(r.link)
+                    .font(.footnote.monospaced())
+                    .foregroundStyle(NeoStyle.ink)
+                    .textSelection(.enabled)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: NeoStyle.cornerM, style: .continuous).fill(NeoStyle.panel2))
+                if let url = URL(string: r.link) {
+                    ShareLink(item: url, subject: Text("Ton accès à NeoHome"),
+                              message: Text("Voici ton lien pour accéder au chauffage de la maison (valable une seule fois) :")) {
+                        Label("Partager le lien", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(NeoPrimaryButtonStyle())
+                }
+                Button {
+                    UIPasteboard.general.string = r.link
+                    model.show("Lien copié : colle-le dans un SMS ou WhatsApp", isError: false)
+                    Haptics.success()
+                } label: {
+                    Label("Copier le lien", systemImage: "doc.on.doc")
+                }
+                .buttonStyle(NeoChipStyle(selected: false))
+                Spacer()
+            }
+            .font(.subheadline)
+            .padding(16)
+            .background(AuroraBackground().ignoresSafeArea())
+            .navigationTitle(link.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("OK") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
