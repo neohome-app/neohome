@@ -196,11 +196,19 @@ fun ColumnScope.RoomPages(
     // La sonde de la pièce a sa carte avec les radiateurs : pas une deuxième fois dans les autres appareils.
     // (Pas de caméra sur la box.)
     val covers = devices.filter { it.isCover }
+    val lights = devices.filter { it.isLight }
+    // Une sonde de température seule (pièce sans régulation, ou autre que celle de la régulation) a sa carte.
+    val climate = devices.filter { it.kind == "sensor" && it.temperature != null && it.id != refId && !(cal != null && cal.hasSensor) }
     val others = devices.filter {
-        it.kind != "trv" && it.kind != "thermostat" && it.kind != "camera" && !it.isPlug && !it.isCover && it.id != refId
+        it.kind != "trv" && it.kind != "thermostat" && it.kind != "camera" && !it.isPlug && !it.isCover && !it.isLight &&
+            it.id != refId && climate.none { c -> c.id == it.id }
     }
 
     val actuators = buildList<PageCard> {
+        lights.forEach { d ->
+            val units = if (d.colorControl) 1.5f else if (d.kelvinMin != null) 1.25f else 1f
+            add(PageCard("light:${d.id}", units) { m -> LightCard(d, m, act) { reload() } })
+        }
         plugs.forEach { d -> add(PageCard("plug:${d.id}") { m -> PlugCard(d, m, act) { reload() } }) }
         covers.forEach { d -> add(PageCard("cover:${d.id}") { m -> CoverCard(d, m, act) { reload() } }) }
         others.chunked(OTHERS_PER_CARD).forEachIndexed { i, chunk -> add(PageCard("others:$i") { m -> OthersCard(chunk, m) }) }
@@ -208,6 +216,7 @@ fun ColumnScope.RoomPages(
     val heat = buildList<PageCard> {
         addAll(heatCards)
         if (cal != null && cal.hasSensor) add(PageCard("sensor") { m -> SensorCard(cal, sensor, m) })
+        climate.forEach { d -> add(PageCard("climate:${d.id}") { m -> ClimateCard(d, m) }) }
         valves.forEach { (v, d) ->
             add(PageCard("valve:${v?.deviceId ?: d?.id}") { m -> ValveCard(v, d, cal, wanted, m) })
         }
@@ -554,6 +563,267 @@ private fun CoverCard(
             CoverKey(NeoIcons.Up, "Monter", Modifier.weight(1f)) { send("${d.name} : montée", 100) }
             if (d.coverStop) CoverKey(NeoIcons.Stop, "Stop", Modifier.weight(1f)) { send("${d.name} arrêté", null) }
             CoverKey(NeoIcons.Down, "Descendre", Modifier.weight(1f)) { send("${d.name} : descente", 0) }
+        }
+    }
+}
+
+/* ---------------- Lumière ---------------- */
+
+/**
+ * Une lampe, dans le style des têtes : un cadran en fer à cheval qui montre la luminosité (ambre quand elle
+ * est allumée), le pourcentage au centre, et une seule rangée de touches : − · marche/arrêt · +.
+ * Tout se joue aux flèches et à OK.
+ */
+@Composable
+private fun LightCard(
+    d: DeviceInfo,
+    modifier: Modifier,
+    act: (String?, suspend () -> Unit) -> Unit,
+    reload: suspend () -> Unit,
+) {
+    val api = NeoApi.get(LocalContext.current)
+    val on = d.on
+    // Dernier niveau demandé, affiché tout de suite (la lampe répond en une ou deux secondes).
+    var asked by remember(d.id) { mutableStateOf<Int?>(null) }
+    val level = (asked ?: d.brightness?.roundToInt())?.coerceIn(1, 100)
+    LaunchedEffect(d.brightness) { if (d.brightness != null && asked != null && Math.abs(d.brightness - asked!!) < 2) asked = null }
+
+    fun power(v: Boolean) {
+        Log.i("NeoLight", "power ${d.id} -> $v")
+        act(if (v) "${d.name} allumée" else "${d.name} éteinte") {
+            if (d.lightControl) api.light(d.id, on = v) else api.power(d.id, v)
+            reload()
+        }
+    }
+
+    fun dim(step: Int) {
+        val from = if (on == true) level ?: 100 else 0
+        val next = (from + step).coerceIn(10, 100)
+        asked = next
+        Log.i("NeoLight", "brightness ${d.id} -> $next")
+        act("${d.name} : $next %") {
+            api.light(d.id, on = true, brightness = next)
+            reload()
+        }
+    }
+
+    // Teinte demandée à l'instant (affichée sans attendre la lampe), sinon celle qu'elle annonce.
+    var askedTint by remember(d.id) { mutableStateOf<Pair<Int?, String?>?>(null) }
+    val kelvin = askedTint?.first ?: if (askedTint == null) d.colorTemp?.roundToInt() else null
+    val colorHex = askedTint?.second ?: if (askedTint == null) d.color else null
+    val mode = when {
+        askedTint?.second != null -> "color"
+        askedTint?.first != null -> "white"
+        d.lightMode == "color" || d.lightMode == "white" -> d.lightMode
+        kelvin != null -> "white"
+        colorHex != null -> "color"
+        else -> null
+    }
+    val tint = when {
+        mode == "color" && colorHex != null -> hexColor(colorHex)
+        mode == "white" && kelvin != null -> kelvinColor(kelvin)
+        else -> Neo.amber
+    }
+    LaunchedEffect(d.colorTemp, d.color) { askedTint = null }
+
+    fun white(k: Int) {
+        askedTint = k to null
+        act("${d.name} : blanc ${whiteName(k).lowercase()}") {
+            api.light(d.id, on = true, kelvin = k)
+            reload()
+        }
+    }
+
+    fun paint(hex: String, label: String) {
+        askedTint = null to hex
+        act("${d.name} : ${label.lowercase()}") {
+            api.light(d.id, on = true, color = hex)
+            reload()
+        }
+    }
+
+    val whites = whitesFor(d.kelvinMin, d.kelvinMax)
+    val lit = on == true
+    NeoCard(modifier, tint = if (lit) tint.copy(alpha = 0.55f) else null) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(if (lit) tint.copy(alpha = 0.22f) else Neo.panel2),
+                contentAlignment = Alignment.Center,
+            ) { NeoIcon(NeoIcons.Sun, if (lit) tint else Neo.ink3, 30.dp) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(d.name, color = Neo.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    when (on) {
+                        true -> "Allumée"
+                        false -> "Éteinte"
+                        null -> "État inconnu"
+                    },
+                    color = if (lit) tint else Neo.ink3, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        Gap(10.dp)
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            LightDial(lit, if (d.lightDim) level else null, tint)
+        }
+        if (whites.isNotEmpty()) {
+            Gap(12.dp)
+            Swatches(whites.map { (k, label) -> kelvinColor(k) to label }, selected = if (lit && mode == "white" && kelvin != null) whites.indexOfFirst { Math.abs(it.first - kelvin) < 150 } else -1) { i ->
+                white(whites[i].first)
+            }
+        }
+        if (d.colorControl) {
+            Gap(10.dp)
+            val sel = if (lit && mode == "color" && colorHex != null) PALETTE.indexOfFirst { it.first.equals(colorHex, ignoreCase = true) } else -1
+            Swatches(PALETTE.map { hexColor(it.first) to it.second }, selected = sel) { i -> paint(PALETTE[i].first, PALETTE[i].second) }
+        }
+        Gap(12.dp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (d.lightDim) CoverKey(NeoIcons.Minus, "Moins", Modifier.weight(1f)) { dim(-10) }
+            TvFocusBox(
+                onClick = { power(on != true) },
+                modifier = Modifier.weight(if (d.lightDim) 1.3f else 1f).okKey("Marche/arrêt") { power(on != true) }.height(60.dp),
+                base = if (lit) Neo.amber else Neo.panel2, border = if (lit) Neo.amber else Neo.line2, scaleOnFocus = 1.06f,
+            ) {
+                NeoIcon(NeoIcons.Power, if (lit) Color.White else Neo.ink, 30.dp)
+            }
+            if (d.lightDim) CoverKey(NeoIcons.Plus, "Plus", Modifier.weight(1f)) { dim(10) }
+        }
+    }
+}
+
+/** Cadran en fer à cheval (comme les têtes) : la luminosité en ambre, le pourcentage au centre. */
+@Composable
+private fun LightDial(lit: Boolean, level: Int?, tint: Color) {
+    val start = 135f
+    val sweep = 270f
+    val frac = if (!lit) 0f else (level ?: 100) / 100f
+    Box(Modifier.aspectRatio(1f, matchHeightConstraintsFirst = true), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = (size.minDimension * 0.07f).coerceIn(12.dp.toPx(), 22.dp.toPx())
+            val inset = stroke / 2 + 4.dp.toPx()
+            val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+            val topLeft = Offset(inset, inset)
+            if (lit) {
+                drawCircle(
+                    Brush.radialGradient(listOf(tint.copy(alpha = 0.10f + 0.25f * frac), Color.Transparent)),
+                    radius = arcSize.width / 2,
+                )
+            }
+            drawArc(Neo.line, start, sweep, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            if (lit && frac > 0f) {
+                drawArc(tint, start, sweep * frac, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+                val a = Math.toRadians((start + sweep * frac).toDouble())
+                val r = arcSize.width / 2
+                val c = Offset(size.width / 2 + (r * cos(a)).toFloat(), size.height / 2 + (r * sin(a)).toFloat())
+                drawCircle(Neo.ink, radius = 12.dp.toPx(), center = c)
+                drawCircle(tint, radius = 8.dp.toPx(), center = c)
+            }
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                when {
+                    !lit -> "Off"
+                    level != null -> "$level"
+                    else -> "On"
+                },
+                color = if (lit) Neo.ink else Neo.ink3, fontSize = 58.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+            )
+            if (lit && level != null) Text("%", color = Neo.ink2, fontSize = 20.sp)
+        }
+    }
+}
+
+/** Les blancs proposés (comme le site), du plus chaud au plus froid. */
+private val WHITES = listOf(2200 to "Bougie", 2700 to "Chaud", 3400 to "Doux", 4200 to "Neutre", 5200 to "Jour", 6500 to "Froid")
+
+/** La palette du site : des couleurs franches que les ampoules rendent bien. */
+private val PALETTE = listOf(
+    "#ff0000" to "Rouge", "#ff7a00" to "Orange", "#ffd000" to "Jaune", "#00c853" to "Vert",
+    "#00c8ff" to "Turquoise", "#0050ff" to "Bleu", "#8a2be2" to "Violet", "#ff2d95" to "Rose",
+)
+
+private fun whiteName(k: Int): String = WHITES.minBy { Math.abs(it.first - k) }.second
+
+/** Blancs réglables sur cette lampe : ceux de la liste dans sa plage, plus ses bornes si elles en sont loin (comme le site). */
+private fun whitesFor(min: Int?, max: Int?): List<Pair<Int, String>> {
+    if (min == null || max == null) return emptyList()
+    val inside = WHITES.filter { it.first in min..max }.toMutableList()
+    if (inside.none { it.first == min } && (inside.firstOrNull()?.first ?: Int.MAX_VALUE) - min > 300) inside.add(0, min to whiteName(min))
+    if (inside.none { it.first == max } && max - (inside.lastOrNull()?.first ?: Int.MIN_VALUE) > 300) inside.add(max to whiteName(max))
+    return inside
+}
+
+private fun hexColor(hex: String): Color = try {
+    Color(android.graphics.Color.parseColor(hex))
+} catch (_: Exception) {
+    Neo.amber
+}
+
+/** Teinte d'écran d'un blanc (corps noir adouci vers le blanc), même formule que le site. */
+private fun kelvinColor(kelvin: Int): Color {
+    val t = kelvin.coerceIn(1000, 40000) / 100.0
+    fun soft(v: Double) = (255 - (255 - v.coerceIn(0.0, 255.0)) * 0.55).roundToInt()
+    val r = if (t <= 66) 255.0 else 329.698727446 * Math.pow(t - 60, -0.1332047592)
+    val g = if (t <= 66) 99.4708025861 * Math.log(t) - 161.1195681661 else 288.1221695283 * Math.pow(t - 60, -0.0755148492)
+    val b = if (t >= 66) 255.0 else if (t <= 19) 0.0 else 138.5177312231 * Math.log(t - 10) - 305.0447927307
+    return Color(soft(r), soft(g), soft(b))
+}
+
+/** Une rangée de pastilles rondes, choisies aux flèches et à OK ; la pastille en cours est cerclée. */
+@Composable
+private fun Swatches(items: List<Pair<Color, String>>, selected: Int, onPick: (Int) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEachIndexed { i, (c, label) ->
+            Box(Modifier.weight(1f).aspectRatio(1f), contentAlignment = Alignment.Center) {
+                TvFocusBox(
+                    onClick = { onPick(i) },
+                    modifier = Modifier.fillMaxSize(0.86f).okKey(label) { onPick(i) },
+                    shape = CircleShape, base = c, border = if (i == selected) Color.White else Color.Transparent, scaleOnFocus = 1.18f,
+                ) {
+                    if (i == selected) Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFF10151C).copy(alpha = 0.6f)))
+                }
+            }
+        }
+    }
+}
+
+/* ---------------- Sonde seule (pièce sans régulation) ---------------- */
+
+/** Une sonde de température rangée dans la pièce, quand la pièce n'a pas de chauffage piloté : comme la carte Sonde. */
+@Composable
+private fun ClimateCard(d: DeviceInfo, modifier: Modifier) {
+    val t = d.temperature
+    val color = thermal(t)
+    NeoCard(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.18f)),
+                contentAlignment = Alignment.Center,
+            ) { NeoIcon(NeoIcons.Thermo, color, 30.dp) }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(d.name, color = Neo.ink, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Sonde", color = Neo.ink3, fontSize = 17.sp)
+            }
+        }
+        d.battery?.let {
+            Gap(12.dp)
+            BatteryChip(it)
+        }
+        Gap(12.dp)
+        Row(Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            Thermometer(t, Modifier.width(52.dp).fillMaxHeight())
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (t == null) "–" else "${num1(t)}°", color = color, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
+                if (d.temperatureAt != null) Text("mesuré ${ago(d.temperatureAt)}", color = Neo.ink2, fontSize = 17.sp)
+            }
+        }
+        d.humidity?.let {
+            Gap(12.dp)
+            HumidityTile(it)
         }
     }
 }

@@ -11,8 +11,9 @@
   /**
    * Les pièces de la maison, rangées par niveau (accueil et page « Pièces »).
    * `min` : largeur minimale d'une carte de pièce.
+   * `hint` : le mot « Tes pièces sont prêtes » d'une maison neuve (pas sur l'accueil, qui a déjà sa carte « premier appareil »).
    */
-  let { min = 190 }: { min?: number } = $props();
+  let { min = 190, hint = true }: { min?: number; hint?: boolean } = $props();
   const h = $derived(app.home);
   /* ---------- Niveaux et pièces ---------- */
   /** Cadenas ouvert : on range l'accueil (niveaux par leur titre, pièces par leur carte) au lieu de s'en servir. */
@@ -25,7 +26,9 @@
     return arranged(levels(h.rooms, h.floors), floorOrder, (l) => l.name).map((l) => ({ ...l, rooms: arranged(l.rooms, roomOrder[l.name], (r) => r.id) }));
   });
   // À l'usage, une pièce sans appareil n'a rien à montrer ; quand on range, tout est là.
-  const floors = $derived(arranging ? everything.filter((l) => l.rooms.length) : furnished(everything));
+  // Maison toute neuve (aucune pièce équipée) : on montre les pièces créées, plutôt qu'une page vide.
+  const empty = $derived(h ? !h.rooms.some((r) => r.devices) : false);
+  const floors = $derived(arranging || empty ? everything.filter((l) => l.rooms.length) : furnished(everything));
   const hidden = $derived(h ? h.rooms.filter((r) => !r.devices).length : 0);
 
   /** On enregistre tout l'ordre affiché (voir LevelsPanel) : seul ce qu'on a déplacé change de place. */
@@ -45,9 +48,11 @@
 
 {#if h}
   {#if floors.length}
-    <div class="rooms-bar" class:arranging>
+    <div class="rooms-bar" class:arranging class:start={empty && hint && !arranging}>
       {#if arranging}
-        <p class="how"><GripVertical size={16} /> {tr("Fais glisser un niveau par son titre, une pièce par sa carte.")}{#if hidden}{" "}{tr("Les pièces sans appareil, grisées, n'apparaissent qu'ici.")}{/if}</p>
+        <p class="how"><GripVertical size={16} /> {tr("Fais glisser un niveau par son titre, une pièce par sa carte.")}{#if hidden && !empty}{" "}{tr("Les pièces sans appareil, grisées, n'apparaissent qu'ici.")}{/if}</p>
+      {:else if empty && hint}
+        <p class="how start">{tr("Tes pièces sont prêtes : ajoute un premier appareil pour les remplir.")} <a class="btn small primary" href="#/ajouter">{tr("Ajouter un appareil")}</a></p>
       {/if}
       {#if isAdmin()}
         <button class="btn small lock" class:primary={arranging} aria-pressed={arranging} onclick={() => (arranging = !arranging)} title={arranging ? tr("Verrouiller l'accueil") : tr("Déverrouiller pour ranger les niveaux et les pièces")}>
@@ -95,6 +100,13 @@
     background: var(--accent-soft);
     border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
     box-shadow: var(--shadow-1);
+  }
+  .rooms-bar.start {
+    margin-bottom: 14px;
+  }
+  .how.start {
+    flex-wrap: wrap;
+    font-weight: 500;
   }
   .how {
     flex: 1;

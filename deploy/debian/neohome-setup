@@ -9,7 +9,7 @@
 #   sudo neohome-setup --thread <port>    clé passée en Thread : jamais prise pour une clé Zigbee
 #   sudo neohome-setup --matter           active le contrôleur Matter (Bluetooth et routeur Thread détectés)
 #   sudo neohome-setup --no-matter        coupe le contrôleur Matter
-#   sudo neohome-setup --maj              active le bouton « Mettre à jour » de l'appli (avec retour arrière)
+#   sudo neohome-setup --maj              réactive le bouton « Mettre à jour » de l'appli (actif d'office)
 #   sudo neohome-setup --no-maj           le désactive : les mises à jour se font de nouveau par apt
 #   sudo neohome-setup --restore <fichier>  remet une sauvegarde NeoHome (machine neuve ou réinstallée) :
 #                                         la base, les réglages et les réseaux Z-Wave, Zigbee et Matter
@@ -59,9 +59,12 @@ if [ -n "$MAJ" ]; then
   if [ "$MAJ" = 1 ]; then
     [ -x /opt/neohome/bin/neohome-update ] || { echo "Cette version de NeoHome n'a pas encore le script de mise à jour : mets d'abord NeoHome à jour par apt." >&2; exit 1; }
     systemctl daemon-reload
+    rm -f "$ETC/maj-off"
     systemctl enable --now neohome-update.path >/dev/null
     ok "Bouton « Mettre à jour » activé (Réglages → Système). Pour l'enlever : sudo neohome-setup --no-maj"
   else
+    # Choix gardé : les mises à jour suivantes ne rallument pas le bouton.
+    mkdir -p "$ETC" && : >"$ETC/maj-off"
     systemctl disable --now neohome-update.path >/dev/null 2>&1 || true
     rm -f "$VAR/update-request"
     ok "Bouton « Mettre à jour » désactivé : les mises à jour se font par apt."
@@ -79,7 +82,8 @@ if [ -n "$RESTORE" ]; then
   [ -f "$RESTORE" ] || { echo "Sauvegarde introuvable : $RESTORE" >&2; exit 1; }
   # Une sauvegarde chiffrée (.nhb) : la phrase secrète vient de NEOHOME_RESTORE_PASS, sinon on la demande
   # (jamais en argument : elle se lirait dans la liste des processus).
-  if [ "$(head -c 4 "$RESTORE")" = "NHB1" ] && [ -z "${NEOHOME_RESTORE_PASS:-}" ]; then
+  # (tr : une archive .tgz commence par des octets nuls, que bash signalerait pour rien)
+  if [ "$(head -c 4 "$RESTORE" | tr -d '\0')" = "NHB1" ] &&[ -z "${NEOHOME_RESTORE_PASS:-}" ]; then
     [ -t 0 ] || { echo "Sauvegarde chiffrée : donne sa phrase secrète dans NEOHOME_RESTORE_PASS." >&2; exit 1; }
     printf 'Phrase secrète de la sauvegarde : '
     read -rs NEOHOME_RESTORE_PASS
@@ -363,6 +367,12 @@ if [ -d /run/systemd/system ]; then
     driver neohome-matter.service || info "Le contrôleur Matter n'a pas démarré : journalctl -u neohome-matter"
   else
     systemctl disable --now neohome-matter.service >/dev/null 2>&1 || true
+  fi
+  # Bouton « Mettre à jour » actif d'office : personne n'a à taper de commande pour suivre les versions.
+  # Seul « sudo neohome-setup --no-maj » le coupe, et ce choix tient d'une version à l'autre.
+  if [ ! -e "$ETC/maj-off" ] && [ -x /opt/neohome/bin/neohome-update ] && ! systemctl is-enabled --quiet neohome-update.path 2>/dev/null; then
+    systemctl enable --now neohome-update.path >/dev/null 2>&1 && ok "Bouton « Mettre à jour » activé (Réglages → Système)" \
+      || info "Bouton « Mettre à jour » non activé : sudo neohome-setup --maj"
   fi
   systemctl enable neohome.service >/dev/null 2>&1 || true
   systemctl restart neohome.service

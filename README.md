@@ -1,6 +1,6 @@
 # NeoHome
 
-**Local-first home automation that stays light.** NeoHome runs on a Raspberry Pi (even an old Pi 3) or any small Linux box, keeps every piece of data inside the house, and gives you a clean web app, an iPhone/iPad app and an Android TV app.
+**Local-first home automation that stays light.** NeoHome runs on a Raspberry Pi (even an old Pi 3) or any small Linux box, keeps every piece of data inside the house, and gives you a clean web app, an iPhone/iPad app and an Android TV app (beta).
 
 It was born to look after a country house in winter: heating, frost protection, the boiler, the oil tank. It grew into a complete home automation system for people who want something simple to use, without a cloud account.
 
@@ -58,7 +58,7 @@ cd web && npm run check  # Svelte / TypeScript checks
 | `src/` | Server: Node.js, TypeScript, Fastify, SQLite. Drivers in `src/zwave`, `src/zigbee`, `src/matter`, `src/wifi`, `src/homekit`. |
 | `web/` | Web app (Svelte 5). |
 | `ios/` | iPhone & iPad app (SwiftUI). |
-| `android/` | Android TV app (Kotlin). |
+| `android/` | Android TV app (Kotlin) — **beta**: works on a Mi Box 4, layout and remote-control navigation still need work. |
 | `deploy/` | Debian packages, Docker, Windows installer, update and watchdog scripts. |
 | `catalog/` | Compatible devices catalogue. |
 | `docs/` | Architecture, backups, accounts, assistant, EV charger. |

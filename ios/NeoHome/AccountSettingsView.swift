@@ -1,3 +1,4 @@
+import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
 
@@ -141,7 +142,7 @@ struct AccountSettingsView: View {
         .sheet(isPresented: $inviteOpen) {
             InviteSheet(rooms: model.home?.rooms ?? [], mailConfigured: accounts?.mail?.configured == true) { invite in
                 result = invite
-                resultTitle = "Invitation de \(invite.user?.name ?? "")"
+                resultTitle = invite.join == true ? "Accès de \(invite.user?.name ?? "")" : "Invitation de \(invite.user?.name ?? "")"
                 Task { @MainActor in await loadAccounts() }
             }
         }
@@ -287,7 +288,7 @@ struct AccountSettingsView: View {
                     Button {
                         resend(account)
                     } label: {
-                        Label(account.status == "invited" ? "Renvoyer le lien" : "Nouveau lien", systemImage: account.status == "invited" ? "envelope" : "key")
+                        Label(account.byQR ? "Nouveau QR" : account.status == "invited" ? "Renvoyer le lien" : "Nouveau lien", systemImage: account.byQR ? "qrcode" : account.status == "invited" ? "envelope" : "key")
                             .font(.caption.weight(.bold))
                     }
                     .buttonStyle(.borderless)
@@ -311,7 +312,7 @@ struct AccountSettingsView: View {
 
     private func accountDetail(_ a: AccountView) -> String {
         var parts: [String] = []
-        if let email = a.email { parts.append(email) }
+        if let email = a.email { parts.append(email) } else if a.byQR { parts.append("par QR code") }
         if a.scope == "guest" {
             let names = (a.rooms ?? []).map { id in model.home?.rooms.first(where: { $0.id == id })?.name ?? id }
             if !names.isEmpty { parts.append(names.joined(separator: ", ")) }
@@ -321,7 +322,7 @@ struct AccountSettingsView: View {
             parts.append("du \(Fmt.dateTime(Fmt.date(ms: from))) au \(Fmt.dateTime(Fmt.date(ms: to)))")
         }
         if a.status == "invited" {
-            parts.append(a.linkExpiresAt.map { "lien valable jusqu'au \(Fmt.dateTime(Fmt.date(ms: $0)))" } ?? "lien expiré : renvoie l'invitation")
+            parts.append(a.linkExpiresAt.map { (a.byQR ? "QR code valable" : "lien valable") + " jusqu'au \(Fmt.dateTime(Fmt.date(ms: $0)))" } ?? (a.byQR ? "QR code expiré : crée un nouveau QR" : "lien expiré : renvoie l'invitation"))
         } else {
             parts.append("dernière connexion : \(Fmt.ago(a.lastLoginAt.map { Fmt.date(ms: $0) }))")
         }
@@ -344,7 +345,7 @@ struct AccountSettingsView: View {
             do {
                 let fresh = try await model.api.resendInvite(id)
                 model.busy = false
-                resultTitle = account.status == "invited" ? "Invitation de \(account.name)" : "Nouveau mot de passe pour \(account.name)"
+                resultTitle = fresh.join == true ? "Accès de \(account.name)" : account.status == "invited" ? "Invitation de \(account.name)" : "Nouveau mot de passe pour \(account.name)"
                 result = fresh
                 Haptics.success()
                 await loadAccounts()
@@ -417,6 +418,10 @@ struct InviteSheet: View {
     }
 
     private var isGuest: Bool { role == "guest" }
+    private var trimmedEmail: String { email.trimmingCharacters(in: .whitespaces) }
+    /// Sans e-mail (sauf un administrateur) : accès par QR code.
+    private var byQR: Bool { trimmedEmail.isEmpty && role != "admin" }
+    private var emailOK: Bool { byQR || trimmedEmail.contains("@") }
 
     var body: some View {
         NavigationStack {
@@ -424,7 +429,7 @@ struct InviteSheet: View {
                 Section {
                     TextField("Prénom ou nom", text: $name)
                         .textContentType(.name)
-                    TextField("Adresse e-mail", text: $email)
+                    TextField("Adresse e-mail (facultative)", text: $email)
                         .textContentType(.emailAddress)
                         .keyboardType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -487,11 +492,13 @@ struct InviteSheet: View {
                         Text("Inviter")
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
-                    .disabled(model.busy || name.trimmingCharacters(in: .whitespaces).isEmpty || !email.contains("@"))
+                    .disabled(model.busy || name.trimmingCharacters(in: .whitespaces).isEmpty || !emailOK)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
                 } footer: {
-                    Text(mailConfigured
+                    Text(byQR
+                         ? "Sans e-mail : NeoHome affiche un QR code. La personne le scanne avec son téléphone (appli NeoHome, « Rejoindre avec un QR code », ou appareil photo) et entre directement, sans mot de passe. Valable 24 h, une seule fois."
+                         : mailConfigured
                          ? "Un e-mail part avec un lien pour choisir son mot de passe (valable 72 h, une seule fois). Tu pourras aussi le partager toi-même."
                          : "Tu recevras un lien à envoyer toi-même (SMS, WhatsApp…). Valable 72 h, une seule fois.")
                 }
@@ -564,6 +571,9 @@ struct InviteResultSheet: View {
     var body: some View {
         let r = link.result
         NavigationStack {
+            if r.join == true {
+                joinBody(r)
+            } else {
             VStack(alignment: .leading, spacing: 16) {
                 if r.mail?.sent == true {
                     Label("E-mail envoyé. Le lien est valable jusqu'au \(Fmt.dateTime(Fmt.date(ms: r.expiresAt))).", systemImage: "checkmark.circle.fill")
@@ -609,7 +619,65 @@ struct InviteResultSheet: View {
                     Button("OK") { dismiss() }
                 }
             }
+            }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(link.result.join == true ? [.large] : [.medium, .large])
+    }
+
+    /// 1.32 — QR code d'accès : à faire scanner sur cet écran, ou à partager.
+    private func joinBody(_ r: InviteResult) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Text("Fais scanner ce QR code avec le téléphone de la personne : dans l'appli NeoHome, « Rejoindre avec un QR code », ou avec l'appareil photo. Il ne sert qu'une fois, jusqu'au \(Fmt.dateTime(Fmt.date(ms: r.expiresAt))).")
+                    .font(.subheadline)
+                    .foregroundStyle(NeoStyle.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let image = QRCodeImage.make(r.link) {
+                    Image(uiImage: image)
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: 280)
+                        .padding(14)
+                        .background(RoundedRectangle(cornerRadius: NeoStyle.cornerM, style: .continuous).fill(Color.white))
+                        .accessibilityLabel("QR code d'accès")
+                }
+                if r.appReady == false {
+                    Label("Ce QR code mène à l'adresse locale de la maison : il marche à la maison, dans le navigateur. Pour l'appli et depuis l'extérieur, allume l'accès à distance avant de le créer.", systemImage: "exclamationmark.triangle.fill")
+                        .font(.footnote)
+                        .foregroundStyle(NeoStyle.amber)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let url = URL(string: r.link) {
+                    ShareLink(item: url, subject: Text("Ton accès à NeoHome"),
+                              message: Text("Voici ton accès à la maison dans NeoHome (une seule fois, 24 h) :")) {
+                        Label("Partager le lien", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(NeoChipStyle(selected: false))
+                }
+            }
+            .padding(16)
+        }
+        .background(AuroraBackground().ignoresSafeArea())
+        .navigationTitle(link.title)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("OK") { dismiss() }
+            }
+        }
+    }
+}
+
+/// QR code fabriqué sur le téléphone (Core Image), net à toutes les tailles.
+enum QRCodeImage {
+    static func make(_ text: String) -> UIImage? {
+        let filter = CIFilter.qrCodeGenerator()
+        filter.message = Data(text.utf8)
+        filter.correctionLevel = "M"
+        guard let output = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 12, y: 12)),
+              let cg = CIContext().createCGImage(output, from: output.extent)
+        else { return nil }
+        return UIImage(cgImage: cg)
     }
 }

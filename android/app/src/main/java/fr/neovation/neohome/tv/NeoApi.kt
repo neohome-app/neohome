@@ -211,6 +211,16 @@ class NeoApi private constructor(context: Context) {
         )
     }
 
+    /** Lumière : allumer / éteindre et / ou régler la luminosité (1 à 100 %). */
+    suspend fun light(deviceId: String, on: Boolean? = null, brightness: Int? = null, kelvin: Int? = null, color: String? = null) {
+        val value = JSONObject()
+        if (on != null) value.put("on", on)
+        if (brightness != null) value.put("brightness", brightness.coerceIn(1, 100))
+        if (kelvin != null) value.put("kelvin", kelvin)
+        if (color != null) value.put("color", color)
+        call("POST", "/api/devices/${enc(deviceId)}/command", JSONObject().put("action", "light").put("value", value))
+    }
+
     /** Volet : l'envoyer à une ouverture (0 = fermé, 100 = grand ouvert), ou l'arrêter (`position` nul). */
     suspend fun cover(deviceId: String, position: Int?) {
         val value = if (position == null) JSONObject().put("stop", true) else JSONObject().put("position", position)

@@ -2,6 +2,8 @@
   import { tr } from "../lib/i18n";
   import { ChevronRight, Plus, TriangleAlert } from "@lucide/svelte";
   import BoilerCard from "../components/BoilerCard.svelte";
+  import BoilerDirectCard from "../components/BoilerDirectCard.svelte";
+  import { hasBoiler } from "../lib/chauffage";
   import GateControl from "../components/GateControl.svelte";
   import HouseModeCard from "../components/HouseMode.svelte";
   import RoomsBoard from "../components/RoomsBoard.svelte";
@@ -15,6 +17,8 @@
   import { wxIcon, wxLabel, type Wx } from "../lib/weather";
 
   const h = $derived(app.home);
+  /** Chaudière lue par son port de service (Viessmann Optolink) : la carte de l'accueil, faute de prise mesurée. */
+  const directBoiler = $derived(app.devices.find((d) => d.kind === "boiler" && d.integration === "viessmann") ?? null);
   // Sans chaudière, vanne ni thermostat, l'accueil ne parle pas de chauffage (modes, coups de pouce de chauffe).
   const heating = $derived(hasHeating(h));
   /** Météo du jour (maintenant, soleil, lune), relue toutes les 10 minutes. */
@@ -136,11 +140,19 @@
       </section>
     {/if}
 
-    <RoomsBoard />
+    <RoomsBoard hint={false} />
 
     </div>
     <div class="col right">
-      {#if h.boiler}<BoilerCard b={h.boiler} now={h.now} />{/if}
+      {#if h.boiler}<BoilerCard b={h.boiler} now={h.now} />
+      {:else if directBoiler}<BoilerDirectCard device={directBoiler} />
+      {:else if hasBoiler(h.site.heating) && isAdmin()}
+        <a class="card panel follow" href="#/ajouter">
+          <b>{tr("Suivre ta chaudière")}</b>
+          <span class="muted">{tr("Une prise qui mesure la consommation, ou le cordon Optolink d'une Viessmann : NeoHome voit le brûleur, compte les démarrages et te prévient si elle ne chauffe plus.")}</span>
+          <span class="btn small primary"><Plus /> {tr("Ajouter un appareil")}</span>
+        </a>
+      {/if}
     {#if h.notifications.latest.length}
       <section>
         <div class="section-head"><h2>{tr("Dernières alertes")}</h2><a href="#/alertes" class="faint">{tr("Tout voir")}</a></div>
@@ -157,6 +169,15 @@
 {/if}
 
 <style>
+  .follow {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding: 18px;
+    margin-bottom: 22px;
+    text-decoration: none;
+    color: var(--ink);
+  }
   .hero {
     display: grid;
     gap: 18px;

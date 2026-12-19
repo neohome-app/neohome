@@ -1,4 +1,8 @@
-# NeoHome pour Android TV
+# NeoHome pour Android TV (bêta)
+
+> **Bêta.** Essayée sur une seule box (Mi Box 4, décembre 2026) : on y voit la maison, les pièces, les volets et
+> les lampes, mais la mise en page et la navigation à la télécommande sont encore à reprendre. Les retours et les
+> contributions sont les bienvenus.
 
 Deux APK sortent de la même source :
 

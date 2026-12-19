@@ -4,6 +4,7 @@
   import { Flame, MapPin } from "@lucide/svelte";
   import { get, post } from "../lib/api";
   import { app } from "../lib/state.svelte";
+  import { HEATING, heatingLabel, type Heating } from "../lib/chauffage";
 
   let { onDone }: { onDone: () => void } = $props();
   let step = $state(0);
@@ -17,12 +18,14 @@
   let password2 = $state("");
   /** Aide au démarrage et nouveautés par e-mail : décochée par défaut, confirmée par un e-mail (RGPD). */
   let inscription = $state(false);
+  /** Le chauffage : décide ce que l'accueil propose de suivre (chaudière, pompe à chaleur…). Facultatif. */
+  let heating = $state<Heating | null>(null);
   let error = $state<string | null>(null);
   let busy = $state(false);
   const needsAdmin = $derived(Boolean(app.auth?.needsAdmin));
   // Pas d'étape « Les pièces » (essai du 18/12 : peu clair, et on ne sait pas encore lesquelles il faut) :
   // elles se créent ensuite dans « Maison et pièces », ou en ajoutant un appareil.
-  const STEPS = $derived([tr("Ta maison"), tr("Où est-elle ?"), ...(needsAdmin ? [tr("Ton compte")] : [])]);
+  const STEPS = $derived([tr("Ta maison"), tr("Où est-elle ?"), tr("Ton chauffage"), ...(needsAdmin ? [tr("Ton compte")] : [])]);
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   function search() {
@@ -52,7 +55,7 @@
     }
     busy = true;
     try {
-      await post("/api/setup", { name, latitude: place?.latitude, longitude: place?.longitude, elevation: place?.elevation, address: place?.label, admin: needsAdmin ? { name: adminName, email, password } : undefined, inscription: needsAdmin && inscription, langue: lang });
+      await post("/api/setup", { name, latitude: place?.latitude, longitude: place?.longitude, elevation: place?.elevation, address: place?.label, admin: needsAdmin ? { name: adminName, email, password } : undefined, inscription: needsAdmin && inscription, langue: lang, chauffage: heating ?? undefined });
       onDone();
     } catch (e) {
       error = (e as Error).message;
@@ -73,7 +76,7 @@
 
     {#if step === 0}
       <h1>{tr("Bienvenue dans NeoHome")}</h1>
-      <p class="muted">{tr("Trois questions et ta maison est prête. Tu pourras tout changer ensuite.")}</p>
+      <p class="muted">{tr("Quelques questions et ta maison est prête. Tu pourras tout changer ensuite.")}</p>
       <label class="field"><span>{tr("Comment s'appelle ta maison ?")}</span><input class="input" bind:value={name} placeholder={tr("ex. La maison du lac, Le chalet")} maxlength="60" /></label>
     {:else if step === 1}
       <h1>{tr("Où est-elle ?")}</h1>
@@ -81,6 +84,13 @@
       <label class="field"><span>{tr("Commune")}</span><input class="input" bind:value={query} oninput={search} placeholder={tr("ex. Strasbourg")} /></label>
       {#if place}<p class="chosen"><MapPin size={16} /> {place.label}</p>{/if}
       <div class="results">{#each results as r (r.label)}<button class="btn small" onclick={() => ((place = r), (results = []), (query = r.label))}>{r.label}</button>{/each}</div>
+    {:else if step === 2}
+      <h1>{tr("Ton chauffage")}</h1>
+      <p class="muted">{tr("Comment la maison est-elle chauffée ? NeoHome saura quoi te proposer de suivre : la chaudière, ses démarrages, ses pannes.")}</p>
+      <div class="choices">
+        {#each HEATING as h (h)}<button type="button" class="btn small" class:primary={heating === h} aria-pressed={heating === h} onclick={() => (heating = heating === h ? null : h)}>{heatingLabel(h)}</button>{/each}
+      </div>
+      <p class="help">{tr("Pas sûr ? Passe : tu pourras le choisir plus tard dans Réglages → Maison et pièces.")}</p>
     {:else}
       <h1>{tr("Ton compte")}</h1>
       <p class="muted">{tr("Tu seras l'administrateur de la maison. Tu pourras ensuite inviter la famille ou des invités depuis les Réglages.")}</p>
@@ -104,6 +114,11 @@
 </div>
 
 <style>
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
   .wrap {
     min-height: 100vh;
     display: grid;

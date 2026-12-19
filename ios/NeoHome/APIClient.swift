@@ -378,6 +378,50 @@ struct ConnectLink: Equatable {
     }
 }
 
+/// QR code d'accès (1.31) : la maison et un jeton à usage unique, sans e-mail ni mot de passe.
+/// Deux formes : l'adresse du QR code (https://…/#/rejoindre?jeton=…), lue par le scanner de l'appli,
+/// et neohome://join?server=…&token=… (bouton « Ouvrir dans l'appli » de la page Rejoindre).
+struct JoinLink: Equatable {
+    var server: URL
+    var token: String
+
+    init?(url: URL) {
+        if url.scheme?.lowercased() == "neohome" {
+            guard url.host?.lowercased() == "join",
+                  let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
+                  let raw = items.first(where: { $0.name == "server" })?.value,
+                  let token = items.first(where: { $0.name == "token" })?.value
+            else { return nil }
+            self.init(server: raw, token: token)
+            return
+        }
+        self.init(text: url.absoluteString)
+    }
+
+    /// Texte lu dans un QR code : l'adresse de la page « Rejoindre » d'une maison.
+    init?(text: String) {
+        let raw = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if raw.lowercased().hasPrefix("neohome://"), let url = URL(string: raw) {
+            self.init(url: url)
+            return
+        }
+        guard let hash = raw.range(of: "#/rejoindre?") else { return nil }
+        let server = String(raw[..<hash.lowerBound])
+        let query = URLComponents(string: "x://y?" + String(raw[hash.upperBound...]))?.queryItems
+        guard let token = query?.first(where: { $0.name == "jeton" })?.value else { return nil }
+        self.init(server: server, token: token)
+    }
+
+    private init?(server raw: String, token: String) {
+        let token = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard (10...200).contains(token.count),
+              let server = ServerAddress.normalize(raw), server.scheme?.lowercased() == "https"
+        else { return nil }
+        self.server = server
+        self.token = token
+    }
+}
+
 /// Client du vrai serveur. La session est le cookie posé par /api/auth/login,
 /// gardé par iOS dans HTTPCookieStorage.shared (il survit au redémarrage de l'app).
 extension NeoHomeAPI {
@@ -579,6 +623,16 @@ final class LiveAPI: NeoHomeAPI {
         } catch APIError.unauthorized(let message) {
             // Ici un 401 veut dire « mauvais identifiants », pas « session expirée ».
             throw APIError.server(status: 401, message: message.isEmpty ? "Email ou mot de passe incorrect" : message)
+        }
+    }
+
+    /// QR code d'accès : le jeton (une seule fois) devient une session longue (cookie).
+    func join(token: String) async throws {
+        let body = try JSONSerialization.data(withJSONObject: ["token": token])
+        do {
+            _ = try await send("POST", "/api/auth/join", body: body)
+        } catch APIError.unauthorized(let message) {
+            throw APIError.server(status: 401, message: message.isEmpty ? "Ce QR code n'est plus valable." : message)
         }
     }
 

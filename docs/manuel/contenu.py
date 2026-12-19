@@ -4,6 +4,7 @@
 
 INSTALL = "curl -fsSL https://apt.neohome.fr/install.sh | sudo sh"
 UPDATE = "sudo apt update && sudo apt install --only-upgrade neohome"
+RESTORE = "sudo neohome-setup --restore ~/Downloads/neohome-20261219-1532.tgz"
 
 T = {}
 
@@ -59,9 +60,9 @@ T["fr"] = {
         ("Premier démarrage", [
             ("p", "Sur n'importe quel ordinateur, tablette ou téléphone de la maison, ouvre :"),
             ("code", "http://neohome.local:8080"),
-            ("p", "Un assistant te pose quatre questions : le nom de ta maison, sa commune (pour la météo et les heures du soleil), ses pièces, puis ton compte. Tu pourras tout changer ensuite."),
+            ("p", "Un assistant te pose quatre questions : le nom de ta maison, sa commune (pour la météo et les heures du soleil), ton chauffage (chaudière fioul ou gaz, pompe à chaleur…), puis ton compte. Tu crées ensuite tes pièces, niveau par niveau, dans <b>Réglages</b> › <b>Maison et pièces</b>. Tu pourras tout changer ensuite."),
             ("img", "setupc", "L'assistant de premier démarrage."),
-            ("p", "La langue (français, anglais, allemand) se choisit en bas de l'écran de connexion, et à tout moment dans les Réglages."),
+            ("p", "La langue (français, anglais, allemand) se choisit dès la première page, avec les drapeaux, et à tout moment dans les Réglages."),
         ]),
         ("Ajouter tes appareils", [
             ("p", "Va dans <b>Appareils</b> › <b>Ajouter</b>, prépare ton appareil (branche-le ou mets ses piles), puis touche <b>Chercher mon appareil</b>. Pas besoin de savoir comment il communique : NeoHome écoute partout à la fois."),
@@ -85,16 +86,29 @@ T["fr"] = {
         ]),
         ("Mises à jour et sauvegardes", [
             ("h3", "Mettre à jour"),
+            ("p", "Quand une nouvelle version sort, NeoHome te le dit. Va dans <b>Réglages</b> › <b>Système</b> et appuie sur <b>Mettre à jour</b> : une barre suit l'installation, NeoHome redémarre et la page se recharge toute seule (deux à trois minutes). Si quelque chose se passe mal, NeoHome revient de lui-même à la version d'avant."),
+            ("p", "Tes réglages, tes appareils et leur historique sont gardés. Sans le bouton, la même chose se fait sur la machine :"),
             ("code", UPDATE),
-            ("p", "Tes réglages, tes appareils et leur historique sont gardés. <code>sudo apt upgrade</code> met à jour NeoHome avec tout le reste du système."),
-            ("h3", "Ce qu'il faut sauvegarder"),
-            ("p", "Les sauvegardes automatiques se règlent dans <b>Réglages</b> › <b>Sauvegardes</b> (copie sur un autre disque ou en ligne). Garde aussi, une fois pour toutes, une copie de ces fichiers : sans eux, il faudrait ré-appairer tous les appareils."),
-            ("table", ["Quoi", "Où"], [
-                ["Clés de sécurité Z-Wave", "<code>/etc/neohome/zwave.env</code>"],
-                ["Réseau Zigbee (clés comprises)", "<code>/var/lib/neohome/zigbee/configuration.yaml</code>"],
-                ["Réseau Matter (clés comprises)", "<code>/var/lib/neohome/matter</code>"],
-                ["Base de données et sauvegardes", "<code>/var/lib/neohome/data</code>"],
+            ("note", "Le bouton est actif d'office. Pour tout faire par apt, tape <code>sudo neohome-setup --no-maj</code> ; <code>sudo neohome-setup --maj</code> le remet."),
+            ("h3", "Sauvegarder"),
+            ("p", "<b>Réglages</b> › <b>Sauvegardes</b>. NeoHome fait une sauvegarde chaque nuit, et <b>Sauvegarder maintenant</b> en fait une tout de suite. Elle contient tout : appareils, pièces, scénarios, historique, comptes, réglages de la machine et réseaux radio (clés Z-Wave, réseaux Zigbee et Matter)."),
+            ("list", [
+                "<b>Sans phrase secrète</b> : la sauvegarde n'est pas chiffrée et reste sur la machine. Elle ne protège pas d'une carte SD ou d'un disque qui meurt.",
+                "<b>Avec une phrase secrète</b> : la sauvegarde est chiffrée et peut partir chaque nuit vers une clé USB, Google Drive, Dropbox ou un stockage en ligne. Note la phrase ailleurs (papier, gestionnaire de mots de passe) : sans elle, impossible de restaurer.",
             ]),
+            ("p", "<b>Télécharger</b> garde une copie sur ton ordinateur : un fichier <code>.tgz</code> (sans phrase secrète) ou <code>.nhb</code> (chiffré)."),
+            ("h3", "Revenir en arrière sur la même machine"),
+            ("p", "<b>Réglages</b> › <b>Sauvegardes</b> › <b>Restaurer</b> sur une sauvegarde de la liste, ou <b>Restaurer depuis un fichier…</b>. NeoHome garde d'abord l'état actuel, puis redémarre (une minute environ)."),
+            ("h3", "Restaurer sur une machine neuve"),
+            ("p", "Carte SD morte, nouveau Raspberry Pi, réinstallation : tout revient en quatre gestes."),
+            ("steps", [
+                "Installe NeoHome comme au premier jour (chapitre « Installer NeoHome »), sans créer de maison.",
+                "Copie le fichier de sauvegarde sur la machine, par exemple dans <code>Downloads</code>.",
+                "Lance la restauration avec la commande ci-dessous, en mettant le nom de ton fichier. Pour une sauvegarde chiffrée, la phrase secrète est demandée.",
+                "Rebranche les <b>mêmes clés</b> Z-Wave et Zigbee, puis ouvre NeoHome : connecte-toi avec ton compte habituel. Les appareils répondent sans nouvel appairage.",
+            ]),
+            ("code", RESTORE),
+            ("note", "Une maison où aucune pièce n'a encore d'appareil montre ses pièces avec « Aucun appareil » : c'est normal."),
         ]),
         ("En cas de souci", [
             ("p", "Commence par la page <b>Santé</b> de l'appli : elle dit ce qui demande de l'attention et quoi faire (piles à changer, appareil muet, sauvegarde, disque, liaisons)."),
@@ -167,9 +181,9 @@ T["en"] = {
         ("First start", [
             ("p", "On any computer, tablet or phone at home, open:"),
             ("code", "http://neohome.local:8080"),
-            ("p", "A wizard asks four questions: your home's name, its town (for the weather and sun times), its rooms, then your account. You can change everything later."),
+            ("p", "A wizard asks four questions: your home's name, its town (for the weather and sun times), your heating (oil or gas boiler, heat pump…), then your account. You then create your rooms, floor by floor, in <b>Settings</b> › <b>Home and rooms</b>. You can change everything later."),
             ("img", "setupc", "The first-start wizard."),
-            ("p", "The language (French, English, German) is chosen at the bottom of the sign-in screen, and at any time in Settings."),
+            ("p", "The language (French, English, German) is chosen on the very first page, with the flags, and at any time in Settings."),
         ]),
         ("Add your devices", [
             ("p", "Go to <b>Devices</b> › <b>Add</b>, get your device ready (plug it in or put in its batteries), then tap <b>Look for my device</b>. No need to know how it communicates: NeoHome listens everywhere at once."),
@@ -193,16 +207,29 @@ T["en"] = {
         ]),
         ("Updates and backups", [
             ("h3", "Update"),
+            ("p", "When a new version is out, NeoHome tells you. Go to <b>Settings</b> › <b>System</b> and press <b>Update</b>: a bar follows the installation, NeoHome restarts and the page reloads by itself (two to three minutes). If something goes wrong, NeoHome goes back to the previous version on its own."),
+            ("p", "Your settings, your devices and their history are kept. Without the button, the same thing is done on the machine:"),
             ("code", UPDATE),
-            ("p", "Your settings, your devices and their history are kept. <code>sudo apt upgrade</code> updates NeoHome along with the rest of the system."),
-            ("h3", "What to back up"),
-            ("p", "Automatic backups are set in <b>Settings</b> › <b>Backups</b> (copy to another disk or online). Also keep, once and for all, a copy of these files: without them, every device would need pairing again."),
-            ("table", ["What", "Where"], [
-                ["Z-Wave security keys", "<code>/etc/neohome/zwave.env</code>"],
-                ["Zigbee network (keys included)", "<code>/var/lib/neohome/zigbee/configuration.yaml</code>"],
-                ["Matter network (keys included)", "<code>/var/lib/neohome/matter</code>"],
-                ["Database and backups", "<code>/var/lib/neohome/data</code>"],
+            ("note", "The button is on by default. To do everything with apt, type <code>sudo neohome-setup --no-maj</code>; <code>sudo neohome-setup --maj</code> turns it back on."),
+            ("h3", "Back up"),
+            ("p", "<b>Settings</b> › <b>Backups</b>. NeoHome makes a backup every night, and <b>Back up now</b> makes one right away. It holds everything: devices, rooms, scenes, history, accounts, machine settings and radio networks (Z-Wave keys, Zigbee and Matter networks)."),
+            ("list", [
+                "<b>Without a passphrase</b>: the backup isn't encrypted and stays on the machine. It doesn't protect you from a dying SD card or disk.",
+                "<b>With a passphrase</b>: the backup is encrypted and can go every night to a USB stick, Google Drive, Dropbox or cloud storage. Write the passphrase down elsewhere (paper, password manager): without it, no restore is possible.",
             ]),
+            ("p", "<b>Download</b> keeps a copy on your computer: a <code>.tgz</code> file (no passphrase) or <code>.nhb</code> (encrypted)."),
+            ("h3", "Going back on the same machine"),
+            ("p", "<b>Settings</b> › <b>Backups</b> › <b>Restore</b> on a backup in the list, or <b>Restore from a file…</b>. NeoHome first keeps the current state, then restarts (about one minute)."),
+            ("h3", "Restoring on a new machine"),
+            ("p", "Dead SD card, new Raspberry Pi, reinstall: everything comes back in four steps."),
+            ("steps", [
+                "Install NeoHome as on day one (chapter “Install NeoHome”), without creating a home.",
+                "Copy the backup file to the machine, for example into <code>Downloads</code>.",
+                "Run the restore with the command below, using your file's name. For an encrypted backup, the passphrase is asked.",
+                "Plug the <b>same</b> Z-Wave and Zigbee sticks back in, then open NeoHome and sign in with your usual account. Devices answer without pairing again.",
+            ]),
+            ("code", RESTORE),
+            ("note", "A home where no room has a device yet shows its rooms with “No devices”: that's expected."),
         ]),
         ("Troubleshooting", [
             ("p", "Start with the app's <b>Health</b> page: it tells you what needs attention and what to do (batteries to change, silent device, backup, disk, links)."),
@@ -275,9 +302,9 @@ T["de"] = {
         ("Erster Start", [
             ("p", "Öffne auf einem beliebigen Computer, Tablet oder Telefon im Haus:"),
             ("code", "http://neohome.local:8080"),
-            ("p", "Ein Assistent stellt vier Fragen: den Namen deines Hauses, den Ort (für Wetter und Sonnenzeiten), die Räume, dann dein Konto. Du kannst später alles ändern."),
+            ("p", "Ein Assistent stellt vier Fragen: den Namen deines Hauses, den Ort (für Wetter und Sonnenzeiten), deine Heizung (Öl- oder Gaskessel, Wärmepumpe…), dann dein Konto. Deine Räume legst du danach Stockwerk für Stockwerk unter <b>Einstellungen</b> › <b>Haus und Räume</b> an. Du kannst später alles ändern."),
             ("img", "setupc", "Der Assistent beim ersten Start."),
-            ("p", "Die Sprache (Französisch, Englisch, Deutsch) wählst du unten auf dem Anmeldebildschirm und jederzeit in den Einstellungen."),
+            ("p", "Die Sprache (Französisch, Englisch, Deutsch) wählst du schon auf der ersten Seite, mit den Flaggen, und jederzeit in den Einstellungen."),
         ]),
         ("Geräte hinzufügen", [
             ("p", "Geh zu <b>Geräte</b> › <b>Hinzufügen</b>, bereite dein Gerät vor (einstecken oder Batterien einlegen) und tippe auf <b>Mein Gerät suchen</b>. Du musst nicht wissen, wie es kommuniziert: NeoHome lauscht überall gleichzeitig."),
@@ -301,16 +328,29 @@ T["de"] = {
         ]),
         ("Updates und Sicherungen", [
             ("h3", "Aktualisieren"),
+            ("p", "Wenn eine neue Version erscheint, sagt NeoHome es dir. Geh zu <b>Einstellungen</b> › <b>System</b> und tippe auf <b>Aktualisieren</b>: ein Balken zeigt die Installation, NeoHome startet neu und die Seite lädt sich von selbst neu (zwei bis drei Minuten). Geht etwas schief, kehrt NeoHome von selbst zur vorherigen Version zurück."),
+            ("p", "Deine Einstellungen, deine Geräte und ihr Verlauf bleiben erhalten. Ohne den Knopf geht dasselbe auf dem Gerät:"),
             ("code", UPDATE),
-            ("p", "Deine Einstellungen, deine Geräte und ihr Verlauf bleiben erhalten. <code>sudo apt upgrade</code> aktualisiert NeoHome zusammen mit dem restlichen System."),
-            ("h3", "Was du sichern solltest"),
-            ("p", "Automatische Sicherungen stellst du unter <b>Einstellungen</b> › <b>Sicherungen</b> ein (Kopie auf eine andere Festplatte oder online). Bewahre außerdem einmalig eine Kopie dieser Dateien auf: ohne sie müssten alle Geräte neu gekoppelt werden."),
-            ("table", ["Was", "Wo"], [
-                ["Z-Wave-Sicherheitsschlüssel", "<code>/etc/neohome/zwave.env</code>"],
-                ["Zigbee-Netz (mit Schlüsseln)", "<code>/var/lib/neohome/zigbee/configuration.yaml</code>"],
-                ["Matter-Netz (mit Schlüsseln)", "<code>/var/lib/neohome/matter</code>"],
-                ["Datenbank und Sicherungen", "<code>/var/lib/neohome/data</code>"],
+            ("note", "Der Knopf ist von Anfang an aktiv. Um alles über apt zu machen, tippe <code>sudo neohome-setup --no-maj</code>; <code>sudo neohome-setup --maj</code> schaltet ihn wieder ein."),
+            ("h3", "Sichern"),
+            ("p", "<b>Einstellungen</b> › <b>Sicherungen</b>. NeoHome sichert jede Nacht, und <b>Jetzt sichern</b> macht sofort eine Sicherung. Sie enthält alles: Geräte, Räume, Szenen, Verlauf, Konten, Einstellungen des Geräts und Funknetze (Z-Wave-Schlüssel, Zigbee- und Matter-Netz)."),
+            ("list", [
+                "<b>Ohne Passphrase</b>: die Sicherung ist nicht verschlüsselt und bleibt auf dem Gerät. Sie schützt nicht vor einer defekten SD-Karte oder Festplatte.",
+                "<b>Mit Passphrase</b>: die Sicherung ist verschlüsselt und kann jede Nacht auf einen USB-Stick, zu Google Drive, Dropbox oder einem Online-Speicher gehen. Notiere die Passphrase woanders (Papier, Passwortmanager): ohne sie ist keine Wiederherstellung möglich.",
             ]),
+            ("p", "<b>Herunterladen</b> legt eine Kopie auf deinem Computer ab: eine <code>.tgz</code>-Datei (ohne Passphrase) oder <code>.nhb</code> (verschlüsselt)."),
+            ("h3", "Auf demselben Gerät zurückgehen"),
+            ("p", "<b>Einstellungen</b> › <b>Sicherungen</b> › <b>Wiederherstellen</b> bei einer Sicherung der Liste, oder <b>Aus einer Datei wiederherstellen…</b>. NeoHome behält zuerst den aktuellen Stand und startet dann neu (etwa eine Minute)."),
+            ("h3", "Auf einem neuen Gerät wiederherstellen"),
+            ("p", "Defekte SD-Karte, neuer Raspberry Pi, Neuinstallation: alles kommt in vier Schritten zurück."),
+            ("steps", [
+                "Installiere NeoHome wie am ersten Tag (Kapitel „NeoHome installieren“), ohne ein Zuhause anzulegen.",
+                "Kopiere die Sicherungsdatei auf das Gerät, zum Beispiel nach <code>Downloads</code>.",
+                "Starte die Wiederherstellung mit dem Befehl unten und dem Namen deiner Datei. Bei einer verschlüsselten Sicherung wird die Passphrase abgefragt.",
+                "Stecke die <b>gleichen</b> Z-Wave- und Zigbee-Sticks wieder ein, öffne dann NeoHome und melde dich mit deinem gewohnten Konto an. Die Geräte antworten ohne neues Koppeln.",
+            ]),
+            ("code", RESTORE),
+            ("note", "Ein Zuhause, in dem noch kein Raum ein Gerät hat, zeigt seine Räume mit „Keine Geräte“: das ist normal."),
         ]),
         ("Wenn etwas nicht klappt", [
             ("p", "Fang mit der Seite <b>Zustand</b> in der App an: sie sagt, was Aufmerksamkeit braucht und was zu tun ist (Batterien wechseln, stummes Gerät, Sicherung, Festplatte, Verbindungen)."),

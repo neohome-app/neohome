@@ -533,6 +533,39 @@ struct OnboardingTests {
         #expect(ConnectLink(url: URL(string: "neohome://connect")!) == nil)
     }
 
+    @Test("QR code d'accès (1.31) : page Rejoindre de la maison, ou lien neohome://join")
+    func joinLink() throws {
+        let tok = "Hxr7okkF-nA6szMk8sMRabc"
+        let web = try #require(JoinLink(text: "https://21.neohome.fr/#/rejoindre?jeton=\(tok)"))
+        #expect(web.server.absoluteString == "https://21.neohome.fr")
+        #expect(web.token == tok)
+        // Par le relais : le chemin de la maison est gardé.
+        let relay = try #require(JoinLink(text: "https://relais.neohome.fr/m/abc123def456/#/rejoindre?jeton=\(tok)"))
+        #expect(relay.server.absoluteString + "/api/auth/join" == "https://relais.neohome.fr/m/abc123def456/api/auth/join")
+        let app = try #require(JoinLink(url: URL(string: "neohome://join?server=https%3A%2F%2F21.neohome.fr&token=\(tok)")!))
+        #expect(app == web)
+        #expect(JoinLink(text: "neohome://join?server=https%3A%2F%2F21.neohome.fr&token=\(tok)") == web)
+        // Refusés : http (l'appli exige https), sans jeton, jeton trop court, autre QR code.
+        #expect(JoinLink(text: "http://neohome.local:8080/#/rejoindre?jeton=\(tok)") == nil)
+        #expect(JoinLink(text: "https://21.neohome.fr/#/rejoindre") == nil)
+        #expect(JoinLink(text: "https://21.neohome.fr/#/rejoindre?jeton=abc") == nil)
+        #expect(JoinLink(text: "MT:Y.K9042C00KA0648G00") == nil)
+        #expect(JoinLink(url: URL(string: "neohome://connect?server=https%3A%2F%2F21.neohome.fr")!) == nil)
+    }
+
+    @Test("1.32 : invitation sans e-mail → QR code d'accès (démo), et le QR se fabrique sur le téléphone")
+    func inviteByQR() async throws {
+        let demo = DemoAPI(guest: false)
+        let r = try await demo.invite(InviteRequest(name: "Lucas", email: "", role: "member"))
+        #expect(r.join == true)
+        #expect(r.link.contains("#/rejoindre?jeton="))
+        #expect(r.user?.byQR == true)
+        let mail = try await demo.invite(InviteRequest(name: "Léa", email: "lea@exemple.fr", role: "member"))
+        #expect(mail.join != true)
+        #expect(mail.user?.byQR == false)
+        #expect(QRCodeImage.make(r.link) != nil)
+    }
+
     @Test("Absence et Hors-gel ne sont pas répétés dans les scènes (déjà en modes)")
     func scenesWithoutModes() {
         let names = ["Confort", "Éco", "Absence", "Hors-gel", "hors gel", "Absent longtemps", "Soirée"]

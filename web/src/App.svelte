@@ -39,6 +39,7 @@
   import Activity from "./pages/Activity.svelte";
   import Tablet from "./pages/Tablet.svelte";
   import Invitation from "./pages/Invitation.svelte";
+  import Join from "./pages/Join.svelte";
   import GuestHome from "./pages/GuestHome.svelte";
 
   let phase = $state<"loading" | "login" | "setup" | "app">("loading");
@@ -117,6 +118,8 @@
   <div class="splash"><span class="logo"><Flame size={28} /></span></div>
 {:else if p[0] === "invitation"}
   <Invitation onDone={() => (location.replace("#/"), void boot())} />
+{:else if p[0] === "rejoindre"}
+  <Join onDone={() => (location.replace("#/"), void boot())} />
 {:else if phase === "login"}
   <Login onDone={boot} />
 {:else if phase === "setup"}

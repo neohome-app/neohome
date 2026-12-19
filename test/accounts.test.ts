@@ -136,6 +136,18 @@ describe("comptes : premier administrateur", () => {
     expect((await call(s.app, "POST", "/api/setup", undefined, { name: "Pirate" })).statusCode).toBe(403);
   });
 
+  it("le chauffage choisi au démarrage est gardé, et se change dans les réglages", async () => {
+    const s = setup("builtin", { fresh: true });
+    const ok = await call(s.app, "POST", "/api/setup", undefined, { name: "Le chalet", chauffage: "fioul", admin: { name: "C", email: "c@exemple.fr", password: "motdepasse-admin" } });
+    expect(ok.statusCode).toBe(200);
+    const c = sessionOf(ok);
+    const saved = () => s.store.setting<{ heating?: string }>("site", {}).heating;
+    expect(saved()).toBe("fioul");
+    expect((await call(s.app, "PUT", "/api/settings/site", c, { name: "Le chalet", heating: "pac" })).statusCode).toBe(200);
+    expect(saved()).toBe("pac");
+    expect((await call(s.app, "PUT", "/api/settings/site", c, { name: "Le chalet", heating: "charbon" })).statusCode).toBe(400);
+  });
+
   it("le mode proxy reste ouvert, comme avant", async () => {
     const s = setup("proxy");
     expect((await call(s.app, "GET", "/api/auth")).json()).toMatchObject({ mode: "proxy", loggedIn: true, needsAdmin: false, user: { role: "admin" } });
@@ -434,6 +446,67 @@ describe("comptes : tablette murale", () => {
     const c = sessionOf(await call(s.app, "POST", "/api/auth/tablet", undefined, { token }));
     expect((await call(s.app, "GET", "/api/devices", c)).statusCode).toBe(200);
     expect((await call(s.app, "GET", "/api/users", c)).statusCode).toBe(403);
+  });
+});
+
+describe("comptes : QR code d'accès (sans e-mail)", () => {
+  it("prénom seul → QR à usage unique → session longue, rôle famille", async () => {
+    const s = setup();
+    const admin = await firstAdmin(s);
+    const r = await call(s.app, "POST", "/api/users", admin, { name: "Lucas", email: "", role: "member" });
+    expect(r.statusCode).toBe(201);
+    const j = r.json() as { link: string; qr: string; join: boolean; user: { id: string; email: string | null; status: string } };
+    expect(j.join).toBe(true);
+    expect(j.user.email).toBeNull();
+    expect(j.user.status).toBe("invited");
+    expect(j.link).toMatch(/\/#\/rejoindre\?jeton=/);
+    expect(j.qr).toMatch(/^<svg/);
+    const token = new URL(j.link.replace("#/", "")).searchParams.get("jeton")!;
+    const info = await call(s.app, "GET", `/api/auth/join?jeton=${token}`);
+    expect(info.statusCode).toBe(200);
+    expect(info.json()).toMatchObject({ name: "Lucas", role: "member" });
+    const ex = await call(s.app, "POST", "/api/auth/join", undefined, { token });
+    expect(ex.statusCode).toBe(200);
+    expect(String(ex.headers["set-cookie"])).toMatch(/Max-Age=(\d+)/);
+    const maxAge = Number(/Max-Age=(\d+)/.exec(String(ex.headers["set-cookie"]))![1]);
+    expect(maxAge).toBeGreaterThan(300 * 86400);
+    // Une seule fois.
+    expect((await call(s.app, "POST", "/api/auth/join", undefined, { token })).statusCode).toBe(410);
+    expect((await call(s.app, "GET", `/api/auth/join?jeton=${token}`)).statusCode).toBe(410);
+    const c = sessionOf(ex);
+    expect((await call(s.app, "GET", "/api/devices", c)).statusCode).toBe(200);
+    expect((await call(s.app, "GET", "/api/users", c)).statusCode).toBe(403);
+    const list = (await call(s.app, "GET", "/api/users", admin)).json() as { users?: Array<{ name: string; status: string }> } | Array<{ name: string; status: string }>;
+    const users = Array.isArray(list) ? list : list.users ?? [];
+    expect(users.find((u) => u.name === "Lucas")?.status).toBe("active");
+    // Révoqué : dehors.
+    expect((await call(s.app, "POST", `/api/users/${j.user.id}/revoke`, admin)).statusCode).toBe(200);
+    expect((await call(s.app, "GET", "/api/home", c)).statusCode).toBe(401);
+  });
+
+  it("renvoyer donne un nouveau QR, l'ancien ne marche plus ; pas d'administrateur sans e-mail", async () => {
+    const s = setup();
+    const admin = await firstAdmin(s);
+    const r = await call(s.app, "POST", "/api/users", admin, { name: "Jade", role: "guest", rooms: ["salon"], min: 17, max: 21, validFrom: s.clock.t - H, validTo: s.clock.t + 48 * H });
+    expect(r.statusCode).toBe(201);
+    const old = new URL(r.json().link.replace("#/", "")).searchParams.get("jeton")!;
+    const again = await call(s.app, "POST", `/api/users/${r.json().user.id}/resend`, admin);
+    expect(again.statusCode).toBe(200);
+    expect(again.json().join).toBe(true);
+    expect((await call(s.app, "POST", "/api/auth/join", undefined, { token: old })).statusCode).toBe(410);
+    const fresh = new URL(again.json().link.replace("#/", "")).searchParams.get("jeton")!;
+    const c = sessionOf(await call(s.app, "POST", "/api/auth/join", undefined, { token: fresh }));
+    expect((await call(s.app, "GET", "/api/devices", c)).statusCode).toBe(403);
+    expect((await call(s.app, "POST", "/api/users", admin, { name: "Chef", role: "admin" })).statusCode).toBe(400);
+  });
+
+  it("un QR périmé (24 h) ne sert plus", async () => {
+    const s = setup();
+    const admin = await firstAdmin(s);
+    const r = await call(s.app, "POST", "/api/users", admin, { name: "Hugo", role: "member" });
+    const token = new URL(r.json().link.replace("#/", "")).searchParams.get("jeton")!;
+    s.clock.t += 25 * H;
+    expect((await call(s.app, "POST", "/api/auth/join", undefined, { token })).statusCode).toBe(410);
   });
 });
 

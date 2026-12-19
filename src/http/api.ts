@@ -59,7 +59,14 @@ export interface SiteSettings {
   address?: string;
   /** Adresse publique de NeoHome (liens d'invitation et de tablette). */
   publicUrl?: string;
+  /** Comment la maison est chauffée (demandé au premier démarrage) : décide ce que l'accueil propose de suivre. */
+  heating?: HeatingSource;
 }
+
+/** Les chauffages qu'on sait nommer ; « autre » couvre le reste (réseau de chaleur, plusieurs…). */
+export const HEATING_SOURCES = ["fioul", "gaz", "pac", "electrique", "bois", "autre"] as const;
+export type HeatingSource = (typeof HEATING_SOURCES)[number];
+const Heating = z.enum(HEATING_SOURCES);
 
 export interface AppContext {
   store: Store;
@@ -181,6 +188,8 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
           /** Case « Recevoir l'aide au démarrage et les nouveautés », décochée par défaut. */
           inscription: z.boolean().optional(),
           langue: z.enum(["fr", "en", "de"]).optional(),
+          /** Le chauffage de la maison (facultatif : « plus tard »). */
+          chauffage: Heating.optional(),
         })
         .parse(req.body);
       const needsAdmin = ctx.auth.needsAdmin();
@@ -190,7 +199,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
         ctx.auth.forgetLegacyPassword();
         ctx.auth.audit("Compte administrateur créé", `${admin.name} (${admin.email}) administre maintenant NeoHome`, "ok");
       }
-      store.setSetting("site", { ...ctx.site(), name: b.name, latitude: b.latitude, longitude: b.longitude, elevation: b.elevation, address: b.address });
+      store.setSetting("site", { ...ctx.site(), name: b.name, latitude: b.latitude, longitude: b.longitude, elevation: b.elevation, address: b.address, ...(b.chauffage ? { heating: b.chauffage } : {}) });
       const existing = new Set(home.repo.rooms().map((r) => r.name.toLowerCase()));
       for (const r of b.rooms ?? []) if (!existing.has(r.name.toLowerCase())) home.repo.addRoom(r.name, r.floor ?? null);
       store.setSetting("setup.done", true);
@@ -1113,6 +1122,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
           address: z.string().max(200).optional(),
           /** Adresse publique pour les liens d'invitation ("" = celle de l'environnement ou de la page). */
           publicUrl: z.string().trim().max(200).regex(/^https?:\/\/[^\s/]+/, "Adresse publique invalide (ex. https://maison.exemple.fr)").or(z.literal("")).optional(),
+          heating: Heating.optional(),
         })
         .parse(req.body);
       store.setSetting("site", { ...ctx.site(), ...b, publicUrl: b.publicUrl === undefined ? ctx.site().publicUrl : b.publicUrl || undefined });

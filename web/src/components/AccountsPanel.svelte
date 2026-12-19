@@ -1,6 +1,6 @@
 <script lang="ts">
   import { tr, locale } from "../lib/i18n";
-  import { Copy, KeyRound, Mail, Pencil, Plus, Tablet, Trash, UserX } from "@lucide/svelte";
+  import { Copy, KeyRound, Mail, Pencil, Plus, QrCode, Tablet, Trash, UserX } from "@lucide/svelte";
   import { del, get, patch, post } from "../lib/api";
   import { ago } from "../lib/format";
   import { app, toast } from "../lib/state.svelte";
@@ -28,7 +28,7 @@
   };
   let form = $state<Form | null>(null);
   let formOpen = $state(false);
-  type Result = { title: string; link: string; expiresAt: number; mail?: { sent: boolean; error: string | null }; qr?: string; tablet?: boolean };
+  type Result = { title: string; link: string; expiresAt: number; mail?: { sent: boolean; error: string | null }; qr?: string; tablet?: boolean; join?: boolean; appReady?: boolean };
   let result = $state<Result | null>(null);
   let resultOpen = $state(false);
   let busy = $state(false);
@@ -108,8 +108,8 @@
     busy = true;
     try {
       if (f.mode === "invite") {
-        const r = await post<{ link: string; expiresAt: number; mail: { sent: boolean; error: string | null } }>("/api/users", { name: f.name, email: f.email, role: f.role, ...g });
-        show({ title: tr("Invitation de {name}", { name: f.name }), ...r });
+        const r = await post<{ link: string; expiresAt: number; mail?: { sent: boolean; error: string | null }; qr?: string; join?: boolean; appReady?: boolean }>("/api/users", { name: f.name, email: f.email.trim(), role: f.role, ...g });
+        show({ title: r.join ? tr("QR code d'accès de {name}", { name: f.name }) : tr("Invitation de {name}", { name: f.name }), ...r });
       } else if (f.mode === "tablet") {
         const r = await post<{ link: string; expiresAt: number; qr: string }>("/api/tablets", { name: f.name, scope: f.scope, ...g });
         show({ title: tr("Tablette « {name} »", { name: f.name }), ...r, tablet: true });
@@ -134,8 +134,8 @@
   async function resend(u: UserView) {
     busy = true;
     try {
-      const r = await post<{ link: string; expiresAt: number; mail?: { sent: boolean; error: string | null }; qr?: string }>(`/api/users/${u.id}/resend`);
-      show({ title: u.role === "tablet" ? tr("Nouveau lien pour « {name} »", { name: u.name }) : u.status === "invited" ? tr("Invitation de {name}", { name: u.name }) : tr("Nouveau mot de passe pour {name}", { name: u.name }), ...r, tablet: u.role === "tablet" });
+      const r = await post<{ link: string; expiresAt: number; mail?: { sent: boolean; error: string | null }; qr?: string; join?: boolean; appReady?: boolean }>(`/api/users/${u.id}/resend`);
+      show({ title: r.join ? tr("QR code d'accès de {name}", { name: u.name }) : u.role === "tablet" ? tr("Nouveau lien pour « {name} »", { name: u.name }) : u.status === "invited" ? tr("Invitation de {name}", { name: u.name }) : tr("Nouveau mot de passe pour {name}", { name: u.name }), ...r, tablet: u.role === "tablet" });
       await load();
     } catch (e) {
       toast((e as Error).message, "error", 6000);
@@ -203,7 +203,7 @@
         <div class="grow">
           <div class="title">{u.name} {#if u.id === me}<span class="faint">(toi)</span>{/if}</div>
           <div class="sub">
-            {u.email ?? (u.role === "tablet" ? tr("portée {v}", { v: u.scope === "guest" ? tr("invité") : tr("famille") }) : "")}
+            {u.email ?? (u.role === "tablet" ? tr("portée {v}", { v: u.scope === "guest" ? tr("invité") : tr("famille") }) : tr("par QR code"))}
             {#if u.scope === "guest"} · {u.rooms.map(roomName).join(", ")} · {u.bounds.min}–{u.bounds.max} °C{/if}
             {#if u.role === "guest"} {tr("· du {validFrom} au {validTo}", { validFrom: fmt(u.validFrom), validTo: fmt(u.validTo) })}{/if}
           </div>
@@ -213,8 +213,8 @@
         <span class="pill {st[1]}">{st[0]}</span>
         <div class="acts">
           {#if u.status !== "revoked" && u.status !== "expired" && mode === "builtin"}
-            <button class="btn ghost small" disabled={busy} onclick={() => resend(u)} title={u.status === "invited" ? tr("Renvoyer l'invitation") : tr("Envoyer un lien pour choisir un nouveau mot de passe")}>
-              {#if u.status === "invited"}<Mail /> {tr("Renvoyer")}{:else}<KeyRound /> {tr("Nouveau lien")}{/if}
+            <button class="btn ghost small" disabled={busy} onclick={() => resend(u)} title={!u.email && u.role !== "tablet" ? tr("Nouveau QR code d'accès (pour un nouveau téléphone)") : u.status === "invited" ? tr("Renvoyer l'invitation") : tr("Envoyer un lien pour choisir un nouveau mot de passe")}>
+              {#if !u.email && u.role !== "tablet"}<QrCode /> {tr("Nouveau QR")}{:else if u.status === "invited"}<Mail /> {tr("Renvoyer")}{:else}<KeyRound /> {tr("Nouveau lien")}{/if}
             </button>
           {/if}
           {#if u.status !== "revoked" && mode === "builtin"}<button class="btn ghost small" onclick={() => openEdit(u)} aria-label={tr("Modifier {name}", { name: u.name })}><Pencil /> {tr("Modifier")}</button>{/if}
@@ -233,7 +233,8 @@
     <form class="form" onsubmit={submit}>
       <label class="field"><span>{form.mode === "tablet" || form.isTablet ? tr("Nom de la tablette") : tr("Prénom ou nom")}</span><input class="input" bind:value={form.name} required maxlength="80" /></label>
       {#if form.mode === "invite"}
-        <label class="field"><span>{tr("Adresse e-mail")}</span><input class="input" type="email" bind:value={form.email} required /></label>
+        <label class="field"><span>{tr("Adresse e-mail (facultative)")}</span><input class="input" type="email" bind:value={form.email} required={form.role === "admin"} /></label>
+        {#if form.mode === "invite" && !form.email.trim() && form.role !== "admin"}<p class="help">{tr("Sans e-mail, NeoHome affiche un QR code : la personne le scanne avec son téléphone et entre directement dans la maison, sans mot de passe.")}</p>{/if}
       {/if}
       {#if form.mode === "tablet" || form.isTablet}
         <label class="field"><span>{tr("Ce que la tablette peut faire")}</span>
@@ -280,7 +281,11 @@
 <Sheet bind:open={resultOpen} title={result?.title ?? ""}>
   {#if result}
     <div class="result">
-      {#if result.tablet}
+      {#if result.join}
+        <p>{tr("Fais scanner ce QR code avec le téléphone de la personne (appareil photo, ou « Rejoindre une maison » dans l'appli NeoHome).")} <b>{tr("Il ne sert qu'une fois")}</b> {tr("et reste valable jusqu'au {expiresAt}.", { expiresAt: fmt(result.expiresAt) })}</p>
+        {#if result.qr}<div class="qr">{@html result.qr}</div>{/if}
+        {#if !result.appReady}<p class="note">{tr("Ce QR code mène à l'adresse de la maison sur le réseau local : il marche à la maison, dans le navigateur. Pour l'appli iPhone et depuis l'extérieur, allume l'accès à distance avant de le créer.")}</p>{/if}
+      {:else if result.tablet}
         <p>{tr("Ouvre ce lien sur la tablette, ou scanne le QR code avec elle.")} <b>{tr("Il ne s'affiche qu'une fois")}</b> {tr("et ne sert qu'une fois (valable jusqu'au {expiresAt}).", { expiresAt: fmt(result.expiresAt) })}</p>
         {#if result.qr}<div class="qr">{@html result.qr}</div>{/if}
       {:else if result.mail?.sent}

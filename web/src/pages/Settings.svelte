@@ -1,5 +1,6 @@
 <script lang="ts">
   import { LANGS, lang, setLang, tr, locale } from "../lib/i18n";
+  import { HEATING, heatingLabel, type Heating } from "../lib/chauffage";
   import BackupPanel from "../components/BackupPanel.svelte";
   import AiPanel from "../components/AiPanel.svelte";
   import AccountsPanel from "../components/AccountsPanel.svelte";
@@ -123,7 +124,7 @@
     }
   }
 
-  type S = { site: { name: string; latitude?: number; longitude?: number; elevation?: number; address?: string }; notify: { webhookUrl?: string }; auth: { mode: string }; publicUrl: { value: string; env: string | null } };
+  type S = { site: { name: string; latitude?: number; longitude?: number; elevation?: number; address?: string; heating?: Heating }; notify: { webhookUrl?: string }; auth: { mode: string }; publicUrl: { value: string; env: string | null } };
   type Sys = { version: string; startedAt: number; zwave: { mode: string; connected: boolean | null; driver: string | null }; control: boolean; dbBytes: number | null; devices: number; node: string };
   let s = $state<S | null>(null);
   let sys = $state<Sys | null>(null);
@@ -229,7 +230,7 @@
       updBusy = false;
     }
   }
-  let site = $state({ name: "", address: "", latitude: "", longitude: "", elevation: "", publicUrl: "" });
+  let site = $state({ name: "", address: "", latitude: "", longitude: "", elevation: "", publicUrl: "", heating: "" });
   let webhook = $state("");
 
   async function load() {
@@ -238,7 +239,7 @@
     void loadUpd().then(() => updating && !updBusy && void followUpdate());
     if (!isAdmin()) return;
     s = await get<S>("/api/settings");
-    site = { name: s.site.name, address: s.site.address ?? "", latitude: String(s.site.latitude ?? ""), longitude: String(s.site.longitude ?? ""), elevation: String(s.site.elevation ?? ""), publicUrl: s.publicUrl.value };
+    site = { name: s.site.name, address: s.site.address ?? "", latitude: String(s.site.latitude ?? ""), longitude: String(s.site.longitude ?? ""), elevation: String(s.site.elevation ?? ""), publicUrl: s.publicUrl.value, heating: s.site.heating ?? "" };
     webhook = s.notify.webhookUrl ?? "";
   }
   $effect(() => {
@@ -286,7 +287,7 @@
 
   <section class="panel pad big">
     <h2>{tr("Maison")}</h2>
-    <form class="form site" onsubmit={(e) => (e.preventDefault(), run(() => put("/api/settings/site", { name: site.name, address: site.address || undefined, latitude: n(site.latitude), longitude: n(site.longitude), elevation: n(site.elevation), publicUrl: site.publicUrl.trim() }), tr("Maison enregistrée")))}>
+    <form class="form site" onsubmit={(e) => (e.preventDefault(), run(() => put("/api/settings/site", { name: site.name, address: site.address || undefined, latitude: n(site.latitude), longitude: n(site.longitude), elevation: n(site.elevation), publicUrl: site.publicUrl.trim(), heating: (site.heating || undefined) as Heating | undefined }), tr("Maison enregistrée")))}>
       <label class="field c2"><span>{tr("Nom")}</span><input class="input" bind:value={site.name} maxlength="60" required /></label>
       <label class="field c4"><span>{tr("Adresse ou commune")}</span><input class="input" bind:value={site.address} maxlength="200" /></label>
       <div class="three c6">
@@ -295,6 +296,12 @@
         <label class="field"><span>{tr("Altitude (m)")}</span><input class="input" inputmode="numeric" bind:value={site.elevation} /></label>
       </div>
       <p class="help c6">{tr("La position sert à la météo ; l'altitude rend les températures justes en montagne.")}</p>
+      <label class="field c3"><span>{tr("Chauffage de la maison")}</span>
+        <select class="input" bind:value={site.heating}>
+          <option value="">{tr("Non indiqué")}</option>
+          {#each HEATING as h (h)}<option value={h}>{heatingLabel(h)}</option>{/each}
+        </select>
+      </label>
       <label class="field c6"><span>{tr("Adresse publique de NeoHome")}</span><input class="input" type="url" bind:value={site.publicUrl} placeholder={s?.publicUrl.env ?? "https://neohome.exemple.fr"} /></label>
       <p class="help c6">{tr("Sert à fabriquer les liens d'invitation et de tablette. Vide :")} {s?.publicUrl.env ? tr("celle du serveur ({env})", { env: s.publicUrl.env }) : tr("l'adresse de cette page")}.</p>
       <button class="btn primary c6" type="submit">{tr("Enregistrer")}</button>

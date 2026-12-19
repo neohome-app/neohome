@@ -676,6 +676,12 @@ extension DemoAPI {
                                   createdAt: now, lastLoginAt: nil, validFrom: request.validFrom.map { Double($0) }, validTo: request.validTo.map { Double($0) },
                                   rooms: request.rooms ?? [], bounds: Bounds(min: request.min ?? 17, max: request.max ?? 21), linkExpiresAt: now + 72 * 3_600_000)
         demoAccounts.append(account)
+        if request.email.isEmpty && request.role != "admin" {
+            // 1.32 — sans e-mail : un QR code d'accès.
+            if let i = demoAccounts.indices.last { demoAccounts[i].email = nil; demoAccounts[i].linkExpiresAt = now + 24 * 3_600_000 }
+            return InviteResult(user: demoAccounts.last, link: "https://maison.exemple.fr/#/rejoindre?jeton=demo-\(Int(now) % 100_000)",
+                                expiresAt: now + 24 * 3_600_000, mail: nil, join: true, appReady: true)
+        }
         return InviteResult(user: account, link: "https://maison.exemple.fr/#/invitation?jeton=demo-\(Int(now) % 100_000)",
                             expiresAt: now + 72 * 3_600_000, mail: MailResult(sent: false, error: "L'envoi d'e-mails n'est pas réglé"))
     }

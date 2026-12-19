@@ -30,6 +30,6 @@ ZWAVE_MODE=simulator AUTH_MODE=builtin npm run dev   # http://localhost:3000, no
 
 - A driver for a device you own (`src/wifi`, `src/zigbee`, `src/zwave`), with a test built from real messages.
 - Translations of the web app.
-- The Android TV app (`android/`) and a future Android phone app.
+- The Android TV app (`android/`, beta: layout and remote-control navigation need love) and a future Android phone app.
 
 Maintainer: Neovation ([contact@neohome.fr](mailto:contact@neohome.fr)). We try to answer every pull request within a few days.

@@ -68,9 +68,13 @@
     font-size: 1.05rem;
   }
   /* Dans une colonne étroite (tableau sur grand écran), les trois états se resserrent. */
-  @container (max-width: 360px) {
+  @container (max-width: 380px) {
     .states {
       gap: 6px;
+    }
+    /* « INACTIF » sortait de sa case (La Grange, 19/12) : la flamme s'efface, le mot garde sa place. */
+    .v :global(.burner) {
+      display: none;
     }
     .st {
       padding: 8px;
@@ -94,6 +98,7 @@
   .st {
     display: grid;
     gap: 4px;
+    min-width: 0;
     padding: 10px 12px;
     border-radius: var(--r-m);
     background: var(--bg-2);

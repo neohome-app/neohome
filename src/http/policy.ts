@@ -31,6 +31,7 @@ export const PUBLIC: Rule[] = [
   rule(["GET"], /^\/api\/ui$/),
   rule(["POST"], /^\/api\/auth\/(login|logout|first-admin|tablet)$/),
   rule(["GET", "POST"], /^\/api\/auth\/invitation$/),
+  rule(["GET", "POST"], /^\/api\/auth\/join$/),
   rule("*", /^\/api\/setup(\/.*)?$/),
 ];
 

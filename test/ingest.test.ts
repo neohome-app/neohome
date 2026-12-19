@@ -132,3 +132,31 @@ describe("API HTTP", () => {
     await app.close();
   });
 });
+
+describe("journal brut : photos de la passerelle Z-Wave", () => {
+  const count = (store: Store, topic: string) => (store.db.prepare("SELECT COUNT(*) AS n FROM raw_events WHERE topic = ?").get(topic) as { n: number }).n;
+
+  it("ne garde que la dernière réponse d'API et la dernière statistique, mais tout l'historique des valeurs", () => {
+    const { store, ingest } = setup();
+    const api = "zwave/_CLIENTS/ZWAVE_GATEWAY-maison/api/getNodes";
+    const stats = "zwave/_EVENTS/ZWAVE_GATEWAY-maison/node/statistics_updated";
+    const valueEvt = "zwave/_EVENTS/ZWAVE_GATEWAY-maison/node/node_value_updated";
+    for (let i = 0; i < 3; i++) {
+      ingest.handle(api, JSON.stringify({ success: true, result: [{ id: i }] }), false, 1000 + i);
+      ingest.handle(stats, JSON.stringify({ data: [i] }), false, 1000 + i);
+      ingest.handle(valueEvt, JSON.stringify({ data: [i] }), false, 1000 + i);
+    }
+    expect(count(store, api)).toBe(1);
+    expect(count(store, stats)).toBe(1);
+    expect(count(store, valueEvt)).toBe(3);
+    const last = store.db.prepare("SELECT payload FROM raw_events WHERE topic = ?").get(api) as { payload: string };
+    expect(JSON.parse(last.payload).result[0].id).toBe(2);
+  });
+
+  it("n'applique la règle qu'au préfixe Z-Wave", () => {
+    const { store, ingest } = setup();
+    ingest.handle("autre/_CLIENTS/x/api/getNodes", "{}", false, 1);
+    ingest.handle("autre/_CLIENTS/x/api/getNodes", "{}", false, 2);
+    expect(count(store, "autre/_CLIENTS/x/api/getNodes")).toBe(2);
+  });
+});

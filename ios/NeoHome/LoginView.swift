@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 
 /// Connexion : adresse du serveur, e-mail, mot de passe. L'adresse et l'e-mail peuvent arriver
@@ -8,6 +9,7 @@ struct LoginView: View {
     @State private var email = SessionStore.lastEmail ?? ""
     @State private var password = ""
     @FocusState private var focus: Field?
+    @State private var scanning = false
 
     private enum Field: Hashable {
         case server, email, password
@@ -76,6 +78,16 @@ struct LoginView: View {
                     .disabled(model.busy)
                     .padding(.top, 4)
 
+                    Button {
+                        focus = nil
+                        scanning = true
+                    } label: {
+                        Label("Rejoindre avec un QR code", systemImage: "qrcode.viewfinder")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(NeoChipStyle(selected: false))
+                    .disabled(model.busy)
+
                     Text("Pour tout remplir sans rien taper : sur le site de ta maison, Réglages → Mon compte → « Sur ton iPhone », puis vise le code avec l'appareil photo. Ton compte se crée depuis l'invitation reçue par e-mail ; mot de passe oublié ? Demande un nouveau lien à l'administrateur de la maison.")
                         .font(.footnote)
                         .foregroundStyle(NeoStyle.ink3)
@@ -135,6 +147,11 @@ struct LoginView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(AuroraBackground().ignoresSafeArea())
+        .sheet(isPresented: $scanning) {
+            JoinScanSheet { link in
+                Task { @MainActor in await model.join(link) }
+            }
+        }
         .onAppear(perform: applyPrefill)
         .onChange(of: model.prefillServer) { applyPrefill() }
         .onChange(of: model.prefillEmail) { applyPrefill() }
@@ -207,5 +224,96 @@ struct AppMark: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// « Rejoindre avec un QR code » (1.31) : on vise le QR code que l'administrateur de la maison affiche
+/// (Réglages → Personnes → Inviter, sans e-mail), et on entre directement, sans mot de passe.
+struct JoinScanSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let onLink: (JoinLink) -> Void
+    @State private var access: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @State private var failed = false
+    @State private var wrong = false
+    @State private var done = false
+
+    var body: some View {
+        NavigationStack {
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.black)
+                .navigationTitle("Rejoindre une maison")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Annuler") { dismiss() }
+                    }
+                }
+        }
+        .task {
+            if access == .notDetermined {
+                let granted: Bool = await AVCaptureDevice.requestAccess(for: .video)
+                access = granted ? .authorized : .denied
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if failed {
+            message("La caméra n'est pas disponible sur cet appareil. Scanne le QR code avec l'appareil photo d'un iPhone.")
+        } else if access == .authorized {
+            QRScannerView(zoom: 1, onRead: { text in read(text) }, onFailure: { failed = true })
+                .ignoresSafeArea(edges: .bottom)
+                .overlay(alignment: .bottom) {
+                    Text(wrong ? "Ce QR code n'est pas un accès à une maison NeoHome. Demande à la personne qui gère la maison d'en créer un : Réglages → Personnes → Inviter, sans e-mail." : "Vise le QR code affiché par la personne qui gère la maison.")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.white)
+                        .multilineTextAlignment(.center)
+                        .padding(14)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.black.opacity(0.65))
+                }
+        } else if access == .notDetermined {
+            ProgressView()
+                .tint(Color.white)
+        } else {
+            VStack(spacing: 16) {
+                message("NeoHome n'a pas accès à la caméra. Autorise-la dans les réglages de l'iPhone.")
+                Button("Ouvrir les réglages") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) {
+                        UIApplication.shared.open(url)
+                    }
+                }
+                .buttonStyle(NeoChipStyle(selected: true, tint: NeoStyle.ember))
+            }
+        }
+    }
+
+    private func message(_ text: String) -> some View {
+        VStack(spacing: 16) {
+            Image(systemName: "camera.fill")
+                .font(.system(size: 34, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.8))
+                .accessibilityHidden(true)
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Color.white)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(24)
+    }
+
+    private func read(_ text: String) {
+        guard !done else { return }
+        guard let link = JoinLink(text: text) else {
+            wrong = true
+            return
+        }
+        done = true
+        Haptics.success()
+        dismiss()
+        onLink(link)
     }
 }

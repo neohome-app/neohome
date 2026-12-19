@@ -63,6 +63,7 @@ def block(b, lang):
     if k == "h3": return f"<h3>{b[1]}</h3>"
     if k == "note": return f'<div class="note">{b[1]}</div>'
     if k == "code": return f"<pre>{html.escape(b[1])}</pre>"
+    if k == "list": return "<ul>" + "".join(f"<li>{x}</li>" for x in b[1]) + "</ul>"
     if k == "steps": return '<ol class="steps">' + "".join(f"<li>{x}</li>" for x in b[1]) + "</ol>"
     if k == "table":
         head = "" if not any(b[1]) else "<thead><tr>" + "".join(f"<th>{h}</th>" for h in b[1]) + "</tr></thead>"

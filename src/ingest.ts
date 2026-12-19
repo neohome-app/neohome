@@ -40,12 +40,24 @@ export class Ingest extends EventEmitter<IngestEvents> {
     }
   }
 
+  /** Sujet dont seul le dernier message compte : réponses d'API de la passerelle Z-Wave et statistiques. */
+  private isSnapshot(topic: string): boolean {
+    const p = `${this.zwavePrefix}/`;
+    if (!topic.startsWith(p)) return false;
+    const rest = topic.slice(p.length);
+    return rest.startsWith("_CLIENTS/") || (rest.startsWith("_EVENTS/") && rest.endsWith("/statistics_updated"));
+  }
+
   handle(topic: string, payload: Buffer | string, retained: boolean, receivedAt = Date.now()): ZwaveMessage | null {
     const text = typeof payload === "string" ? payload : payload.toString("utf8");
     this.stats.received++;
     this.stats.lastMessageAt = receivedAt;
 
-    this.store.recordRaw(topic, text, retained, receivedAt);
+    // Réponses de l'API de la passerelle (« _CLIENTS/…/api/getNodes » : la liste complète des nœuds, plusieurs Mo,
+    // que NeoHome redemande au démarrage et pour les pages Réseau et Santé) et statistiques : des photos d'un état,
+    // pas un historique. Une seule copie par sujet (une maison de 12 nœuds : 1 Go pour 115 copies de getNodes).
+    if (this.isSnapshot(topic)) this.store.recordRawLatest(topic, text, retained, receivedAt);
+    else this.store.recordRaw(topic, text, retained, receivedAt);
     this.emit("raw", { topic, payload: text, retained, receivedAt });
 
     const msg = parseZwaveTopic(this.zwavePrefix, topic, text, receivedAt);

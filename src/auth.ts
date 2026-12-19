@@ -84,7 +84,7 @@ export interface UserView {
   linkExpiresAt: number | null;
 }
 
-export type TokenPurpose = "invite" | "reset" | "tablet";
+export type TokenPurpose = "invite" | "reset" | "tablet" | "join";
 
 const COOKIE = "nh_session";
 const DAY = 864e5;
@@ -93,6 +93,8 @@ const SESSION_DAYS = 30;
 const TABLET_DAYS = 400;
 export const INVITE_HOURS = 72;
 export const TABLET_LINK_DAYS = 7;
+/** QR code d'accès d'une personne sans e-mail : 24 h, une seule fois. */
+export const JOIN_HOURS = 24;
 export const PASSWORD_MIN = 10;
 export const DEFAULT_BOUNDS: Bounds = { min: 17, max: 21 };
 const RATE_WINDOW = 15 * 60e3;
@@ -146,7 +148,8 @@ const GuestFields = {
   min: z.number().min(5).max(28).optional(),
   max: z.number().min(5).max(28).optional(),
 };
-export const NewUserInput = z.object({ name: Name, email: Email, role: z.enum(["admin", "member", "guest"]), ...GuestFields });
+/** Sans e-mail : la personne rejoint la maison en scannant un QR code (lien « join »), sans mot de passe. */
+export const NewUserInput = z.object({ name: Name, email: z.union([Email, z.literal("").transform(() => undefined)]).optional(), role: z.enum(["admin", "member", "guest"]), ...GuestFields });
 export const PatchUserInput = z.object({ name: Name.optional(), role: z.enum(["admin", "member", "guest"]).optional(), scope: z.enum(["member", "guest"]).optional(), ...GuestFields });
 export const NewTabletInput = z.object({ name: Name, scope: z.enum(["member", "guest"]), rooms: GuestFields.rooms, min: GuestFields.min, max: GuestFields.max });
 
@@ -267,7 +270,9 @@ export class Auth {
 
   createUser(input: unknown, opts: { status?: "invited" | "active"; password?: string } = {}): UserView {
     const b = NewUserInput.parse(input);
-    if (this.byEmail(b.email)) throw httpError(409, "Cette adresse a déjà un compte");
+    if (!b.email && b.role === "admin") throw httpError(400, "Un administrateur a besoin d'une adresse e-mail");
+    if (!b.email && opts.password !== undefined) throw httpError(400, "Indique une adresse e-mail");
+    if (b.email && this.byEmail(b.email)) throw httpError(409, "Cette adresse a déjà un compte");
     if (opts.password !== undefined) checkNewPassword(opts.password);
     const g = this.guestColumns(b.role, b, false);
     const id = randomUUID();
@@ -276,7 +281,7 @@ export class Auth {
         `INSERT INTO users (id, email, name, role, status, password_hash, created_at, valid_from, valid_to, rooms_json, min_temp, max_temp)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, b.email, b.name, b.role, opts.status ?? "invited", opts.password !== undefined ? hashPassword(opts.password) : null, this.now(), g.valid_from, g.valid_to, g.rooms_json, g.min_temp, g.max_temp);
+      .run(id, b.email ?? null, b.name, b.role, opts.status ?? "invited", opts.password !== undefined ? hashPassword(opts.password) : null, this.now(), g.valid_from, g.valid_to, g.rooms_json, g.min_temp, g.max_temp);
     return this.get(id)!;
   }
 
@@ -360,7 +365,7 @@ export class Auth {
     this.store.db.prepare("DELETE FROM user_tokens WHERE user_id = ?").run(id);
     const token = newToken();
     const now = this.now();
-    const expiresAt = now + (purpose === "tablet" ? TABLET_LINK_DAYS * DAY : INVITE_HOURS * 3600e3);
+    const expiresAt = now + (purpose === "tablet" ? TABLET_LINK_DAYS * DAY : purpose === "join" ? JOIN_HOURS * 3600e3 : INVITE_HOURS * 3600e3);
     this.store.db.prepare("INSERT INTO user_tokens (token_hash, user_id, purpose, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").run(tokenHash(token), id, purpose, now, expiresAt);
     return { token, expiresAt };
   }
@@ -390,6 +395,21 @@ export class Auth {
     this.store.db.prepare("UPDATE user_tokens SET used_at = ? WHERE user_id = ? AND used_at IS NULL").run(this.now(), l.user.id);
     this.store.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(l.user.id);
     return this.get(l.user.id)!;
+  }
+
+  /** QR code d'accès encore valable : à qui il est destiné (sans le consommer). */
+  joinInfo(token: string): { name: string; role: Role } | null {
+    const l = this.link(token, ["join"]);
+    return l ? { name: l.user.name, role: l.user.role } : null;
+  }
+
+  /** QR code d'accès scanné : compte actif, lien consommé. La session (longue) s'ouvre ensuite. */
+  redeemJoin(token: string): UserView | null {
+    const l = this.link(token, ["join"]);
+    if (!l) return null;
+    this.store.db.prepare("UPDATE user_tokens SET used_at = ? WHERE token_hash = ?").run(this.now(), l.row.token_hash);
+    this.store.db.prepare("UPDATE users SET status = 'active' WHERE id = ?").run(l.user.id);
+    return this.get(l.user.id);
   }
 
   /** Lien de tablette : échangé une seule fois contre une session longue. */
@@ -449,7 +469,10 @@ export class Auth {
     const u = this.row(userId);
     if (!u) throw httpError(404, "Compte inconnu");
     const now = this.now();
-    let exp = now + (u.role === "tablet" ? TABLET_DAYS : SESSION_DAYS) * DAY;
+    // Tablette, ou personne entrée par QR code (sans e-mail ni mot de passe) : session longue, sinon elle
+    // perdrait l'accès au bout d'un mois sans moyen de se reconnecter seule.
+    const long = u.role === "tablet" || (u.email === null && u.password_hash === null);
+    let exp = now + (long ? TABLET_DAYS : SESSION_DAYS) * DAY;
     if (u.role === "guest" && u.valid_to) exp = Math.min(exp, u.valid_to);
     const token = newToken();
     this.store.db.prepare("INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen_at, user_agent) VALUES (?, ?, ?, ?, ?, ?)").run(tokenHash(token), userId, now, exp, now, userAgent?.slice(0, 300) ?? null);

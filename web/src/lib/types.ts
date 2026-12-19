@@ -130,7 +130,7 @@ export interface Notification {
 }
 
 export interface HomeData {
-  site: { name: string; latitude?: number; longitude?: number; elevation?: number; address?: string };
+  site: { name: string; latitude?: number; longitude?: number; elevation?: number; address?: string; heating?: "fioul" | "gaz" | "pac" | "electrique" | "bois" | "autre" };
   /** La maison a un plan 3D (fichier house3d.json sur son serveur). */
   house3d?: boolean;
   now: number;

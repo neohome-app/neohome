@@ -85,7 +85,7 @@ D'ici, **seule la base** est remise en place : appareils, pièces, scénarios, p
 sudo neohome-setup --restore /chemin/neohome-20261215-0330.nhb
 ```
 
-La phrase secrète est demandée (ou donnée dans `NEOHOME_RESTORE_PASS`, jamais en argument). La base, les réglages, les clés Z-Wave, le réseau Zigbee et Matter reviennent à leur place avec les bons droits, puis le réglage normal reprend : les ports des clés USB sont redétectés. Rebrancher les **mêmes clés USB** : les appareils répondent sans réappairage. Une mauvaise phrase secrète ne pose rien.
+Le fichier peut être un `.nhb` (chiffré) ou le `.tgz` du bouton « Télécharger » d'une maison sans phrase secrète. Pour un `.nhb`, la phrase secrète est demandée (ou donnée dans `NEOHOME_RESTORE_PASS`, jamais en argument) ; un `.tgz` se restaure directement. La base, les réglages, les clés Z-Wave, le réseau Zigbee et Matter reviennent à leur place avec les bons droits, puis le réglage normal reprend : les ports des clés USB sont redétectés. Rebrancher les **mêmes clés USB** : les appareils répondent sans réappairage. Une mauvaise phrase secrète ne pose rien.
 
 **Installation Docker.**
 

@@ -457,8 +457,23 @@ data class DeviceInfo(
     val targetAt: Double? = null,
     val travelS: Double? = null,
     val coverLive: Boolean = false,
+    /** Lumière : luminosité (1 à 100 %) ; `lightControl` : réglable par l'action « light » ; `lightDim` : elle sait varier ;
+     *  `powerControl` : allumer / éteindre par l'action « power ». */
+    val brightness: Double? = null,
+    val lightControl: Boolean = false,
+    val lightDim: Boolean = false,
+    val powerControl: Boolean = false,
+    /** Lumière : plage de blancs réglable (kelvins), couleur réglable, et teinte du moment. */
+    val kelvinMin: Int? = null,
+    val kelvinMax: Int? = null,
+    val colorControl: Boolean = false,
+    val colorTemp: Double? = null,
+    val color: String? = null,
+    val lightMode: String? = null,
 ) {
     val isPlug: Boolean get() = kind == "plug" || kind == "boiler-plug"
+    /** Une lampe (ou un interrupteur) qu'on allume depuis la télé. */
+    val isLight: Boolean get() = kind == "light" || (kind == "switch" && powerControl)
     val isCover: Boolean get() = kind == "cover" && coverControl
     /** Il bouge, annoncé par le volet ou parce qu'un ordre n'est pas encore atteint. */
     val coverMoving: Boolean
@@ -517,6 +532,16 @@ data class DeviceInfo(
                 travelS = o.objOrNull("cover")?.dbl("travelS"),
                 targetAt = at.dbl("positionTarget"),
                 coverLive = o.objOrNull("cover")?.bool("live") ?: false,
+                brightness = r.dbl("brightness"),
+                lightControl = o.objOrNull("controls")?.objOrNull("light") != null,
+                lightDim = o.objOrNull("controls")?.objOrNull("light")?.bool("brightness") == true,
+                powerControl = o.objOrNull("controls")?.bool("power") == true,
+                kelvinMin = o.objOrNull("controls")?.objOrNull("light")?.objOrNull("kelvin")?.dbl("min")?.toInt(),
+                kelvinMax = o.objOrNull("controls")?.objOrNull("light")?.objOrNull("kelvin")?.dbl("max")?.toInt(),
+                colorControl = o.objOrNull("controls")?.objOrNull("light")?.bool("color") == true,
+                colorTemp = r.dbl("colorTemp"),
+                color = r.str("color")?.takeIf { Regex("^#[0-9a-fA-F]{6}$").matches(it) },
+                lightMode = r.str("lightMode"),
             )
         }
     }

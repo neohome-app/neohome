@@ -731,6 +731,10 @@ struct InviteResult: Decodable {
     var link: String
     var expiresAt: Double
     var mail: MailResult?
+    /// 1.32 — invitation sans e-mail : un QR code d'accès (24 h, une seule fois) à faire scanner.
+    var join: Bool?
+    /// Le QR code porte une adresse https (accès à distance) : l'appli NeoHome peut l'utiliser.
+    var appReady: Bool?
 }
 
 struct NameBody: Encodable, Equatable {
@@ -788,4 +792,9 @@ struct AssistantRunResult: Decodable {
 struct CreatedAutomation: Decodable {
     var id: String
     var name: String
+}
+
+extension AccountView {
+    /// 1.32 — une personne entrée par QR code : pas d'e-mail (et pas une tablette).
+    var byQR: Bool { email == nil && role != "tablet" }
 }

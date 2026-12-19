@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import QRCode from "qrcode";
 import { z } from "zod";
-import { INVITE_HOURS, publicPrincipal, roleLabel, type Auth, type Principal, type UserView } from "../auth.js";
+import { INVITE_HOURS, JOIN_HOURS, publicPrincipal, roleLabel, type Auth, type Principal, type UserView } from "../auth.js";
 import { invitationMail, type Mailer } from "../mail.js";
 import { authorize, isPublic } from "./policy.js";
 
@@ -171,6 +171,17 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
     return { user: auth.get(user.id), link, expiresAt, qr };
   }
 
+  /** QR code d'accès d'une personne sans e-mail : la page « Rejoindre » de la maison, à scanner. */
+  async function joinLink(req: FastifyRequest, user: UserView) {
+    const { token, expiresAt } = auth.issueLink(user.id, "join");
+    const base = baseUrl(req);
+    const link = `${base}/#/rejoindre?jeton=${token}`;
+    const qr = await QRCode.toString(link, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
+    // L'appli iPhone n'accepte que le https : sans accès à distance (ou adresse publique), le QR ne marche
+    // que dans le navigateur, à la maison.
+    return { user: auth.get(user.id), link, expiresAt, qr, join: true, appReady: base.startsWith("https://") };
+  }
+
   /* ---------- Connexion ---------- */
   app.get("/api/auth", async (req) => {
     const r = auth.resolve(cookie(req));
@@ -246,6 +257,31 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
       const reset = auth.invitation(b.token)?.purpose === "reset";
       const user = auth.acceptInvitation(b.token, b.password);
       auth.audit(reset ? `${user.name} a choisi un nouveau mot de passe` : `${user.name} a activé son compte`, `${user.email ?? ""} · ${roleLabel(user.role)}`, "ok");
+      startSession(req, reply, auth, user.id);
+      return { ok: true };
+    } catch (err) {
+      return fail(reply, err);
+    }
+  });
+
+  /* ---------- QR code d'accès : la personne scanne, elle est dans la maison ---------- */
+  app.get<{ Querystring: { jeton?: string } }>("/api/auth/join", async (req, reply) => {
+    const i = auth.joinInfo(req.query.jeton ?? "");
+    if (!i) return reply.code(410).send({ error: "Ce QR code a expiré ou a déjà servi. Demande-en un nouveau à la personne qui gère la maison." });
+    return { ...i, site: ctx.site().name };
+  });
+
+  app.post("/api/auth/join", async (req, reply) => {
+    try {
+      const { token } = z.object({ token: Token }).parse(req.body ?? {});
+      const ip = ipOf(req);
+      if (auth.limited("rejoindre", ip)) return reply.code(429).send({ error: "Trop d'essais. Réessaie dans un quart d'heure." });
+      const user = auth.redeemJoin(token);
+      if (!user) {
+        auth.recordFailure("rejoindre", ip);
+        return reply.code(410).send({ error: "Ce QR code a expiré ou a déjà servi. Demande-en un nouveau à la personne qui gère la maison." });
+      }
+      auth.audit(`${user.name} a rejoint la maison`, `Par QR code · ${roleLabel(user.role)} · ${String(req.headers["user-agent"] ?? "").slice(0, 80)}`, "ok");
       startSession(req, reply, auth, user.id);
       return { ok: true };
     } catch (err) {
@@ -358,6 +394,11 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
     try {
       if (auth.mode === "proxy") return reply.code(409).send({ error: "Les comptes ne servent qu'en mode builtin (voir docs/comptes.md)" });
       const user = auth.createUser(req.body);
+      if (!user.email) {
+        const j = await joinLink(req, user);
+        auth.audit(`QR code d'accès pour ${user.name}`, `${actor(req)} a créé un accès ${roleLabel(user.role)} par QR code (valable ${JOIN_HOURS} h, une seule fois)`, "ok");
+        return reply.code(201).send(j);
+      }
       const r = await deliver(req, user, "invite");
       auth.audit(`Invitation de ${user.name}`, `${actor(req)} a invité ${user.email} (${roleLabel(user.role)})${r.mail.sent ? ", e-mail envoyé" : ", lien à transmettre à la main"}`, "ok");
       return reply.code(201).send(r);
@@ -387,6 +428,11 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
         const r = await tabletLink(req, user);
         auth.audit(`Nouveau lien pour la tablette « ${user.name} »`, `Par ${actor(req)}`, "info");
         return r;
+      }
+      if (!user.email) {
+        const j = await joinLink(req, user);
+        auth.audit(`Nouveau QR code d'accès pour ${user.name}`, `Par ${actor(req)}`, "info");
+        return j;
       }
       const purpose = user.status === "invited" ? "invite" : "reset";
       const r = await deliver(req, user, purpose);

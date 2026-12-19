@@ -161,7 +161,12 @@ final class AppModel {
     }
 
     /// neohome://connect?server=https://…&email=… : remplit l'écran de connexion.
+    /// neohome://join?server=…&token=… (1.31) : QR code d'accès, on entre directement dans la maison.
     func open(_ url: URL) {
+        if let join = JoinLink(url: url) {
+            Task { @MainActor in await self.join(join) }
+            return
+        }
         guard let link = ConnectLink(url: url) else { return }
         if phase == .ready, !isDemo {
             if ServerAddress.same(serverAddress, link.server.absoluteString) {
@@ -259,6 +264,37 @@ final class AppModel {
     }
 
     // MARK: Connexion
+
+    /// QR code d'accès (1.31) : sans e-mail ni mot de passe, le jeton ouvre une session longue.
+    func join(_ link: JoinLink) async {
+        guard !busy else { return }
+        loginError = nil
+        if isDemo { leaveDemo() }
+        busy = true
+        defer { busy = false }
+        let live = LiveAPI(baseURL: link.server)
+        do {
+            try await live.join(token: link.token)
+            let auth = try await live.authStatus()
+            guard let user = auth.user, auth.loggedIn else {
+                loginError = auth.error ?? "La connexion n'a pas abouti. Demande un nouveau QR code."
+                phase = .login
+                return
+            }
+            api = live
+            SessionStore.serverAddress = link.server.absoluteString
+            houses = HouseList.remember(address: link.server.absoluteString, name: auth.site ?? "", email: user.email)
+            clearData()
+            SnapshotCache.clear()
+            signedIn(user)
+            Haptics.success()
+            await refresh()
+        } catch {
+            loginError = error.userMessage
+            if phase != .ready { phase = .login }
+            Haptics.error()
+        }
+    }
 
     func login(server: String, email: String, password: String) async {
         loginError = nil
