@@ -32,7 +32,13 @@ curl -fsSL https://apt.neohome.fr/install.sh | sudo sh
 
 Then open `http://neohome.local:8080` (or the machine's address): a short setup asks for the home's name, its location and an admin account. Plug in a Z-Wave, Zigbee or Thread USB stick whenever you like.
 
-**Windows 10/11**: installer on the [download page](https://neohome.fr/telecharger/). **Docker**: see `deploy/docker-compose.yml`.
+**Windows 10/11**: installer on the [download page](https://neohome.fr/telecharger/).
+
+**Docker** (amd64, arm64), if you prefer containers: `curl -fsSL https://raw.githubusercontent.com/neohome-app/neohome/main/deploy/install.sh | sudo bash` sets up `deploy/docker-compose.yml` in `/opt/neohome`. The packages above are the complete, recommended install; with Docker, for now:
+
+- a Z-Wave stick is set up for you, but Zigbee needs your own Zigbee2MQTT and MQTT broker, and Matter your own matter-server;
+- the container has its own network, so nothing is discovered automatically: add Shelly, ESPHome or WiZ devices by IP address; HomeKit accessories, which can only be paired after discovery, are not available;
+- the Android TV app is not included in the image.
 
 ## Try it without any hardware
 

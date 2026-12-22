@@ -93,15 +93,16 @@ fi
 chown -R 1000:1000 "$DIR/data"
 
 # 3. Clé Z-Wave
+SERIAL="${NEOHOME_SERIAL_DIR:-/dev/serial/by-id}"
 ZW=""
-for d in /dev/serial/by-id/*; do
+for d in "$SERIAL"/*; do
   [ -e "$d" ] || continue
   case "$(basename "$d" | tr '[:upper:]' '[:lower:]')" in
     *zooz* | *aeotec* | *z-wave* | *zwave* | *uzb* | *silicon_labs* | *0658_0200* | *zst*) ZW="$d"; break ;;
   esac
 done
 ZIGBEE=""
-for d in /dev/serial/by-id/*; do
+for d in "$SERIAL"/*; do
   [ -e "$d" ] || continue
   case "$(basename "$d" | tr '[:upper:]' '[:lower:]')" in *sonoff* | *conbee* | *skyconnect* | *zigbee* | *ember*) ZIGBEE="$d" ;; esac
 done
@@ -123,7 +124,13 @@ EOF
   ok "Réglages créés"
 fi
 if [ -n "$ZW" ]; then
-  if [ ! -f "$DIR/.env.zwave" ]; then
+  # Clé branchée après une première installation sans clé : NeoHome était réglé sans Z-Wave.
+  if grep -q '^ZWAVE_MODE=none$' "$DIR/.env"; then
+    sed -i 's/^ZWAVE_MODE=none$/ZWAVE_MODE=direct/' "$DIR/.env"
+    ok "Z-Wave activé dans NeoHome"
+  fi
+  # « Sans clés de sécurité » et non « sans fichier » : une installation sans clé USB laisse un fichier vide.
+  if ! grep -q '^KEY_' "$DIR/.env.zwave" 2>/dev/null; then
     k() { openssl rand -hex 16 | tr '[:lower:]' '[:upper:]'; }
     umask 077
     cat >"$DIR/.env.zwave" <<EOF
