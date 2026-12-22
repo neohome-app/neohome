@@ -80,7 +80,7 @@ add_profile() {
 # Restauration d'une sauvegarde (base, clés et dossier Z-Wave, réglages), avant de créer quoi que ce soit.
 if [ -n "${NEOHOME_RESTORE:-}" ]; then
   [ -f "$NEOHOME_RESTORE" ] || fail "Sauvegarde introuvable : $NEOHOME_RESTORE"
-  IMG="${NEOHOME_IMAGE:-ghcr.io/chris926867/neohome}:${NEOHOME_TAG:-latest}"
+  IMG="${NEOHOME_IMAGE:-ghcr.io/neohome-app/neohome}:${NEOHOME_TAG:-latest}"
   info "Restauration de $(basename "$NEOHOME_RESTORE")…"
   # NeoHome déjà installé ici : on l'arrête avant de remplacer sa base et le dossier Z-Wave.
   if [ -f "$DIR/.env" ]; then (cd "$DIR" && docker compose --env-file .env.compose down >/dev/null 2>&1 || true); fi

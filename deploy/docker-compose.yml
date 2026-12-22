@@ -6,7 +6,7 @@
 # Les mises à jour sont faites par update.sh (sauvegarde, puis retour arrière si besoin).
 services:
   neohome:
-    image: ${NEOHOME_IMAGE:-ghcr.io/chris926867/neohome}:${NEOHOME_TAG:-latest}
+    image: ${NEOHOME_IMAGE:-ghcr.io/neohome-app/neohome}:${NEOHOME_TAG:-latest}
     container_name: neohome
     restart: unless-stopped
     env_file: .env
