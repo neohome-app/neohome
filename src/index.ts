@@ -387,6 +387,8 @@ async function main() {
     googleClientId: config.GOOGLE_DRIVE_CLIENT_ID || builtin.googleClientId,
     googleClientSecret: config.GOOGLE_DRIVE_CLIENT_ID ? config.GOOGLE_DRIVE_CLIENT_SECRET : builtin.googleClientSecret,
     version: VERSION,
+    // Envoi automatique hors de la machine : compris dans NeoHome Confort (tout est permis sans service d'abonnement).
+    envoiPermis: () => abonnement.etat().droits.sauvegardes,
     onAlert: (title, message) => {
       const n = { at: Date.now(), title, message, source: "sauvegarde", level: "alert" as const, url: "/#/reglages?onglet=sauvegardes" };
       void notifier.send(n).then((r) => bus.emit("event", { type: "notification", data: { ...n, ...r } }));

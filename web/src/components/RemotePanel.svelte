@@ -2,6 +2,7 @@
   import { tr } from "../lib/i18n";
   import { Copy } from "@lucide/svelte";
   import Toggle from "./Toggle.svelte";
+  import AdresseBandeau from "./AdresseBandeau.svelte";
   import { get, post } from "../lib/api";
   import { toast } from "../lib/state.svelte";
 
@@ -53,6 +54,7 @@
       </div>
       <Toggle label={tr("Accès à distance")} checked={r.enabled} disabled={busy || Boolean(r.blocked)} onchange={set} />
     </div>
+    {#if !r.enabled}<AdresseBandeau />{/if}
     {#if r.blocked}
       <p class="muted">{r.blocked}</p>
     {:else if r.enabled}

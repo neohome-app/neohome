@@ -134,7 +134,7 @@ export function invitationMail(o: { to: string; name: string; site: string; link
     intro,
     guest,
     "",
-    `Ouvre ce lien pour choisir ton mot de passe (valable ${o.hours} heures, une seule fois) :`,
+    `Ouvre ce lien pour choisir ton mot de passe (valable ${o.hours} heure${o.hours > 1 ? "s" : ""}, une seule fois) :`,
     o.link,
     "",
     ...(o.appLink && !o.reset ? ["Sur iPhone : une fois le mot de passe choisi, ouvre cette adresse pour connecter l'appli NeoHome :", o.appLink, ""] : []),
@@ -145,7 +145,7 @@ export function invitationMail(o: { to: string; name: string; site: string; link
   const html = `<div style="font-family:system-ui,sans-serif;font-size:16px;line-height:1.5;color:#1d1b19;max-width:520px">
 <p>Bonjour ${esc(o.name)},</p><p>${esc(intro)}</p>${guest ? `<p>${esc(guest)}</p>` : ""}
 <p><a href="${esc(o.link)}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#e8590c;color:#fff;text-decoration:none;font-weight:700">Choisir mon mot de passe</a></p>
-<p style="color:#6b6560;font-size:14px">Le lien est valable ${o.hours} heures et ne sert qu'une fois. Si le bouton ne marche pas, copie cette adresse dans le navigateur :<br>${esc(o.link)}</p>
+<p style="color:#6b6560;font-size:14px">Le lien est valable ${o.hours} heure${o.hours > 1 ? "s" : ""} et ne sert qu'une fois. Si le bouton ne marche pas, copie cette adresse dans le navigateur :<br>${esc(o.link)}</p>
 ${o.appLink && !o.reset ? `<p style="font-size:15px">📱 Sur iPhone : une fois le mot de passe choisi, <a href="${esc(o.appLink)}">ouvre ce lien</a> pour connecter l'appli NeoHome.</p>` : ""}
 <p style="color:#6b6560;font-size:14px">Si tu n'attendais pas ce message, ignore-le simplement.</p></div>`;
   return { to: o.to, subject: o.reset ? `Nouveau mot de passe — ${o.site}` : `Invitation à NeoHome — ${o.site}`, text, html };

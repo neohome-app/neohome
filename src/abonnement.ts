@@ -29,6 +29,8 @@ export interface AbonnementEtat {
   beta: boolean;
   /** Les abonnements sont ouverts à la vente. */
   vente: boolean;
+  /** Confort est offert à cette maison (réglé sur le service : OFFERTES). */
+  offert?: boolean;
   statut: Statut;
   formule: "mois" | "an" | null;
   /** Fin de la période payée (ms). */
@@ -57,6 +59,24 @@ export interface AbonnementOptions {
 
 const MAISON = "abonnement.maison";
 const ETAT = "abonnement.etat";
+/** Adresses e-mail déjà vues par le service, et où elles en sont (confirmée ou non). */
+const ADRESSES = "abonnement.adresses";
+/** Une facture de la maison (liste de Réglages → Abonnement). */
+export interface FactureResume {
+  /** « avoir » : remboursement (rétractation…), montants positifs, relié à sa facture par `origine`. */
+  type?: "facture" | "avoir";
+  origine?: { numero: string | null; emiseLe: number; url: string } | null;
+  numero: string | null;
+  emiseLe: number;
+  ttc: number;
+  tva: number;
+  devise: string;
+  rembourse: number;
+  debut: number | null;
+  fin: number | null;
+  url: string;
+}
+export type AdresseStatut = "confirme" | "attente" | "aucun";
 /** Réglages → Abonnement a été ouvert : la maison peut donner son nom et ses identifiants de relais. */
 const OUVERT = "abonnement.ouvert";
 const TOUT: Droits = { distance: true, notifications: true, sauvegardes: true };
@@ -199,11 +219,51 @@ export class Abonnement {
   }
 
   /** Lien vers la page du site pour s'abonner (valable 24 h). */
+  /**
+   * Mot de passe oublié sans envoi d'e-mails réglé dans la maison : le service l'envoie, seulement vers une
+   * adresse déjà confirmée (inscription), avec le lien de cette maison. Rend « envoye » ou « non-confirmee ».
+   */
+  async motDePasse(o: { to: string; lien: string; nom: string; maison: string; langue: string }): Promise<"envoye" | "non-confirmee"> {
+    if (!this.base) throw new ServiceError("Aucun service d'abonnement n'est prévu sur cette installation", 409);
+    try {
+      await this.authed("/v1/courriel/mot-de-passe", o);
+      return "envoye";
+    } catch (e) {
+      if ((e as ServiceError).status === 409 && /confirm/i.test((e as Error).message)) return "non-confirmee";
+      throw e;
+    }
+  }
+
+  /**
+   * L'adresse e-mail de l'administrateur est-elle confirmée ? (obligatoire avant l'accès à distance et
+   * l'abonnement). Avec `envoyer`, le service écrit l'e-mail de confirmation. Gardé ici, pour ne pas
+   * redemander à chaque page : « confirme » ne change plus, le reste est relu au bout d'une minute.
+   */
+  async adresse(email: string, langue = "fr", envoyer = false): Promise<AdresseStatut> {
+    if (!this.base) return "confirme";
+    const e = email.trim().toLowerCase();
+    const cache = this.o.store.setting<Record<string, { statut: AdresseStatut; majLe: number }>>(ADRESSES, {});
+    const c = cache[e];
+    if (!envoyer && c && (c.statut === "confirme" || this.now - c.majLe < 60e3)) return c.statut;
+    const r = await this.authed<{ statut: AdresseStatut }>("/v1/adresse", { email: e, langue, envoyer });
+    this.o.store.setSetting(ADRESSES, { ...cache, [e]: { statut: r.statut, majLe: this.now } });
+    return r.statut;
+  }
+
   async lien(langue = "fr"): Promise<{ url: string; expire: number }> {
     if (!this.base) throw new ServiceError("Aucun service d'abonnement n'est prévu sur cette installation", 409);
     // La page de paiement montre le nom de la maison : on le donne avant, si ce n'est pas déjà fait.
     if (this.ouvrir()) await this.rafraichir();
     return this.authed("/v1/lien", { langue });
+  }
+
+  /**
+   * Factures de la maison, telles que NeoHome les garde (copie de chaque facture Stripe, avec la TVA et les
+   * mentions obligatoires) ; chacune a sa page sur neohome.fr, aux couleurs du site, imprimable en PDF.
+   */
+  async factures(langue = "fr"): Promise<{ factures: FactureResume[] }> {
+    if (!this.base) return { factures: [] };
+    return this.authed("/v1/factures", { langue });
   }
 
   /** Page client Stripe (carte, factures, formule, résiliation), qui ramène à `retour`. */

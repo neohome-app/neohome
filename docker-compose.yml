@@ -25,8 +25,8 @@ services:
       # - ../zwavejsui/store:/app/backup-sources/zwave:ro
       # - ./.env:/app/backup-sources/env/.env:ro
 
-  # Compréhension locale de l'assistant (EmbeddingGemma sur llama.cpp), partagée avec OpenClaw :
-  # sa mémoire (provider « embed-local ») vise la même adresse, 127.0.0.1:1237.
+  # Compréhension locale de l'assistant (EmbeddingGemma sur llama.cpp). D'autres outils de la machine
+  # peuvent s'en servir aussi, à la même adresse, 127.0.0.1:1237.
   # Dans .env : EMBED_URL=http://127.0.0.1:1237
   embed:
     image: ghcr.io/ggml-org/llama.cpp:${LLAMA_CPP_TAG:-server}

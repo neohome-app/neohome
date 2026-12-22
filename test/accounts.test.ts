@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildActivity } from "../src/activity.js";
 import { Auth, hashPassword, type AuthMode } from "../src/auth.js";
+import { pickAdmin, resetLink } from "../src/tools/reset-admin.js";
 import { SceneRepo } from "../src/automation/scenes.js";
 import { CommandService } from "../src/commands/service.js";
 import { parseRegistry } from "../src/devices.js";
@@ -26,7 +27,7 @@ import { Store } from "../src/store/db.js";
 
 const H = 3600e3;
 
-function setup(mode: AuthMode = "builtin", opts: { legacy?: string; fresh?: boolean } = {}) {
+function setup(mode: AuthMode = "builtin", opts: { legacy?: string; fresh?: boolean; abonnement?: unknown; remote?: unknown } = {}) {
   const clock = { t: Date.now() };
   const store = new Store(":memory:");
   const home = openHome(parseRegistry(readFileSync(new URL("./fixtures/devices.yaml", import.meta.url), "utf8")), store);
@@ -56,6 +57,8 @@ function setup(mode: AuthMode = "builtin", opts: { legacy?: string; fresh?: bool
     refresh: async () => ({ refreshed: [] }),
     site: () => ({ name: "La Grange" }),
     info: { version: "test", zwaveMode: "none", startedAt: 0 },
+    abonnement: opts.abonnement,
+    remote: opts.remote,
   } as unknown as AppContext;
   const app = buildServer({
     registry: home,
@@ -599,5 +602,125 @@ describe("arrêt du serveur et interface servie", () => {
     const res = await call(s.app, "GET", "/api/ui");
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ entry: null });
+  });
+});
+
+describe("comptes : changer d'adresse e-mail", () => {
+  it("avec le mot de passe actuel ; l'ancienne adresse ne sert plus, une adresse prise est refusée", async () => {
+    const s = setup();
+    const admin = await firstAdmin(s);
+    const { cookie } = await invite(s, admin, { name: "Sam", email: "sam@exemple.fr", role: "member" });
+    expect((await call(s.app, "POST", "/api/me/email", cookie, { email: "sam@nouveau.fr", current: "faux-faux-faux" })).statusCode).toBe(403);
+    expect((await call(s.app, "POST", "/api/me/email", cookie, { email: "ADMIN@exemple.fr", current: "un-mot-de-passe" })).statusCode).toBe(409);
+    expect((await call(s.app, "POST", "/api/me/email", cookie, { email: "pas-une-adresse", current: "un-mot-de-passe" })).statusCode).toBe(400);
+    const ok = await call(s.app, "POST", "/api/me/email", cookie, { email: " Sam@Nouveau.fr ", current: "un-mot-de-passe" });
+    expect(ok.json()).toEqual({ ok: true, email: "sam@nouveau.fr" });
+    expect((await call(s.app, "GET", "/api/me", cookie)).json()).toMatchObject({ email: "sam@nouveau.fr" });
+    const login = (email: string) => call(s.app, "POST", "/api/auth/login", undefined, { email, password: "un-mot-de-passe" });
+    expect((await login("sam@exemple.fr")).statusCode).toBe(401);
+    expect((await login("sam@nouveau.fr")).statusCode).toBe(200);
+    // Même adresse qu'avant : rien à refuser.
+    expect((await call(s.app, "POST", "/api/me/email", cookie, { email: "sam@nouveau.fr", current: "un-mot-de-passe" })).statusCode).toBe(200);
+  });
+});
+
+describe("comptes : mot de passe oublié", () => {
+  const SMTP = { url: "smtps://maison%40gmail.com@smtp.gmail.com:465", password: "secret-smtp", from: "NeoHome <maison@gmail.com>" };
+  const jeton = (text: string) => /jeton=([\w-]+)/.exec(text)![1]!;
+  const flush = () => new Promise((r) => setTimeout(r, 20));
+
+  it("avec l'envoi d'e-mails de la maison : un lien d'une heure, même réponse si l'adresse n'a pas de compte", async () => {
+    const s = setup();
+    const admin = await firstAdmin(s);
+    await call(s.app, "PUT", "/api/settings/mail", admin, SMTP);
+    const sam = await invite(s, admin, { name: "Sam", email: "sam@exemple.fr", role: "member" });
+    s.mails.length = 0;
+    const ok = await call(s.app, "POST", "/api/auth/forgot", undefined, { email: "SAM@exemple.fr" });
+    expect(ok.json()).toEqual({ ok: true, envoi: true });
+    const inconnu = await call(s.app, "POST", "/api/auth/forgot", undefined, { email: "personne@exemple.fr" }, "10.0.0.2");
+    expect(inconnu.json()).toEqual({ ok: true, envoi: true });
+    await flush();
+    expect(s.mails).toHaveLength(1);
+    expect(s.mails[0]).toMatchObject({ to: "sam@exemple.fr", subject: expect.stringMatching(/Nouveau mot de passe/) });
+    expect(s.mails[0]!.text).toContain("valable 1 heure, une seule fois");
+    // Le lien marche une fois, pendant une heure.
+    const token = jeton(s.mails[0]!.text);
+    expect((await call(s.app, "GET", `/api/auth/invitation?jeton=${token}`)).statusCode).toBe(200);
+    s.clock.t += 61 * 60e3;
+    expect((await call(s.app, "POST", "/api/auth/invitation", undefined, { token, password: "nouveau-mot-de-passe" })).statusCode).not.toBe(200);
+    expect(sam.id).toBeTruthy();
+  });
+
+  it("sans envoi d'e-mails : l'e-mail part par Neovation, avec le lien de la maison", async () => {
+    const asked: Array<Record<string, string>> = [];
+    const s = setup("builtin", { abonnement: { motDePasse: async (o: Record<string, string>) => (asked.push(o), "envoye") } });
+    await firstAdmin(s);
+    const r = await call(s.app, "POST", "/api/auth/forgot", undefined, { email: "admin@exemple.fr", langue: "de" });
+    expect(r.json()).toEqual({ ok: true, envoi: true });
+    await flush();
+    expect(asked).toEqual([{ to: "admin@exemple.fr", lien: expect.stringMatching(/^https:\/\/maison\.exemple\.fr\/#\/invitation\?jeton=[\w-]+$/), nom: "Alex", maison: "La Grange", langue: "de" }]);
+    const token = jeton(asked[0]!.lien!);
+    const a = await call(s.app, "POST", "/api/auth/invitation", undefined, { token, password: "nouveau-mot-de-passe" });
+    expect(a.statusCode).toBe(200);
+    expect((await call(s.app, "POST", "/api/auth/login", undefined, { email: "admin@exemple.fr", password: "nouveau-mot-de-passe" })).statusCode).toBe(200);
+  });
+
+  it("aucune voie d'envoi : la page le dit, rien n'est créé ; 5 demandes par quart d'heure au plus", async () => {
+    const s = setup();
+    await firstAdmin(s);
+    expect((await call(s.app, "POST", "/api/auth/forgot", undefined, { email: "admin@exemple.fr" })).json()).toEqual({ ok: true, envoi: false });
+    for (let i = 0; i < 4; i++) await call(s.app, "POST", "/api/auth/forgot", undefined, { email: "admin@exemple.fr" });
+    expect((await call(s.app, "POST", "/api/auth/forgot", undefined, { email: "admin@exemple.fr" })).statusCode).toBe(429);
+  });
+
+  it("--reset-admin : un lien d'une heure pour l'administrateur, ou celui de l'adresse donnée", async () => {
+    const s = setup();
+    await firstAdmin(s);
+    expect(pickAdmin(s.auth.list())?.name).toBe("Alex");
+    expect(pickAdmin(s.auth.list(), "inconnu@exemple.fr")).toBeNull();
+    const r = resetLink(s.auth, "http://192.168.0.36:8080/", "ADMIN@exemple.fr")!;
+    expect(r.link).toMatch(/^http:\/\/192\.168\.0\.36:8080\/#\/invitation\?jeton=[\w-]+$/);
+    expect(r.expiresAt - s.clock.t).toBe(3600e3);
+    const a = await call(s.app, "POST", "/api/auth/invitation", undefined, { token: jeton(r.link), password: "nouveau-mot-de-passe" });
+    expect(a.statusCode).toBe(200);
+  });
+});
+
+describe("comptes : adresse confirmée avant l'accès à distance et l'abonnement", () => {
+  function avec(statut: () => Promise<string>) {
+    const sent: string[] = [];
+    let enabled = false;
+    const abonnement = {
+      etat: () => ({ disponible: true }),
+      adresse: async (email: string, _l: string, envoyer?: boolean) => (envoyer ? (sent.push(email), "attente") : statut()),
+      lien: async () => ({ url: "https://neohome.fr/abonnement/?m=x", expire: 0 }),
+    };
+    const remote = { state: () => ({ available: true, enabled }), enable: async () => ((enabled = true), { available: true, enabled }) };
+    return { s: setup("builtin", { abonnement, remote }), sent };
+  }
+
+  it("non confirmée : l'accès à distance et le lien d'abonnement attendent ; l'e-mail se demande d'ici", async () => {
+    const { s, sent } = avec(async () => "aucun");
+    const admin = await firstAdmin(s);
+    expect((await call(s.app, "GET", "/api/abonnement/adresse", admin)).json()).toEqual({ email: "admin@exemple.fr", statut: "aucun" });
+    const r = await call(s.app, "POST", "/api/remote/enable", admin);
+    expect(r.statusCode).toBe(409);
+    expect(r.json().error).toMatch(/Confirme d'abord ton adresse/);
+    expect((await call(s.app, "POST", "/api/abonnement/lien", admin, {})).statusCode).toBe(409);
+    expect((await call(s.app, "POST", "/api/abonnement/adresse", admin, { langue: "fr" })).json()).toEqual({ email: "admin@exemple.fr", statut: "attente" });
+    expect(sent).toEqual(["admin@exemple.fr"]);
+  });
+
+  it("confirmée : tout s'allume ; service injoignable : rien n'est bloqué", async () => {
+    const ok = avec(async () => "confirme");
+    const a1 = await firstAdmin(ok.s);
+    expect((await call(ok.s.app, "POST", "/api/remote/enable", a1)).json()).toMatchObject({ enabled: true });
+    expect((await call(ok.s.app, "POST", "/api/abonnement/lien", a1, {})).statusCode).toBe(200);
+    const panne = avec(async () => {
+      throw new Error("injoignable");
+    });
+    const a2 = await firstAdmin(panne.s);
+    expect((await call(panne.s.app, "GET", "/api/abonnement/adresse", a2)).json().statut).toBe("inconnu");
+    expect((await call(panne.s.app, "POST", "/api/remote/enable", a2)).statusCode).toBe(200);
   });
 });

@@ -118,6 +118,8 @@ export interface WifiOptions {
   homekitStopLeadMs?: number;
   /** Suivi d'un volet abandonné au bout de ce temps sans arrivée (2 min par défaut). */
   homekitFollowForMs?: number;
+  /** Pont injoignable : premier délai avant de réessayer, doublé à chaque échec jusqu'à 10 min (30 s par défaut). */
+  homekitRetryMs?: number;
   /** Durée maximale d'une rotation de caméra sans ordre d'arrêt (8 s par défaut). */
   ptzMaxMs?: number;
   /** Relève des Shelly, et reconnexion des flux ESPHome (30 s par défaut). */
@@ -175,6 +177,8 @@ export class WifiManager extends EventEmitter<{ change: [WifiState] }> implement
   private glides = new Map<string, PtzGlide>();
   /** Dernière relecture complète de chaque pont HomeKit. */
   private homekitRead = new Map<string, number>();
+  /** Pont injoignable : échecs d'affilée et prochaine tentative (on ne le harcèle pas toutes les 30 s). */
+  private homekitRetry = new Map<string, { fails: number; next: number }>();
   /** Volets HomeKit qui bougent (id → fin du suivi) : relus chaque seconde jusqu'à l'arrivée. */
   private following = new Map<string, number>();
   /** Relecture rapide en cours, par pont. */
@@ -1014,10 +1018,24 @@ export class WifiManager extends EventEmitter<{ change: [WifiState] }> implement
     const hk = this.opts.homekit;
     if (!hk) return;
     if (!hk.connected(bridge)) {
+      // Une passerelle qui ne répond plus (iDiamant figée, 21/12/2026) n'a pas besoin d'une tentative toutes
+      // les 30 s : chaque essai lui laisse une connexion à moitié ouverte, de quoi l'empêcher de repartir.
+      // On espace : 30 s, 1 min, 2, 4, 8, puis toutes les 10 min, jusqu'à ce qu'elle réponde.
+      const key = normalizeId(bridge);
+      const retry = this.homekitRetry.get(key);
+      if (retry && this.now() < retry.next) return;
       // L'ouverture de session déclenche la relecture (événement « up ») et relit la liste des volets.
-      await hk.session(bridge).catch((err: Error) => this.homeKitDown(bridge, err));
+      await hk.session(bridge).then(
+        () => this.homekitRetry.delete(key),
+        (err: Error) => {
+          const fails = (retry?.fails ?? 0) + 1;
+          this.homekitRetry.set(key, { fails, next: this.now() + Math.min(10 * 60_000, (this.opts.homekitRetryMs ?? 30_000) * 2 ** (fails - 1)) });
+          this.homeKitDown(bridge, err);
+        },
+      );
       return;
     }
+    this.homekitRetry.delete(normalizeId(bridge));
     if (!this.homekitOf(bridge).length) return;
     if (this.now() - (this.homekitRead.get(bridge) ?? 0) >= (this.opts.homekitReadMs ?? 5 * 60_000)) await this.syncHomeKit(bridge, false);
   }

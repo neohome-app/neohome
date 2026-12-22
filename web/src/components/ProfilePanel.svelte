@@ -11,6 +11,7 @@
   const proxy = $derived(app.auth?.mode === "proxy");
   let name = $state(app.auth?.user?.name ?? "");
   let pw = $state({ current: "", password: "", password2: "" });
+  let mail = $state({ email: app.auth?.user?.email ?? "", current: "" });
   let busy = $state(false);
   const ROLE: Record<string, string> = { admin: tr("Administrateur"), member: tr("Famille"), guest: tr("Invité"), tablet: tr("Tablette") };
 
@@ -50,6 +51,21 @@
     }
   }
 
+  async function changeEmail(e: SubmitEvent) {
+    e.preventDefault();
+    busy = true;
+    try {
+      await post("/api/me/email", { email: mail.email, current: mail.current });
+      mail.current = "";
+      await loadAuth();
+      toast(tr("Adresse changée. Pour l'accès à distance et l'abonnement, il faudra la confirmer."), "ok", 6000);
+    } catch (err) {
+      toast((err as Error).message, "error", 6000);
+    } finally {
+      busy = false;
+    }
+  }
+
   async function logout() {
     await post("/api/auth/logout").catch(() => {});
     location.reload();
@@ -81,6 +97,14 @@
         <button class="btn primary" type="submit" disabled={busy}>{tr("Changer le mot de passe")}</button>
       </form>
     </div>
+    {#if u.role !== "tablet"}
+      <!-- L'adresse sert à se connecter et à recevoir les liens (mot de passe oublié) : une faute de frappe se corrige ici. -->
+      <form class="form mail" onsubmit={changeEmail} aria-label={tr("Changer d'adresse e-mail")}>
+        <label class="field"><span>{tr("Adresse e-mail")}</span><input class="input" type="email" autocomplete="email" bind:value={mail.email} maxlength="200" required /></label>
+        <label class="field"><span>{tr("Mot de passe actuel")}</span><input class="input" type="password" autocomplete="current-password" bind:value={mail.current} required /></label>
+        <button class="btn" type="submit" disabled={busy || !mail.email.trim() || mail.email.trim().toLowerCase() === (u.email ?? "")}>{tr("Changer d'adresse")}</button>
+      </form>
+    {/if}
   {/if}
 </section>
 {/if}
@@ -107,6 +131,17 @@
   .form {
     display: grid;
     gap: 12px;
+  }
+  .mail {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    align-items: end;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 760px) {
+    .mail {
+      grid-template-columns: 1fr;
+    }
   }
   .row2 {
     grid-template-columns: 1fr auto;

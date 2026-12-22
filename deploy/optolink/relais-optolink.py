@@ -5,7 +5,7 @@
 à ce qui passe : il recopie les octets entre le cordon (4800 bauds, 8 bits, parité paire, 2 bits de stop) et
 NeoHome, un seul à la fois. Python seul, rien à installer.
 
-  relais-optolink.py [--port /dev/serial/by-id/…] [--listen 3002] [--allow 192.168.0.36[,…]]
+  relais-optolink.py [--port /dev/serial/by-id/…] [--listen 3002] [--allow 192.168.1.50[,…]]
 
 --allow : seules ces adresses peuvent se connecter (celle de NeoHome). Sans lui, tout le réseau local le peut.
 """

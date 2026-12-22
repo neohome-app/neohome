@@ -4,7 +4,7 @@ import { AUTO_UPDATE_HOUR, type AutoUpdate } from "../updateAuto.js";
 import { roomLabels } from "../registry/roomLabels.js";
 import { extname, join, normalize } from "node:path";
 import type { EventEmitter } from "node:events";
-import type { FastifyInstance, FastifyReply } from "fastify";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Auth, Principal } from "../auth.js";
 import type { HeatingService } from "../heating/schedule.js";
@@ -42,7 +42,7 @@ import { uiEntry } from "./ui.js";
 import type { MatterBridge } from "../matter/bridge.js";
 import type { CameraStreams } from "../cameraStream.js";
 import type { RemoteTunnel } from "../remote/tunnel.js";
-import type { Abonnement } from "../abonnement.js";
+import type { Abonnement, AdresseStatut } from "../abonnement.js";
 import type { WifiManager } from "../wifi/manager.js";
 import type { HomeKitHub } from "../homekit/hub.js";
 import type { TuyaHub } from "../wifi/tuyaHub.js";
@@ -157,7 +157,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
 
   /* ---------- Comptes, connexion et contrôle d'accès ---------- */
   const setupDone = () => store.setting<boolean>("setup.done", false);
-  registerAccountsApi(app, { auth: ctx.auth, mailer: ctx.mailer, site: ctx.site, publicUrl: ctx.publicUrl, remoteAddress: ctx.remoteAddress, setupDone, houses: { get: (id) => store.setting<SavedHouse[]>(`houses.${id}`, []), set: (id, list) => store.setSetting(`houses.${id}`, list) }, appearance: { get: (id) => store.setting<Appearance>(`appearance.${id}`, { palette: null, accent: null }), set: (id, value) => store.setSetting(`appearance.${id}`, value) } });
+  registerAccountsApi(app, { auth: ctx.auth, mailer: ctx.mailer, site: ctx.site, publicUrl: ctx.publicUrl, remoteAddress: ctx.remoteAddress, setupDone, motDePasse: ctx.abonnement ? (o) => ctx.abonnement!.motDePasse(o) : undefined, houses: { get: (id) => store.setting<SavedHouse[]>(`houses.${id}`, []), set: (id, list) => store.setSetting(`houses.${id}`, list) }, appearance: { get: (id) => store.setting<Appearance>(`appearance.${id}`, { palette: null, accent: null }), set: (id, value) => store.setSetting(`appearance.${id}`, value) } });
 
   /* ---------- Premier démarrage ---------- */
   app.get<{ Querystring: { q?: string } }>("/api/setup/geocode", async (req, reply) => {
@@ -682,11 +682,44 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
     }
   });
 
+  const langue = (v: unknown) => (v === "en" || v === "de" ? v : "fr");
+  /* ---------- Adresse e-mail confirmée (avant l'accès à distance et l'abonnement) ---------- */
+  const ADRESSE_NON_CONFIRMEE = "Confirme d'abord ton adresse e-mail : un clic dans l'e-mail de confirmation (Réglages → Abonnement pour le renvoyer).";
+  /**
+   * Où en est l'adresse de la personne connectée. Sans service d'abonnement (installation hors ligne), rien
+   * n'est exigé ; service injoignable : « inconnu », qui ne bloque pas (une panne chez nous ne doit pas gêner).
+   */
+  async function adresseDe(req: FastifyRequest): Promise<{ email: string | null; statut: AdresseStatut | "inconnu" }> {
+    const email = (req.user as { email?: string | null } | null)?.email ?? null;
+    if (!ctx.abonnement?.etat().disponible) return { email, statut: "confirme" };
+    if (!email) return { email, statut: "aucun" };
+    try {
+      return { email, statut: await ctx.abonnement.adresse(email) };
+    } catch {
+      return { email, statut: "inconnu" };
+    }
+  }
+  app.get("/api/abonnement/adresse", async (req) => adresseDe(req));
+  app.post<{ Body: { langue?: string } }>("/api/abonnement/adresse", async (req, reply) => {
+    const email = (req.user as { email?: string | null } | null)?.email ?? null;
+    if (!ctx.abonnement) return reply.code(409).send({ error: "Aucun service d'abonnement n'est prévu sur cette installation" });
+    if (!email) return reply.code(409).send({ error: "Ton compte n'a pas d'adresse e-mail" });
+    try {
+      const statut = await ctx.abonnement.adresse(email, langue(req.body?.langue), true);
+      ctx.auth.audit("Confirmation d'adresse", statut === "confirme" ? `${email} était déjà confirmée` : `E-mail de confirmation envoyé à ${email}`, "info");
+      return { email, statut };
+    } catch (err) {
+      return fail(reply, err);
+    }
+  });
+
   /* ---------- Accès à distance (relais) ---------- */
   const NO_REMOTE = { available: false, enabled: false, connected: false, address: null, appAddress: null, error: null, blocked: null };
   app.get("/api/remote", async () => ctx.remote?.state() ?? NO_REMOTE);
-  app.post("/api/remote/enable", async (_req, reply) => {
+  app.post("/api/remote/enable", async (req, reply) => {
     if (!ctx.remote) return reply.code(409).send({ error: "Aucun relais n'est prévu sur cette installation" });
+    const adr = await adresseDe(req);
+    if (adr.statut === "aucun" || adr.statut === "attente") return reply.code(409).send({ error: ADRESSE_NON_CONFIRMEE, adresse: adr });
     try {
       return await ctx.remote.enable();
     } catch (err) {
@@ -753,7 +786,6 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
 
   /* ---------- Abonnement NeoHome Confort ---------- */
   const NO_ABO = { disponible: false, beta: true, vente: false, statut: "aucun", formule: null, jusqua: null, finPrevue: false, email: null, droits: { distance: true, notifications: true, sauvegardes: true }, erreur: null, majLe: null };
-  const langue = (v: unknown) => (v === "en" || v === "de" ? v : "fr");
   app.get("/api/abonnement", async () => {
     const a = ctx.abonnement;
     if (!a) return NO_ABO;
@@ -766,8 +798,18 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
   app.post("/api/abonnement/rafraichir", async () => ctx.abonnement?.rafraichir() ?? NO_ABO);
   app.post<{ Body: { langue?: string } }>("/api/abonnement/lien", async (req, reply) => {
     if (!ctx.abonnement) return reply.code(409).send({ error: "Aucun service d'abonnement n'est prévu sur cette installation" });
+    const adr = await adresseDe(req);
+    if (adr.statut === "aucun" || adr.statut === "attente") return reply.code(409).send({ error: ADRESSE_NON_CONFIRMEE, adresse: adr });
     try {
       return await ctx.abonnement.lien(langue(req.body?.langue));
+    } catch (err) {
+      return fail(reply, err);
+    }
+  });
+  app.get<{ Querystring: { langue?: string } }>("/api/abonnement/factures", async (req, reply) => {
+    if (!ctx.abonnement) return { factures: [] };
+    try {
+      return await ctx.abonnement.factures(langue(req.query?.langue));
     } catch (err) {
       return fail(reply, err);
     }

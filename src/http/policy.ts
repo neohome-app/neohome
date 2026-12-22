@@ -29,7 +29,7 @@ export const PUBLIC: Rule[] = [
   // Le nom du fichier d'interface servi (déjà écrit dans la page d'accueil, donc rien de secret) : une page
   // restée ouverte pendant une mise à jour s'y compare et se recharge, écran de connexion compris.
   rule(["GET"], /^\/api\/ui$/),
-  rule(["POST"], /^\/api\/auth\/(login|logout|first-admin|tablet)$/),
+  rule(["POST"], /^\/api\/auth\/(login|logout|first-admin|tablet|forgot)$/),
   rule(["GET", "POST"], /^\/api\/auth\/invitation$/),
   rule(["GET", "POST"], /^\/api\/auth\/join$/),
   rule("*", /^\/api\/setup(\/.*)?$/),
@@ -42,6 +42,7 @@ export const GUEST_ALLOW: Rule[] = [
   rule(["GET"], /^\/api\/app-link$/, { people: true }),
   rule(["PUT"], /^\/api\/me$/, { people: true }),
   rule(["POST"], /^\/api\/me\/password$/, { people: true }),
+  rule(["POST"], /^\/api\/me\/email$/, { people: true }),
   rule(["GET"], /^\/api\/home$/),
   rule(["POST", "DELETE"], /^\/api\/heating\/rooms\/:room\/override$/, { ownRoom: true }),
 ];
@@ -95,7 +96,7 @@ export const MEMBER_DENY: Rule[] = [
 ];
 
 /** Les tablettes ne changent ni de nom ni de mot de passe. */
-const TABLET_DENY: Rule[] = [rule(["PUT"], /^\/api\/me$/), rule(["PUT"], /^\/api\/me\/houses$/), rule(["POST"], /^\/api\/me\/password$/)];
+const TABLET_DENY: Rule[] = [rule(["PUT"], /^\/api\/me$/), rule(["PUT"], /^\/api\/me\/houses$/), rule(["POST"], /^\/api\/me\/password$/), rule(["POST"], /^\/api\/me\/email$/)];
 
 const norm = (m: string): Method => (m === "HEAD" ? "GET" : (m.toUpperCase() as Method));
 const matches = (r: Rule, method: string, url: string) => (r.methods === "*" || r.methods.includes(norm(method))) && r.url.test(url);

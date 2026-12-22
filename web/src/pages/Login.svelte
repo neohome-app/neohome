@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tr } from "../lib/i18n";
+  import { lang, tr } from "../lib/i18n";
   import LangPicker from "../components/LangPicker.svelte";
   import { Flame } from "@lucide/svelte";
   import { post } from "../lib/api";
@@ -11,6 +11,22 @@
   let error = $state<string | null>(null);
   let busy = $state(false);
   let forgot = $state(false);
+  /** Mot de passe oublié : null = pas encore demandé ; sinon, si un e-mail a pu partir (selon la maison). */
+  let sent = $state<{ envoi: boolean } | null>(null);
+  let forgotBusy = $state(false);
+
+  async function askReset() {
+    error = null;
+    if (!email.includes("@")) return (error = tr("Écris d'abord ton adresse e-mail ci-dessus"));
+    forgotBusy = true;
+    try {
+      sent = await post<{ envoi: boolean }>("/api/auth/forgot", { email, langue: lang });
+    } catch (err) {
+      error = (err as Error).message;
+    } finally {
+      forgotBusy = false;
+    }
+  }
 
   /* Installation existante sans compte : créer l'administrateur, une seule fois. */
   const firstAdmin = $derived(Boolean(app.auth?.needsAdmin));
@@ -65,7 +81,14 @@
       <button class="btn primary" type="submit" disabled={busy || !password || !email}>{tr("Entrer")}</button>
       <button class="link" type="button" onclick={() => (forgot = !forgot)} aria-expanded={forgot}>{tr("Mot de passe oublié ?")}</button>
       {#if forgot}
-        <p class="help">{tr("Demande à la personne qui gère la maison de t'envoyer un nouveau lien : dans NeoHome,")} <b>{tr("Réglages → Comptes → Nouveau lien")}</b>{tr(". Tu choisiras alors un nouveau mot de passe.")}</p>
+        {#if sent?.envoi}
+          <p class="note ok">{tr("Si cette adresse a un compte ici, un lien vient de partir : regarde tes e-mails (et les indésirables). Il marche une heure, une seule fois.")}</p>
+        {:else if !sent}
+          <p class="help">{tr("Écris ton adresse ci-dessus : on t'envoie un lien pour choisir un nouveau mot de passe.")}</p>
+          <button class="btn" type="button" onclick={askReset} disabled={forgotBusy}>{tr("M'envoyer un lien")}</button>
+        {/if}
+        <p class="help">{sent?.envoi ? tr("Rien reçu ?") : sent ? tr("Cette maison ne peut pas envoyer d'e-mails.") : ""} {tr("Demande à la personne qui gère la maison de t'envoyer un nouveau lien : dans NeoHome,")} <b>{tr("Réglages → Comptes → Nouveau lien")}</b>{tr(". Tu choisiras alors un nouveau mot de passe.")}</p>
+        <p class="help">{tr("C'est toi qui gères la maison ? Sur la machine NeoHome, tape")} <code>sudo neohome-setup --reset-admin</code> {tr(": tu obtiens un lien pour choisir un nouveau mot de passe.")}</p>
       {/if}
     {/if}
     <LangPicker />

@@ -31,7 +31,7 @@ const until = async (ok: () => boolean, ms = 3_000) => {
 };
 
 /** Un faux pont (protocole réel, tenu par hap-nodejs), annoncé sur le réseau comme le serait une passerelle. */
-async function setup(opts: { shutters?: string[]; slowMs?: number; followMs?: number; readsAtEnd?: boolean; stopLeadMs?: number } = {}) {
+async function setup(opts: { shutters?: string[]; slowMs?: number; followMs?: number; readsAtEnd?: boolean; stopLeadMs?: number; retryMs?: number; now?: () => number } = {}) {
   const bridge = await startFakeBridge(opts);
   const net = { port: bridge.port };
   const announce = (b: FakeBridge): MdnsService => ({ name: "iDiamant 4F2A", type: "hap", host: "idiamant.local", port: net.port, addresses: [LAN], txt: { id: b.id.toLowerCase(), md: "iDiamant", ci: "2", sf: b.paired() ? "0" : "1" } });
@@ -41,7 +41,7 @@ async function setup(opts: { shutters?: string[]; slowMs?: number; followMs?: nu
   const make = () => {
     // Le faux pont écoute sur cette machine : on lui parle là, quelle que soit l'adresse annoncée.
     const hub = new HomeKitHub({ store, mdns: async () => [announce(bridge)], scanMs: 1, client: (t) => new HapClient({ host: "127.0.0.1", port: t.port }, { timeoutMs: 4_000 }) });
-    const wifi = new WifiManager({ store, devices: () => home.devices, ingest, homekit: hub, ...(opts.followMs ? { homekitFollowMs: opts.followMs } : {}), ...(opts.stopLeadMs !== undefined ? { homekitStopLeadMs: opts.stopLeadMs } : {}) });
+    const wifi = new WifiManager({ store, devices: () => home.devices, ingest, homekit: hub, homekitRetryMs: opts.retryMs ?? 0, ...(opts.now ? { now: opts.now } : {}), ...(opts.followMs ? { homekitFollowMs: opts.followMs } : {}), ...(opts.stopLeadMs !== undefined ? { homekitStopLeadMs: opts.stopLeadMs } : {}) });
     cleanup.push(() => wifi.stop());
     return { hub, wifi };
   };
@@ -340,6 +340,35 @@ describe("HomeKit : volets dans NeoHome", () => {
     await wifi.pollAll();
     await until(() => hub.state().bridges[0]!.online === true);
     await until(() => hub.state().bridges[0]!.accessories.some((a) => a.profile?.kind === "cover"));
+  });
+
+  it("pont qui ne répond plus : NeoHome espace ses tentatives (30 s, 1 min, 2 min…) au lieu de le harceler", async () => {
+    // Cas du 21 (21/12/2026) : la passerelle iDiamant figée recevait une tentative toutes les 30 s.
+    let t = Date.UTC(2027, 0, 1);
+    const { bridge, net, hub, wifi } = await setup({ retryMs: 30_000, now: () => t });
+    await hub.scan();
+    await hub.pair({ id: bridge.id, pin: bridge.pin });
+    const realPort = net.port;
+    net.port = 9;
+    await hub.scan();
+    hub.stop();
+    const opened: number[] = [];
+    const session = hub.session.bind(hub);
+    hub.session = (id: string) => {
+      opened.push(t);
+      return session(id);
+    };
+    // Une relève toutes les 30 s pendant 4 min : tentatives à 0 s, 30 s, 1 min 30, 3 min 30.
+    for (let s = 0; s <= 240; s += 30) {
+      t = Date.UTC(2027, 0, 1) + s * 1000;
+      await wifi.pollAll();
+    }
+    expect(opened.map((x) => (x - Date.UTC(2027, 0, 1)) / 1000)).toEqual([0, 30, 90, 210]);
+    // Il revient : à la tentative suivante, la session est rouverte et le rythme redevient normal.
+    net.port = realPort;
+    t = Date.UTC(2027, 0, 1) + 450_000;
+    await wifi.pollAll();
+    await until(() => hub.state().bridges[0]!.online === true);
   });
 
   it("retirer le pont : il redevient appairable, ses volets quittent la liste suivie", async () => {

@@ -183,7 +183,17 @@ export interface BackupOptions {
   onAlert?: (title: string, message: string) => void;
   /** Fabrique de destinations (tests). */
   destination?: (c: DestinationConfig) => Destination;
+  /**
+   * Envoi automatique hors de la machine permis (abonnement NeoHome Confort, ou pas de service d'abonnement).
+   * Absent : toujours permis. Les destinations déjà réglées avant cette règle continuent toujours.
+   */
+  envoiPermis?: () => boolean;
 }
+
+/** Les sauvegardes envoyées automatiquement hors de la machine font partie de Confort (décision du 21/12/2026). */
+export const RESERVE_CONFORT =
+  "Les sauvegardes automatiques hors de la machine font partie de NeoHome Confort (Réglages → Abonnement). Sans abonnement, NeoHome garde ses sauvegardes sur la machine : tu peux les télécharger ici et les copier où tu veux, et restaurer reste toujours possible.";
+const NON_ENVOYEE = "non envoyée : réservé à NeoHome Confort";
 
 export class BackupService {
   private timer: NodeJS.Timeout | null = null;
@@ -200,6 +210,18 @@ export class BackupService {
     this.store = o.store;
     this.dataDir = o.dataDir;
     this.now = o.now ?? (() => Date.now());
+    // Une seule fois : les destinations déjà réglées avant la règle « Confort » gardent leurs envois.
+    if (this.store.setting<string[] | null>("backup.avantConfort", null) === null) this.store.setSetting("backup.avantConfort", this.settings().destinations.map((d) => d.id));
+  }
+
+  /** L'abonnement permet d'envoyer vers une nouvelle destination. */
+  private envoiOk() {
+    return !this.o.envoiPermis || this.o.envoiPermis();
+  }
+
+  /** Cette destination peut recevoir des envois automatiques. */
+  private permis(id: string) {
+    return this.envoiOk() || (this.store.setting<string[]>("backup.avantConfort", []) ?? []).includes(id);
   }
 
   private dest(c: DestinationConfig) {
@@ -227,9 +249,11 @@ export class BackupService {
       passphrase: s.passphrase ? MASK : "",
       hasPassphrase: Boolean(s.passphrase),
       dropboxAppKey: this.o.dropboxAppKey ?? "",
+      // Sans Confort : l'interface le dit, et propose le téléchargement à la place.
+      confort: this.envoiOk(),
       googleDefault: Boolean(this.o.googleClientId),
       destinations: s.destinations.map((d) => {
-        const out: Record<string, unknown> = { ...d, label: DESTINATION_LABEL[d.type] };
+        const out: Record<string, unknown> = { ...d, label: DESTINATION_LABEL[d.type], reserve: !this.permis(d.id) };
         for (const k of SECRET_FIELDS) if (k in d) out[k] = (d as Record<string, unknown>)[k] ? MASK : "";
         if (d.type === "dropbox" || d.type === "gdrive") out.connected = Boolean(d.refreshToken);
         // La clé ou le client utilisé est celui livré avec NeoHome : l'interface le dit, au lieu d'afficher une valeur technique.
@@ -266,6 +290,8 @@ export class BackupService {
     if (destinations.some((d) => d.enabled) && !passphrase) {
       throw new Error("Règle d'abord une phrase secrète : les sauvegardes envoyées hors de la machine sont toujours chiffrées (elles contiennent les clés de ton réseau Z-Wave).");
     }
+    // Allumer une nouvelle destination demande Confort ; l'enregistrer éteinte reste possible.
+    if (destinations.some((d) => d.enabled && !this.permis(d.id) && !cur.destinations.some((c) => c.id === d.id && c.enabled))) throw new Error(RESERVE_CONFORT);
     const next = BackupSettings.parse({ enabled: raw.enabled ?? cur.enabled, at: raw.at ?? cur.at, passphrase, destinations });
     this.store.setSetting("backup.settings", next);
     return this.publicSettings();
@@ -342,7 +368,7 @@ export class BackupService {
       const s = this.settings();
       const stamp = this.stamp();
       // Étapes annoncées : la copie, le chiffrement (ou l'enregistrement), puis un envoi par destination active.
-      const targets = s.passphrase ? s.destinations.filter((d) => d.enabled) : [];
+      const targets = s.passphrase ? s.destinations.filter((d) => d.enabled && this.permis(d.id)) : [];
       const steps = 2 + targets.length;
       await this.enter(1, steps, "copy");
       const entries: Entry[] = [{ name: "neohome.db", data: await this.dbCopy(stamp) }];
@@ -366,6 +392,10 @@ export class BackupService {
       const sentNow: string[] = [];
       const learned: Array<[string, Partial<DestinationConfig>]> = [];
       for (const c of s.destinations.filter((d) => d.enabled)) {
+        if (!this.permis(c.id)) {
+          remote[c.id] = NON_ENVOYEE;
+          continue;
+        }
         if (!encrypted) {
           remote[c.id] = "non envoyée : règle une phrase secrète";
           continue;
@@ -395,7 +425,8 @@ export class BackupService {
       if (sentNow.length) this.store.setSetting("backup.sent", { ...this.sent(), ...Object.fromEntries(sentNow.map((id) => [id, res.at])) });
       // Repère lu par la page Santé.
       writeFileSync(join(this.dataDir, "last-backup.json"), JSON.stringify({ at: res.at, file: `data/backups/${name}` }));
-      const failed = s.destinations.filter((c) => remote[c.id] && remote[c.id] !== "ok");
+      // Une destination réservée à Confort n'est pas une panne : pas d'alerte chaque nuit.
+      const failed = s.destinations.filter((c) => remote[c.id] && remote[c.id] !== "ok" && remote[c.id] !== NON_ENVOYEE);
       if (failed.length) {
         this.o.onAlert?.("Sauvegarde : envoi impossible", `La sauvegarde est faite sur la machine, mais pas sur ${failed.map((c) => `${c.name || DESTINATION_LABEL[c.type]} (${remote[c.id]})`).join(", ")}. Vérifie Réglages → Sauvegardes.`);
       }
@@ -427,6 +458,7 @@ export class BackupService {
 
   /** Dropbox, étape 1 : l'adresse où l'utilisateur autorise NeoHome, puis copie le code. */
   dropboxStart(id: string, appKey?: string) {
+    if (!this.permis(id)) throw new Error(RESERVE_CONFORT);
     const key = (appKey || this.o.dropboxAppKey || "").trim();
     if (!key) throw new Error("Il faut la clé de l'app Dropbox (voir la doc des sauvegardes)");
     const { url, verifier } = dropboxStart(key);
@@ -456,6 +488,7 @@ export class BackupService {
    * ou celui de l'installation (GOOGLE_DRIVE_CLIENT_ID / _SECRET).
    */
   async googleStart(id: string, opts: { clientId?: string; clientSecret?: string; name?: string; folder?: string } = {}) {
+    if (!this.permis(id)) throw new Error(RESERVE_CONFORT);
     let clientId = (opts.clientId ?? "").trim();
     let clientSecret = (opts.clientSecret ?? "").trim();
     // Reconnexion d'une destination existante : l'interface ne connaît pas le code secret (elle n'en a que le masque).

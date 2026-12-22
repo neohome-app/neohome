@@ -13,6 +13,7 @@
 #   sudo neohome-setup --no-maj           le désactive : les mises à jour se font de nouveau par apt
 #   sudo neohome-setup --restore <fichier>  remet une sauvegarde NeoHome (machine neuve ou réinstallée) :
 #                                         la base, les réglages et les réseaux Z-Wave, Zigbee et Matter
+#   sudo neohome-setup --reset-admin [e-mail]  mot de passe perdu : un lien d'une heure pour en choisir un nouveau
 #
 # Les réglages, les clés de sécurité Z-Wave et Zigbee et les données existants sont toujours gardés.
 set -euo pipefail
@@ -28,6 +29,8 @@ TH_FORCED=""
 MATTER=""
 MAJ=""
 RESTORE=""
+RESET_ADMIN=""
+RESET_EMAIL=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --postinst) QUIET=1 ;;
@@ -41,7 +44,11 @@ while [ $# -gt 0 ]; do
     --maj) MAJ=1 ;;
     --no-maj) MAJ=0 ;;
     --restore) RESTORE="${2:-}"; shift ;;
-    -h | --help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --reset-admin)
+      RESET_ADMIN=1
+      case "${2:-}" in *@*) RESET_EMAIL="$2"; shift ;; esac
+      ;;
+    -h | --help) sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "Option inconnue : $1" >&2; exit 2 ;;
   esac
   shift
@@ -49,6 +56,29 @@ done
 
 ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 info() { printf '  · %s\n' "$*"; }
+
+# Mot de passe perdu (et pas d'e-mail possible) : un lien d'une heure, à ouvrir depuis le réseau de la maison.
+# Lancé avec les réglages du service et sous son compte (la base reste à NeoHome) ; rien d'autre ne change.
+if [ -n "$RESET_ADMIN" ]; then
+  [ "$(id -u)" = 0 ] || { echo "À lancer avec sudo : sudo neohome-setup --reset-admin" >&2; exit 1; }
+  [ -x /opt/neohome/app/dist/tools/reset-admin.js ] || [ -f /opt/neohome/app/dist/tools/reset-admin.js ] || { echo "Cette version de NeoHome ne connaît pas encore --reset-admin : mets d'abord NeoHome à jour." >&2; exit 1; }
+  PORT=$(sed -n 's/^HTTP_PORT=\([0-9]*\).*/\1/p' "$ETC/neohome.env" 2>/dev/null | tail -1)
+  PORT=${PORT:-8080}
+  IP=$(hostname -I 2>/dev/null | awk '{print $1}')
+  # Les variables du service (voir neohome.service), puis celles de neohome.env.
+  ENVS=(NODE_ENV=production "HTTP_PORT=$PORT" DB_PATH=/var/lib/neohome/data/neohome.db DEVICES_FILE=/etc/neohome/devices.yaml)
+  if [ -f "$ETC/neohome.env" ]; then
+    while IFS= read -r line; do
+      case "$line" in [A-Z_]*=*) ENVS+=("$line") ;; esac
+    done <"$ETC/neohome.env"
+  fi
+  LINK=$(cd /opt/neohome/app && runuser -u neohome -- env "${ENVS[@]}" /opt/neohome/node/bin/node dist/tools/reset-admin.js "$RESET_EMAIL" "http://${IP:-neohome.local}:$PORT") || exit 1
+  echo
+  ok "Ouvre ce lien depuis un appareil sur le réseau de la maison (valable une heure, une seule fois) :"
+  echo "    $LINK"
+  echo "    (ou http://neohome.local:$PORT/#/invitation?jeton=${LINK##*jeton=})"
+  exit 0
+fi
 
 # Bouton « Mettre à jour » de l'appli : un réglage à part, qui ne touche ni aux clés ni aux pilotes.
 # systemd surveille /var/lib/neohome/update-request (neohome-update.path) : quand l'appli y écrit, il lance

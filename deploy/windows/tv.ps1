@@ -9,7 +9,7 @@ param([string]$Box = "", [int]$Port = 8080)
 $ErrorActionPreference = "Continue"
 $ProgressPreference = "SilentlyContinue"
 $Host.UI.RawUI.WindowTitle = "NeoHome — appli Android TV"
-$pkg = "fr.neovation.neohome.tv"
+$pkg = "fr.neovation.neohome.tv.app"  # forme « appli » : l'écran d'accueil de la box ne change pas
 $adb = Join-Path $PSScriptRoot "platform-tools\adb.exe"
 $ip = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq "Up" } | Select-Object -First 1).IPv4Address.IPAddress
 $url = "http://$($ip):$Port"
@@ -22,7 +22,7 @@ function Fallback($why) {
   Info "Autre façon, sans réglage sur la box : installe l'appli « Downloader » depuis le Play Store de la box,"
   Info "puis tape cette adresse dans Downloader :"
   Write-Host ""
-  Write-Host "      $url/downloads/neohome-tv.apk" -ForegroundColor White
+  Write-Host "      $url/downloads/neohome-tv-app.apk" -ForegroundColor White
   Write-Host ""
   Info "Au premier lancement, l'appli demande l'adresse de NeoHome : $url"
   Read-Host "Entrée pour fermer"
@@ -32,8 +32,8 @@ function Fallback($why) {
 Write-Host "NeoHome — appli Android TV" -ForegroundColor White
 
 # 1. L'appli, servie par NeoHome lui-même
-$apk = Join-Path $env:TEMP "neohome-tv.apk"
-try { Invoke-WebRequest -Uri "http://127.0.0.1:$Port/downloads/neohome-tv.apk" -OutFile $apk -UseBasicParsing -ErrorAction Stop } catch { Fallback "L'appli TV n'est pas disponible sur ce NeoHome." }
+$apk = Join-Path $env:TEMP "neohome-tv-app.apk"
+try { Invoke-WebRequest -Uri "http://127.0.0.1:$Port/downloads/neohome-tv-app.apk" -OutFile $apk -UseBasicParsing -ErrorAction Stop } catch { Fallback "L'appli TV n'est pas disponible sur ce NeoHome." }
 Ok "Appli TV prête"
 
 # 2. Trouver la box (port 5555 ouvert sur le réseau de la maison)
@@ -85,7 +85,7 @@ Ok "Box connectée"
 & $adb -s "$($Box):5555" install -r $apk | Out-Null
 if ($LASTEXITCODE -ne 0) { Fallback "L'installation sur la box a échoué." }
 & $adb -s "$($Box):5555" shell pm grant $pkg android.permission.RECORD_AUDIO 2>$null | Out-Null
-& $adb -s "$($Box):5555" shell am start -n "$pkg/.MainActivity" --es address $url 2>$null | Out-Null
+& $adb -s "$($Box):5555" shell am start -n "$pkg/fr.neovation.neohome.tv.MainActivity" --es address $url 2>$null | Out-Null
 & $adb disconnect "$($Box):5555" 2>$null | Out-Null
 & $adb kill-server 2>$null | Out-Null
 Remove-Item $apk -ErrorAction SilentlyContinue

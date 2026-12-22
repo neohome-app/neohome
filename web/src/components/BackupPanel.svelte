@@ -9,7 +9,7 @@
 
   type DestType = "folder" | "webdav" | "s3" | "sftp" | "dropbox" | "gdrive";
   type Dest = { id: string; type: DestType; name: string; enabled: boolean; label?: string; connected?: boolean; [k: string]: unknown };
-  type Settings = { enabled: boolean; at: string; passphrase: string; hasPassphrase: boolean; dropboxAppKey: string; googleDefault?: boolean; destinations: Dest[] };
+  type Settings = { enabled: boolean; at: string; passphrase: string; hasPassphrase: boolean; dropboxAppKey: string; googleDefault?: boolean; confort?: boolean; destinations: Dest[] };
   type Last = { at: number; file: string; bytes: number; encrypted: boolean; extras?: string[]; skipped?: string[]; remote: Record<string, string> } | null;
   type File = { file: string; at: number; bytes: number };
 
@@ -342,6 +342,10 @@
 
     <h3><CloudUpload size={18} /> {tr("Hors de la machine")}</h3>
     <p class="help">{tr("Une sauvegarde qui reste sur la machine ne protège pas d'un disque ou d'une carte SD morte. Chaque sauvegarde part, chiffrée, vers les destinations ci-dessous ; NeoHome y garde 7 jours, 4 semaines et 6 mois.")}</p>
+    {#if form.confort === false}
+      <!-- Décision du 21/12/2026 : l'envoi automatique hors de la machine fait partie de NeoHome Confort. -->
+      <p class="note">{tr("Les envois automatiques hors de la machine font partie de NeoHome Confort.")} <a href="#/reglages?onglet=abonnement">{tr("Voir l'abonnement")}</a> · {tr("Sans abonnement, les sauvegardes restent sur la machine : télécharge-les ci-dessous pour les copier où tu veux. Restaurer est toujours possible.")}</p>
+    {/if}
     {#each form.destinations as d (d.id)}
       {@const st = data.last?.remote[d.id]}
       {@const okAt = data.sent?.[d.id] ?? (st === "ok" ? data.last?.at : undefined)}
@@ -349,6 +353,7 @@
         <div class="grow">
           <span class="title"><b>{d.name || d.label}</b> <span class="tag">{d.label}</span></span>
           <small>{summary(d)}</small>
+          {#if d.reserve}<small class="muted">{tr("Réservé à NeoHome Confort")}</small>{/if}
           {#if st && st !== "ok"}<small class="ko">⚠ {tr(st)} · {when(data.last!.at)}</small>{/if}
           {#if okAt}<small class:ok={!st || st === "ok"}>{tr("Dernier envoi réussi ✓")} · {when(okAt)}</small>{/if}
         </div>

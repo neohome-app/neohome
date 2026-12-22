@@ -10,6 +10,9 @@ struct LoginView: View {
     @State private var password = ""
     @FocusState private var focus: Field?
     @State private var scanning = false
+    /// Mot de passe oublié : bloc ouvert, et réponse de la maison (nil = pas encore demandé).
+    @State private var forgot = false
+    @State private var forgotSent: Bool?
 
     private enum Field: Hashable {
         case server, email, password
@@ -80,6 +83,20 @@ struct LoginView: View {
 
                     Button {
                         focus = nil
+                        withAnimation(.snappy) { forgot.toggle() }
+                    } label: {
+                        Text("Mot de passe oublié ?")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(NeoStyle.ember)
+                    .accessibilityHint("Ouvre la demande d'un lien pour choisir un nouveau mot de passe")
+
+                    if forgot { forgotBlock }
+
+                    Button {
+                        focus = nil
                         scanning = true
                     } label: {
                         Label("Rejoindre avec un QR code", systemImage: "qrcode.viewfinder")
@@ -88,7 +105,7 @@ struct LoginView: View {
                     .buttonStyle(NeoChipStyle(selected: false))
                     .disabled(model.busy)
 
-                    Text("Pour tout remplir sans rien taper : sur le site de ta maison, Réglages → Mon compte → « Sur ton iPhone », puis vise le code avec l'appareil photo. Ton compte se crée depuis l'invitation reçue par e-mail ; mot de passe oublié ? Demande un nouveau lien à l'administrateur de la maison.")
+                    Text("Pour tout remplir sans rien taper : sur le site de ta maison, Réglages → Mon compte → « Sur ton iPhone », puis vise le code avec l'appareil photo. Ton compte se crée depuis l'invitation reçue par e-mail.")
                         .font(.footnote)
                         .foregroundStyle(NeoStyle.ink3)
                         .fixedSize(horizontal: false, vertical: true)
@@ -155,6 +172,59 @@ struct LoginView: View {
         .onAppear(perform: applyPrefill)
         .onChange(of: model.prefillServer) { applyPrefill() }
         .onChange(of: model.prefillEmail) { applyPrefill() }
+        .onChange(of: email) { forgotSent = nil }
+        .onChange(of: server) { forgotSent = nil }
+    }
+
+    /// Même contenu que sur le site : lien par e-mail si la maison sait en envoyer, sinon l'administrateur.
+    @ViewBuilder private var forgotBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch forgotSent {
+            case .some(true):
+                Label("Si cette adresse a un compte ici, un lien vient de partir : regarde tes e-mails (et les indésirables). Il marche une heure, une seule fois.", systemImage: "envelope.badge")
+                    .font(.subheadline)
+                    .foregroundStyle(NeoStyle.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            case .some(false):
+                Label("Cette maison ne peut pas envoyer d'e-mails.", systemImage: "envelope.badge.shield.half.filled")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(NeoStyle.ink)
+            case .none:
+                Text("Indique l'adresse du serveur et ton e-mail ci-dessus : on t'envoie un lien pour choisir un nouveau mot de passe.")
+                    .font(.footnote)
+                    .foregroundStyle(NeoStyle.ink2)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    focus = nil
+                    let server = server
+                    let email = email
+                    Task { @MainActor in
+                        if let sent = await model.forgotPassword(server: server, email: email) {
+                            withAnimation(.snappy) { forgotSent = sent }
+                        }
+                    }
+                } label: {
+                    Label("M'envoyer un lien", systemImage: "paperplane")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(NeoChipStyle(selected: false))
+                .disabled(model.busy)
+            }
+            Text((forgotSent == true ? "Rien reçu ? " : "") + "La personne qui gère la maison peut aussi t'envoyer un nouveau lien : dans NeoHome, Réglages → Comptes → Nouveau lien.")
+                .font(.footnote)
+                .foregroundStyle(NeoStyle.ink3)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("C'est toi qui gères la maison ? Sur la machine NeoHome, tape « sudo neohome-setup --reset-admin » : tu obtiens un lien pour choisir un nouveau mot de passe.")
+                .font(.footnote)
+                .foregroundStyle(NeoStyle.ink3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: NeoStyle.cornerM, style: .continuous)
+                .fill(NeoStyle.background2)
+        )
+        .transition(.opacity.combined(with: .move(edge: .top)))
     }
 
     /// Lien neohome://connect reçu : adresse et e-mail remplis, curseur sur le mot de passe.

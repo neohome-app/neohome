@@ -5,16 +5,27 @@
 #   sudo bash /opt/neohome/tv.sh                 # cherche la box tout seul
 #   sudo bash /opt/neohome/tv.sh 192.168.1.31    # ou avec son adresse
 #
+# Par défaut, la forme « appli » : NeoHome rejoint la liste des applis, l'écran d'accueil de la box ne change pas.
+# NEOHOME_TV_FORME=box installe la forme « box », qui propose aussi l'accueil NeoHome (voir android/README.md).
+#
 # Une seule chose à faire sur la box, une fois : activer le « débogage réseau » (ou « débogage ADB »)
 # dans les options pour les développeurs. Le script l'explique s'il ne trouve aucune box.
 # Relançable sans risque : il installe la nouvelle version par-dessus l'ancienne, réglages gardés.
 set -euo pipefail
 
-PKG="fr.neovation.neohome.tv"
+if [ "${NEOHOME_TV_FORME:-appli}" = box ]; then
+  PKG="fr.neovation.neohome.tv"
+  FICHIER="neohome-tv.apk"
+else
+  PKG="fr.neovation.neohome.tv.app"
+  FICHIER="neohome-tv-app.apk"
+fi
+# L'écran principal porte le même nom dans les deux formes (l'identifiant, lui, diffère).
+ACTIVITY="fr.neovation.neohome.tv.MainActivity"
 PORT="${NEOHOME_PORT:-8080}"
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 URL="${NEOHOME_URL:-http://${IP:-127.0.0.1}:$PORT}"
-APK_URL="${NEOHOME_TV_APK_URL:-http://127.0.0.1:$PORT/downloads/neohome-tv.apk}"
+APK_URL="${NEOHOME_TV_APK_URL:-http://127.0.0.1:$PORT/downloads/$FICHIER}"
 BOX="${1:-${NEOHOME_TV_BOX:-}}"
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -28,7 +39,7 @@ fallback() {
   warn "$1"
   info "Autre façon, sans réglage sur la box : installe l'appli « Downloader » depuis le Play Store de la box,"
   info "puis tape cette adresse dans Downloader :"
-  printf '\n      \033[1m%s/downloads/neohome-tv.apk\033[0m\n\n' "$URL"
+  printf '\n      \033[1m%s/downloads/%s\033[0m\n\n' "$URL" "$FICHIER"
   info "Au premier lancement, l'appli demande l'adresse de NeoHome : $URL"
   exit 0
 }
@@ -104,7 +115,7 @@ ok "Box connectée"
 # 5. Installation, micro autorisé, adresse de NeoHome préremplie
 adb -s "$BOX:5555" install -r "$APK" >/dev/null || fallback "L'installation sur la box a échoué."
 adb -s "$BOX:5555" shell pm grant "$PKG" android.permission.RECORD_AUDIO >/dev/null 2>&1 || true
-adb -s "$BOX:5555" shell am start -n "$PKG/.MainActivity" --es address "$URL" >/dev/null 2>&1 || true
+adb -s "$BOX:5555" shell am start -n "$PKG/$ACTIVITY" --es address "$URL" >/dev/null 2>&1 || true
 adb disconnect "$BOX:5555" >/dev/null 2>&1 || true
 ok "Appli NeoHome installée sur la box et ouverte"
 info "Connecte-toi sur la télé avec ton compte NeoHome (ou un lien de tablette : Réglages → Personnes)."

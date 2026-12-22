@@ -350,6 +350,36 @@ final class AppModel {
         }
     }
 
+    /// « Mot de passe oublié ? » : nil si la demande n'a pas pu partir (raison dans loginError),
+    /// sinon true quand la maison a pu envoyer l'e-mail, false quand elle ne sait pas envoyer d'e-mails.
+    func forgotPassword(server: String, email: String) async -> Bool? {
+        loginError = nil
+        guard let url = ServerAddress.normalize(server) else {
+            loginError = APIError.invalidAddress.message
+            return nil
+        }
+        if url.scheme?.lowercased() != "https" {
+            loginError = APIError.insecure.message
+            return nil
+        }
+        let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmedEmail.isEmpty else {
+            loginError = "Indique ton e-mail : c'est là que le lien part."
+            return nil
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            let sent = try await LiveAPI(baseURL: url).forgotPassword(email: trimmedEmail)
+            Haptics.success()
+            return sent
+        } catch {
+            loginError = error.userMessage
+            Haptics.error()
+            return nil
+        }
+    }
+
     func logout() async {
         if isDemo && !DemoMode.isActive {
             leaveDemo()

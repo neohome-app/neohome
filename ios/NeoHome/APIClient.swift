@@ -626,6 +626,15 @@ final class LiveAPI: NeoHomeAPI {
         }
     }
 
+    /// « Mot de passe oublié ? » : la maison envoie un lien d'une heure si elle sait envoyer des e-mails.
+    /// Même réponse que l'adresse ait un compte ou non ; renvoie si un e-mail a pu partir.
+    func forgotPassword(email: String) async throws -> Bool {
+        let body = try JSONSerialization.data(withJSONObject: ["email": email, "langue": "fr"])
+        let data = try await send("POST", "/api/auth/forgot", body: body)
+        let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return json?["envoi"] as? Bool ?? false
+    }
+
     /// QR code d'accès : le jeton (une seule fois) devient une session longue (cookie).
     func join(token: String) async throws {
         let body = try JSONSerialization.data(withJSONObject: ["token": token])

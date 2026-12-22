@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import QRCode from "qrcode";
 import { z } from "zod";
-import { INVITE_HOURS, JOIN_HOURS, publicPrincipal, roleLabel, type Auth, type Principal, type UserView } from "../auth.js";
+import { FORGOT_HOURS, INVITE_HOURS, JOIN_HOURS, publicPrincipal, roleLabel, type Auth, type Principal, type UserView } from "../auth.js";
 import { invitationMail, type Mailer } from "../mail.js";
 import { authorize, isPublic } from "./policy.js";
 
@@ -23,6 +23,8 @@ export interface AccountsContext {
   houses?: { get(userId: string): SavedHouse[]; set(userId: string, list: SavedHouse[]): void };
   /** Thème et couleur d'accentuation choisis par chaque compte (les noms sont ceux des applis). */
   appearance?: { get(userId: string): Appearance; set(userId: string, value: Appearance): void };
+  /** Mot de passe oublié sans envoi d'e-mails réglé : l'e-mail part par le service de Neovation (adresse confirmée seulement). */
+  motDePasse?: (o: { to: string; lien: string; nom: string; maison: string; langue: string }) => Promise<"envoye" | "non-confirmee">;
 }
 
 /** Une autre maison NeoHome de la même personne : un nom et l'adresse où elle s'ouvre. */
@@ -289,6 +291,38 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
     }
   });
 
+  /**
+   * Mot de passe oublié, demandé par la personne elle-même : un lien d'une heure part à son adresse, par l'envoi
+   * d'e-mails de la maison s'il est réglé, sinon par Neovation (seulement vers une adresse déjà confirmée).
+   * La réponse est la même que l'adresse ait un compte ou non : on ne peut pas s'en servir pour deviner qui est inscrit.
+   */
+  app.post("/api/auth/forgot", async (req, reply) => {
+    try {
+      const b = z.object({ email: z.string().trim().max(200), langue: z.enum(["fr", "en", "de"]).optional() }).parse(req.body ?? {});
+      const ip = ipOf(req);
+      if (auth.limited("oubli", ip)) return reply.code(429).send({ error: "Trop de demandes. Réessaie dans un quart d'heure." });
+      auth.recordFailure("oubli", ip);
+      const voie = ctx.mailer?.configured() ? "maison" : ctx.motDePasse ? "neovation" : "aucune";
+      const user = b.email.includes("@") ? auth.activeByEmail(b.email) : null;
+      if (user?.email && voie !== "aucune") {
+        const { token } = auth.issueLink(user.id, "reset", FORGOT_HOURS * 3600e3);
+        const link = `${baseUrl(req)}/#/invitation?jeton=${token}`;
+        const email = user.email;
+        const send =
+          voie === "maison"
+            ? within(ctx.mailer!.send(invitationMail({ to: email, name: user.name, site: ctx.site().name, link, reset: true, hours: FORGOT_HOURS })), 20_000).then(() => "envoye" as const)
+            : ctx.motDePasse!({ to: email, lien: link, nom: user.name, maison: ctx.site().name, langue: b.langue ?? "fr" });
+        // Sans attendre : la réponse ne doit pas trahir, par sa durée, qu'un compte existe.
+        void send
+          .then((r) => auth.audit("Mot de passe oublié", r === "envoye" ? `Lien d'une heure envoyé à ${email}` : `${email} n'est pas confirmée : rien n'est parti`, r === "envoye" ? "ok" : "info"))
+          .catch((e: Error) => auth.audit("Mot de passe oublié", `L'e-mail pour ${email} n'est pas parti (${e.message})`, "error"));
+      }
+      return { ok: true, envoi: voie !== "aucune" };
+    } catch (err) {
+      return fail(reply, err);
+    }
+  });
+
   /** Tablette murale : le lien (à usage unique) devient une session longue. */
   app.post("/api/auth/tablet", async (req, reply) => {
     try {
@@ -382,6 +416,29 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
       auth.endOtherSessions(u.id, u.session);
       auth.audit(`${u.name} a changé son mot de passe`, "Ses autres appareils ont été déconnectés", "info");
       return { ok: true };
+    } catch (err) {
+      return fail(reply, err);
+    }
+  });
+
+  // Changer d'adresse e-mail (faute de frappe à l'installation, nouvelle adresse) : le mot de passe actuel
+  // est demandé, comme pour en changer. La nouvelle adresse devra être confirmée pour l'accès à distance.
+  app.post("/api/me/email", async (req, reply) => {
+    try {
+      if (auth.mode === "proxy") return reply.code(409).send({ error: "En mode proxy, il n'y a pas de compte NeoHome à modifier" });
+      const b = z.object({ email: z.string().max(200), current: z.string().max(200) }).parse(req.body ?? {});
+      const u = req.user!;
+      if (u.role === "tablet") return reply.code(409).send({ error: "Une tablette n'a pas d'adresse e-mail" });
+      const ip = ipOf(req);
+      if (auth.limited(`mdp:${u.id}`, ip)) return reply.code(429).send({ error: "Trop d'essais. Réessaie dans un quart d'heure." });
+      if (!auth.checkPassword(u.id, b.current)) {
+        auth.recordFailure(`mdp:${u.id}`, ip);
+        return reply.code(403).send({ error: "Mot de passe actuel incorrect" });
+      }
+      const before = u.email;
+      const email = auth.setEmail(u.id, b.email);
+      auth.audit(`${u.name} a changé son adresse e-mail`, `${before ?? "aucune"} → ${email}`, "info");
+      return { ok: true, email };
     } catch (err) {
       return fail(reply, err);
     }

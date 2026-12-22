@@ -92,6 +92,8 @@ const SESSION_DAYS = 30;
 /** Les navigateurs plafonnent la durée d'un cookie à 400 jours. */
 const TABLET_DAYS = 400;
 export const INVITE_HOURS = 72;
+/** Lien « mot de passe oublié » demandé par la personne elle-même : une heure seulement. */
+export const FORGOT_HOURS = 1;
 export const TABLET_LINK_DAYS = 7;
 /** QR code d'accès d'une personne sans e-mail : 24 h, une seule fois. */
 export const JOIN_HOURS = 24;
@@ -201,6 +203,12 @@ export class Auth {
 
   private row(id: string): UserRow | undefined {
     return this.store.db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined;
+  }
+
+  /** Le compte actif qui porte cette adresse (mot de passe oublié), sans rien dire s'il n'existe pas. */
+  activeByEmail(email: string): UserView | null {
+    const u = this.byEmail(email);
+    return u && u.status === "active" && u.role !== "tablet" ? this.get(u.id) : null;
   }
 
   private byEmail(email: string): UserRow | undefined {
@@ -315,6 +323,15 @@ export class Auth {
     return { user: this.get(id)!, before };
   }
 
+  /** Mon compte : nouvelle adresse e-mail (connexion, liens d'invitation et de mot de passe oublié). */
+  setEmail(id: string, email: string): string {
+    const e = Email.parse(email);
+    const other = this.byEmail(e);
+    if (other && other.id !== id) throw httpError(409, "Cette adresse a déjà un compte");
+    this.store.db.prepare("UPDATE users SET email = ? WHERE id = ?").run(e, id);
+    return e;
+  }
+
   setName(id: string, name: string) {
     this.store.db.prepare("UPDATE users SET name = ? WHERE id = ?").run(Name.parse(name), id);
   }
@@ -357,7 +374,7 @@ export class Auth {
 
   /* ---------- Liens à usage unique : invitation, nouveau mot de passe, tablette ---------- */
 
-  issueLink(id: string, purpose: TokenPurpose): { token: string; expiresAt: number } {
+  issueLink(id: string, purpose: TokenPurpose, ttlMs?: number): { token: string; expiresAt: number } {
     const u = this.row(id);
     if (!u) throw httpError(404, "Compte inconnu");
     if (u.status === "revoked") throw httpError(409, "Ce compte est révoqué");
@@ -365,7 +382,7 @@ export class Auth {
     this.store.db.prepare("DELETE FROM user_tokens WHERE user_id = ?").run(id);
     const token = newToken();
     const now = this.now();
-    const expiresAt = now + (purpose === "tablet" ? TABLET_LINK_DAYS * DAY : purpose === "join" ? JOIN_HOURS * 3600e3 : INVITE_HOURS * 3600e3);
+    const expiresAt = now + (ttlMs ?? (purpose === "tablet" ? TABLET_LINK_DAYS * DAY : purpose === "join" ? JOIN_HOURS * 3600e3 : INVITE_HOURS * 3600e3));
     this.store.db.prepare("INSERT INTO user_tokens (token_hash, user_id, purpose, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").run(tokenHash(token), id, purpose, now, expiresAt);
     return { token, expiresAt };
   }

@@ -48,6 +48,6 @@ Puis ajuster `EMBED_MIN_SCORE` / `EMBED_SUGGEST_SCORE` dans `.env`.
 
 ## Le serveur
 
-Conteneur `embed` : image officielle `ghcr.io/ggml-org/llama.cpp:server`, modèle `ggml-org/embeddinggemma-300m-qat-q8_0-GGUF` téléchargé au premier démarrage dans `./models` (~330 Mo). API compatible OpenAI (`/v1/embeddings`), donc réutilisable par d'autres outils de la maison (mémoire d'OpenClaw, n8n…).
+Conteneur `embed` : image officielle `ghcr.io/ggml-org/llama.cpp:server`, modèle `ggml-org/embeddinggemma-300m-qat-q8_0-GGUF` téléchargé au premier démarrage dans `./models` (~330 Mo). API compatible OpenAI (`/v1/embeddings`), donc réutilisable par d'autres outils de la maison (mémoire d'un agent, n8n…).
 
 Modèle de Google, soumis aux [conditions d'utilisation de Gemma](https://ai.google.dev/gemma/terms).

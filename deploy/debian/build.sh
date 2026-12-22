@@ -89,11 +89,14 @@ printf '%s\n' "$VERSION" >"$APP/VERSION"
 # Les connexions fournies d'office (client Google Drive, clé Dropbox), si la fabrication les a reçues : scripts/connexions.mjs
 if [ -f "$ROOT/connexions.json" ]; then install -m 644 "$ROOT/connexions.json" "$APP/connexions.json"; fi
 find "$APP/dist" -name '*.map' -delete
-# Appli Android TV embarquée (servie sur /downloads/neohome-tv.apk), si elle a été récupérée
-if [ -f "$ROOT/downloads/neohome-tv.apk" ]; then
-  mkdir -p "$APP/web/dist/downloads"
-  cp "$ROOT/downloads/neohome-tv.apk" "$APP/web/dist/downloads/"
-fi
+# Appli Android TV embarquée (servie sur /downloads/), si elle a été récupérée : la forme « appli »
+# (neohome-tv-app.apk, sans toucher à l'écran d'accueil) et la forme « box » (neohome-tv.apk)
+for apk in neohome-tv-app.apk neohome-tv.apk; do
+  if [ -f "$ROOT/downloads/$apk" ]; then
+    mkdir -p "$APP/web/dist/downloads"
+    cp "$ROOT/downloads/$apk" "$APP/web/dist/downloads/"
+  fi
+done
 (cd "$APP" && npm ci --omit=dev --ignore-scripts --os=linux --cpu="$CPU" --no-audit --no-fund --loglevel=error)
 # SQLite précompilé pour l'architecture visée et la version de Node embarquée
 (cd "$APP/node_modules/better-sqlite3" && rm -rf build && ../.bin/prebuild-install --platform=linux --arch="$CPU" --runtime=node --target="$NODE_VERSION")
@@ -168,6 +171,8 @@ sed -i "s/@GIT_SHA@/$SHA/" "$STAGE/usr/lib/systemd/system/neohome.service"
 install -D -m 755 "$HERE/neohome-setup" "$STAGE/usr/sbin/neohome-setup"
 # Bouton « Mettre à jour » : livré inerte (aucun droit, rien d'activé). C'est  sudo neohome-setup --maj  qui l'active.
 install -D -m 755 "$HERE/../update/neohome-update" "$STAGE/opt/neohome/bin/neohome-update"
+# Pose l'appli NeoHome sur une box Android TV du réseau : sudo bash /opt/neohome/tv.sh
+install -D -m 755 "$HERE/../tv.sh" "$STAGE/opt/neohome/tv.sh"
 install -D -m 644 "$HERE/../update/neohome-update.service" "$STAGE/usr/lib/systemd/system/neohome-update.service"
 install -D -m 644 "$HERE/../update/neohome-update.path" "$STAGE/usr/lib/systemd/system/neohome-update.path"
 mkdir -p "$STAGE/usr/share/doc/neohome"

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFil
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { applyPendingRestore, BackupService, decrypt, encrypt, openBackup, packageSources } from "../src/backup.js";
+import { applyPendingRestore, BackupService, decrypt, encrypt, openBackup, packageSources, RESERVE_CONFORT } from "../src/backup.js";
 import { pack, unpack } from "../src/backup/archive.js";
 import { dropboxStart, makeDestination, signS3, type Destination, type DestinationConfig } from "../src/backup/destinations.js";
 import { toDelete, toKeep } from "../src/backup/retention.js";
@@ -29,7 +29,7 @@ class MemoryDest implements Destination {
   }
 }
 
-function setup() {
+function setup(opts: { envoiPermis?: () => boolean; avant?: (store: Store) => void } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "nh-"));
   const store = new Store(join(dir, "neohome.db"));
   store.setSetting("site", { name: "Test" });
@@ -45,8 +45,10 @@ function setup() {
   const dests = new Map<string, MemoryDest>();
   const alerts: string[] = [];
   let t = Date.UTC(2026, 10, 5, 2, 30);
+  opts.avant?.(store);
   const svc = new BackupService({
     store,
+    envoiPermis: opts.envoiPermis,
     dataDir: dir,
     configFiles: [devices],
     extraDir: extra,
@@ -122,6 +124,48 @@ describe("sauvegardes : archive, chiffrement, conservation", () => {
     }
     expect(svc.history().length).toBeLessThanOrEqual(17);
     expect(svc.history().length).toBeGreaterThanOrEqual(10);
+    // 60 sauvegardes chiffrées : plus de 5 s sur une machine de GitHub chargée (échec du 21/12/2026).
+  }, 30_000);
+});
+
+describe("sauvegardes : envoi automatique hors de la machine réservé à Confort", () => {
+  const nas = { id: "nas", type: "folder", name: "NAS", path: "/mnt/nas", enabled: true };
+  it("sans Confort : pas de nouvelle destination, la sauvegarde reste sur la machine, téléchargeable", async () => {
+    let confort = false;
+    const { svc, dests, alerts } = setup({ envoiPermis: () => confort });
+    expect(svc.publicSettings().confort).toBe(false);
+    expect(() => svc.save({ passphrase: "p", destinations: [nas] })).toThrow(RESERVE_CONFORT);
+    // Enregistrée éteinte : permis (on la règle avant de s'abonner).
+    svc.save({ passphrase: "p", destinations: [{ ...nas, enabled: false }] });
+    expect(svc.publicSettings().destinations[0]).toMatchObject({ id: "nas", reserve: true });
+    const r = await svc.run();
+    expect(r.file).toMatch(/\.nhb$/);
+    expect(svc.history()).toHaveLength(1);
+    expect(dests.size).toBe(0);
+    expect(() => svc.dropboxStart("dbx", "cle")).toThrow(RESERVE_CONFORT);
+    await expect(svc.googleStart("gd", { clientId: "c", clientSecret: "s" })).rejects.toThrow(RESERVE_CONFORT);
+    // Abonné : la même destination s'allume et reçoit les envois.
+    confort = true;
+    svc.save({ passphrase: "p", destinations: [nas] });
+    expect((await svc.run()).remote).toEqual({ nas: "ok" });
+    // Abonnement arrêté : plus d'envoi, sans alerte chaque nuit ; la sauvegarde locale continue.
+    confort = false;
+    const r2 = await svc.run();
+    expect(r2.remote).toEqual({ nas: "non envoyée : réservé à NeoHome Confort" });
+    expect(alerts).toEqual([]);
+    expect(svc.history().length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("les destinations réglées avant la règle continuent, sans abonnement", async () => {
+    const { svc, dests } = setup({
+      envoiPermis: () => false,
+      avant: (store) => store.setSetting("backup.settings", { passphrase: "p", destinations: [nas] }),
+    });
+    expect(svc.publicSettings().destinations[0]).toMatchObject({ id: "nas", reserve: false });
+    expect((await svc.run()).remote).toEqual({ nas: "ok" });
+    expect(dests.get("nas")!.files.size).toBe(1);
+    // Une deuxième, ajoutée après : réservée.
+    expect(() => svc.save({ destinations: [nas, { ...nas, id: "nas2", path: "/mnt/autre" }] })).toThrow(RESERVE_CONFORT);
   });
 });
 

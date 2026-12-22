@@ -65,9 +65,10 @@ Copy-Item "$root\package.json" $app
 # Les connexions fournies d'office (client Google Drive, clé Dropbox), si la fabrication les a reçues : scripts\connexions.mjs
 if (Test-Path "$root\connexions.json") { Copy-Item "$root\connexions.json" $app }
 # Appli Android TV embarquée (servie sur /downloads/neohome-tv.apk), si la CI l'a récupérée
-if (Test-Path "$root\downloads\neohome-tv.apk") {
+foreach ($apk in "neohome-tv-app.apk", "neohome-tv.apk") {
+  if (-not (Test-Path "$root\downloads\$apk")) { continue }
   New-Item -ItemType Directory -Force "$app\web\dist\downloads" | Out-Null
-  Copy-Item "$root\downloads\neohome-tv.apk" "$app\web\dist\downloads\"
+  Copy-Item "$root\downloads\$apk" "$app\web\dist\downloads\"
 }
 
 Write-Host "Node.js"
