@@ -150,7 +150,7 @@
           {#if lv.pct !== null}<span class="pct num">{lv.pct} %</span>{/if}
         </div>
         <div class="facts">
-          {#if f.perDay.d7 !== null}<span class="pill heat">≈ {n1(f.perDay.d7)} L/jour</span>{/if}
+          {#if f.perDay.d7 !== null}<span class="pill heat">≈ {tr("{n} L/jour", { n: n1(f.perDay.d7) })}</span>{/if}
           {#if f.status === "soon"}<span class="pill warn">{tr("Pense à commander")}</span>{:else if f.status === "reserve"}<span class="pill bad">{tr("Réserve atteinte")}</span>{/if}
         </div>
       </div>
@@ -168,7 +168,7 @@
           ·
         {/if}
         {tr("Dernier relevé : {liters} le {at}", { liters: L(lv.anchor.liters), at: dateTime(lv.anchor.at) })}{lv.burnHoursSince > 0 ? tr(", {burnHoursSince} h de brûleur depuis", { burnHoursSince: n1(lv.burnHoursSince) }) : ""}.
-        {#if f.perDay.d3 !== null && f.perDay.d7 !== null && f.perDay.d3 !== f.perDay.d7}3 derniers jours : {n1(f.perDay.d3)} L/jour.{/if}
+        {#if f.perDay.d3 !== null && f.perDay.d7 !== null && f.perDay.d3 !== f.perDay.d7}{tr("3 derniers jours : {n} L/jour.", { n: n1(f.perDay.d3) })}{/if}
       </p>
       {#if f.stale}<p class="warn-line">{tr("Pas de relevé depuis plus de 30 jours : un coup d'œil à la jauge garde l'estimation juste.")}</p>{/if}
       {#if f.series.estimate.length > 1 || f.series.projection.length > 1}

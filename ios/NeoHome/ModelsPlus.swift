@@ -75,8 +75,8 @@ struct AssignBody: Encodable, Equatable {
 
 /// Bandes colorées d'une journée et règles d'édition, comme web/src/lib/heating.ts.
 enum Planning {
-    static let dayNames = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
-    static let dayShort = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"]
+    static let dayNames = [tr("Lundi"), tr("Mardi"), tr("Mercredi"), tr("Jeudi"), tr("Vendredi"), tr("Samedi"), tr("Dimanche")]
+    static let dayShort = [tr("Lun"), tr("Mar"), tr("Mer"), tr("Jeu"), tr("Ven"), tr("Sam"), tr("Dim")]
 
     struct Segment: Hashable {
         var from: Int
@@ -192,7 +192,7 @@ struct SensorCandidate: Decodable, Identifiable, Hashable {
     /// « Thermomètre cuisine · 18,6 °C », « Thermomètre salon · 19,4 °C (Salon) »
     var title: String {
         var text = name
-        if let label, label != "Température" { text += " · \(label)" }
+        if let label, label != tr("Température") { text += " · \(label)" }
         text += " · \(Fmt.temperature(value))"
         if here != true, let roomName { text += " (\(roomName))" }
         return text
@@ -233,7 +233,7 @@ enum HistoryRange: String, CaseIterable, Identifiable {
         switch self {
         case .h6: return "6 h"
         case .h24: return "24 h"
-        case .d7: return "Semaine"
+        case .d7: return tr("Semaine")
         }
     }
 
@@ -313,7 +313,7 @@ struct DeviceEntity: Decodable, Identifiable {
             if let n = value.double, let s = states[JSONValue.number(n).display] { return s }
             if let s = value.string, let label = states[s] { return label }
         }
-        if let b = value.bool { return b ? "oui" : "non" }
+        if let b = value.bool { return b ? tr("oui") : tr("non") }
         if let n = value.double {
             let text = n == n.rounded() && abs(n) < 1e9 ? String(format: "%.0f", n) : Fmt.number(n)
             return unit.map { text + Fmt.nbsp + $0 } ?? text
@@ -404,8 +404,8 @@ struct NeoDevice: Decodable, Identifiable {
 
     /// En ligne, ne répond pas, ou inconnu.
     var statusLabel: String {
-        if isDead { return "Ne répond pas" }
-        return status == nil ? "État inconnu" : "En ligne"
+        if isDead { return tr("Ne répond pas") }
+        return status == nil ? tr("État inconnu") : tr("En ligne")
     }
 
     /// Mode Z-Wave du thermostat (0 arrêt, 1 confort, 11 éco, 15 boost) → heat, eco, boost, off.
@@ -415,7 +415,7 @@ struct NeoDevice: Decodable, Identifiable {
         case 0: return "off"
         case 1: return "heat"
         case 11: return "eco"
-        case 15: return "boost"
+        case 15: return tr("boost")
         default: return nil
         }
     }
@@ -428,8 +428,8 @@ struct NeoDevice: Decodable, Identifiable {
     /// Batteries connues (la tête, et la pile de son capteur).
     var batteries: [BatteryLevel] {
         var out: [BatteryLevel] = []
-        if let b = number("battery") { out.append(BatteryLevel(label: "Batterie", value: b)) }
-        if let s = number("sensorBattery") { out.append(BatteryLevel(label: "Pile du capteur", value: s)) }
+        if let b = number("battery") { out.append(BatteryLevel(label: tr("Batterie"), value: b)) }
+        if let s = number("sensorBattery") { out.append(BatteryLevel(label: tr("Pile du capteur"), value: s)) }
         return out
     }
 
@@ -441,9 +441,9 @@ struct NeoDevice: Decodable, Identifiable {
         switch kind {
         case "trv", "thermostat":
             if let t = number("temperature") { parts.append(Fmt.degrees(t)) }
-            if let s = number("setpoint") { parts.append("consigne \(Fmt.temperature(s, compact: true))") }
+            if let s = number("setpoint") { parts.append(tr("consigne \(Fmt.temperature(s, compact: true))")) }
         case "boiler-plug", "plug":
-            if let on = flag("on") { parts.append(on ? "allumée" : "coupée") }
+            if let on = flag("on") { parts.append(on ? tr("allumée") : tr("coupée")) }
             if let w = number("powerW") { parts.append(Fmt.watts(w)) }
         case "meter":
             if let va = number("apparentPowerVA") { parts.append(String(format: "%.0f", va) + Fmt.nbsp + "VA") }
@@ -469,37 +469,37 @@ enum DeviceText {
 
     static func mode(_ mode: String) -> String {
         switch mode {
-        case "off": return "Arrêt"
-        case "heat": return "Confort"
-        case "eco": return "Éco"
-        case "boost": return "Boost"
+        case "off": return tr("Arrêt")
+        case "heat": return tr("Confort")
+        case "eco": return tr("Éco")
+        case "boost": return tr("Boost")
         default: return mode
         }
     }
 
     static func kind(_ kind: String) -> String {
         switch kind {
-        case "trv": return "Vanne thermostatique"
-        case "thermostat": return "Thermostat"
-        case "boiler-plug": return "Prise chaudière"
-        case "plug": return "Prise"
-        case "switch": return "Interrupteur"
-        case "light": return "Éclairage"
-        case "sensor": return "Capteur"
-        case "contact": return "Ouverture"
-        case "motion": return "Mouvement"
-        case "leak": return "Fuite d'eau"
-        case "smoke": return "Fumée"
-        case "repeater": return "Répéteur"
-        case "controller": return "Contrôleur"
-        case "camera": return "Caméra"
-        case "meter": return "Compteur électrique"
-        case "ev-charger": return "Borne de recharge"
-        case "home-battery": return "Batterie solaire"
-        case "gate": return "Porte de garage"
-        case "button": return "Bouton sans fil"
-        case "cover": return "Volet roulant"
-        default: return "Autre"
+        case "trv": return tr("Vanne thermostatique")
+        case "thermostat": return tr("Thermostat")
+        case "boiler-plug": return tr("Prise chaudière")
+        case "plug": return tr("Prise")
+        case "switch": return tr("Interrupteur")
+        case "light": return tr("Éclairage")
+        case "sensor": return tr("Capteur")
+        case "contact": return tr("Ouverture")
+        case "motion": return tr("Mouvement")
+        case "leak": return tr("Fuite d'eau")
+        case "smoke": return tr("Fumée")
+        case "repeater": return tr("Répéteur")
+        case "controller": return tr("Contrôleur")
+        case "camera": return tr("Caméra")
+        case "meter": return tr("Compteur électrique")
+        case "ev-charger": return tr("Borne de recharge")
+        case "home-battery": return tr("Batterie solaire")
+        case "gate": return tr("Porte de garage")
+        case "button": return tr("Bouton sans fil")
+        case "cover": return tr("Volet roulant")
+        default: return tr("Autre")
         }
     }
 
@@ -529,12 +529,12 @@ enum DeviceText {
 
     static func category(_ category: String?) -> String {
         switch category {
-        case "primary": return "Essentiel"
-        case "control": return "Commandes"
-        case "sensor": return "Mesures"
-        case "diagnostic": return "Diagnostic"
-        case "config": return "Paramètres de l'appareil"
-        default: return category ?? "Autres"
+        case "primary": return tr("Essentiel")
+        case "control": return tr("Commandes")
+        case "sensor": return tr("Mesures")
+        case "diagnostic": return tr("Diagnostic")
+        case "config": return tr("Paramètres de l'appareil")
+        default: return category ?? tr("Autres")
         }
     }
 
@@ -589,8 +589,8 @@ struct CoverMoves: Decodable, Equatable {
         var up: Bool { dir == "up" }
         /// « Monté, ouvert en grand », « Descendu de 100 à 40 % ».
         var text: String {
-            if up { return to >= 100 ? "Monté, ouvert en grand" : "Monté de \(from) à \(to) %" }
-            return to <= 0 ? "Descendu, fermé" : "Descendu de \(from) à \(to) %"
+            if up { return to >= 100 ? tr("Monté, ouvert en grand") : tr("Monté de \(from) à \(to) %") }
+            return to <= 0 ? tr("Descendu, fermé") : tr("Descendu de \(from) à \(to) %")
         }
     }
     var range: String?

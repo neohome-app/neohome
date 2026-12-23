@@ -33,10 +33,10 @@ struct RoomsView: View {
                     }
                 }
             } else if !model.offline {
-                LoadingNote(text: "Lecture des pièces…")
+                LoadingNote(text: tr("Lecture des pièces…"))
             }
         }
-        .navigationTitle("Pièces")
+        .navigationTitle(tr("Pièces"))
         .refreshable { await model.refresh() }
     }
 }
@@ -94,7 +94,7 @@ struct RoomRow: View {
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityHint("Ouvre la pièce")
+        .accessibilityHint(tr("Ouvre la pièce"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -102,26 +102,26 @@ struct RoomRow: View {
         var parts: [String] = []
         if let target = view?.target {
             parts.append(HeatingText.source(target))
-            parts.append(target.frost ? "hors-gel" : "consigne \(Fmt.temperature(target.setpoint, compact: true))")
+            parts.append(target.frost ? tr("hors-gel") : tr("consigne \(Fmt.temperature(target.setpoint, compact: true))"))
         } else if let sp = room.setpoint {
-            parts.append("consigne \(Fmt.temperature(sp, compact: true))")
+            parts.append(tr("consigne \(Fmt.temperature(sp, compact: true))"))
         } else if room.temperature == nil {
             let n = Int(room.devices ?? 0)
-            parts.append(n == 0 ? "aucun appareil" : "\(n) appareil\(n > 1 ? "s" : "")")
+            parts.append(n == 0 ? tr("aucun appareil") : tr("\(n) appareil\(n > 1 ? "s" : "")"))
         }
         if let program = view?.programName {
-            parts.append("« \(program) »")
+            parts.append(tr("« \(program) »"))
         } else if (room.heaters ?? 0) > 0, view != nil {
-            parts.append("manuel")
+            parts.append(tr("manuel"))
         }
         return parts.joined(separator: " · ")
     }
 
     private var accessibilityText: String {
         var parts = [room.name]
-        parts.append(room.temperature.map { Fmt.temperature($0) } ?? "pas de température")
+        parts.append(room.temperature.map { Fmt.temperature($0) } ?? tr("pas de température"))
         if !detail.isEmpty { parts.append(detail) }
-        if room.heating == true { parts.append("chauffe") }
+        if room.heating == true { parts.append(tr("chauffe")) }
         return parts.joined(separator: ", ")
     }
 }

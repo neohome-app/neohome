@@ -20,35 +20,35 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Compte") {
-                    row("Nom", model.user?.name ?? "–")
+                Section(tr("Compte")) {
+                    row(tr("Nom"), model.user?.name ?? "–")
                     if let email = model.user?.email {
-                        row("E-mail", email)
+                        row(tr("E-mail"), email)
                     }
-                    row("Rôle", model.user?.roleLabel ?? "–")
+                    row(tr("Rôle"), model.user?.roleLabel ?? "–")
                 }
                 if !model.isDemo {
                     Section {
                         HStack {
-                            Text("Alertes sur cet iPhone").foregroundStyle(NeoStyle.ink2)
+                            Text(tr("Alertes sur cet iPhone")).foregroundStyle(NeoStyle.ink2)
                             Spacer()
                             switch notif {
                             case .authorized, .provisional, .ephemeral:
-                                Label("Activées", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                                Label(tr("Activées"), systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                             case .denied:
-                                Text("Refusées").foregroundStyle(.orange)
+                                Text(tr("Refusées")).foregroundStyle(.orange)
                             default:
-                                Text("Pas encore").foregroundStyle(NeoStyle.ink2)
+                                Text(tr("Pas encore")).foregroundStyle(NeoStyle.ink2)
                             }
                         }
                         .listRowBackground(NeoStyle.panel)
                         if notif == .denied {
-                            Button("Autoriser dans Réglages iPhone") {
+                            Button(tr("Autoriser dans Réglages iPhone")) {
                                 if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
                             }
                             .listRowBackground(NeoStyle.panel)
                         } else if notif == .notDetermined {
-                            Button("Activer les alertes") {
+                            Button(tr("Activer les alertes")) {
                                 Task { @MainActor in
                                     await PushRegistry.shared.enable(api: model.api)
                                     notif = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -56,13 +56,13 @@ struct SettingsView: View {
                             }
                             .listRowBackground(NeoStyle.panel)
                         } else {
-                            Button(testing ? "Envoi…" : "Envoyer un essai") {
+                            Button(testing ? tr("Envoi…") : tr("Envoyer un essai")) {
                                 testing = true
                                 Task { @MainActor in
                                     defer { testing = false }
                                     do {
                                         let n = try await model.api.testPush()
-                                        testMessage = n > 0 ? "Essai envoyé : la notification arrive dans quelques secondes." : "L'essai n'est pas parti : la clé des notifications n'est pas encore réglée sur le serveur."
+                                        testMessage = n > 0 ? tr("Essai envoyé : la notification arrive dans quelques secondes.") : tr("L'essai n'est pas parti : la clé des notifications n'est pas encore réglée sur le serveur.")
                                     } catch {
                                         testMessage = error.localizedDescription
                                     }
@@ -72,28 +72,28 @@ struct SettingsView: View {
                             .listRowBackground(NeoStyle.panel)
                         }
                     } header: {
-                        Text("Alertes")
+                        Text(tr("Alertes"))
                     } footer: {
-                        Text(testMessage ?? "Chaudière en défaut, chauffage qui ne répond plus, piles vides : une notification arrive, même appli fermée.")
+                        Text(testMessage ?? tr("Chaudière en défaut, chauffage qui ne répond plus, piles vides : une notification arrive, même appli fermée."))
                     }
                 }
-                Section("Maison") {
-                    row("Serveur", model.isDemo ? "démonstration" : model.api.serverLabel)
-                    row("Maison", model.siteName)
+                Section(tr("Maison")) {
+                    row(tr("Serveur"), model.isDemo ? tr("démonstration") : model.api.serverLabel)
+                    row(tr("Maison"), model.siteName)
                 }
                 Section {
                     Button(role: .destructive) {
                         confirmLogout = true
                     } label: {
-                        Label(model.isDemo ? "Quitter la démo" : "Se déconnecter", systemImage: "rectangle.portrait.and.arrow.right")
+                        Label(model.isDemo ? tr("Quitter la démo") : tr("Se déconnecter"), systemImage: "rectangle.portrait.and.arrow.right")
                     }
                 } footer: {
-                    Text("Siri et Raccourcis utilisent la même connexion : après la déconnexion, ils ne pourront plus piloter la maison.")
+                    Text(tr("Siri et Raccourcis utilisent la même connexion : après la déconnexion, ils ne pourront plus piloter la maison."))
                 }
                 Section {
-                    row("Version", version)
+                    row(tr("Version"), version)
                 } footer: {
-                    Text("Le mot de passe se change depuis l'app web de NeoHome.")
+                    Text(tr("Le mot de passe se change depuis l'app web de NeoHome."))
                 }
             }
             .task {
@@ -101,21 +101,21 @@ struct SettingsView: View {
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle("Profil")
+            .navigationTitle(tr("Profil"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("OK") { dismiss() }
                 }
             }
-            .confirmationDialog(model.isDemo ? "Quitter la maison de démo ?" : "Se déconnecter de NeoHome ?", isPresented: $confirmLogout, titleVisibility: .visible) {
-                Button(model.isDemo ? "Quitter la démo" : "Se déconnecter", role: .destructive) {
+            .confirmationDialog(model.isDemo ? tr("Quitter la maison de démo ?") : tr("Se déconnecter de NeoHome ?"), isPresented: $confirmLogout, titleVisibility: .visible) {
+                Button(model.isDemo ? tr("Quitter la démo") : tr("Se déconnecter"), role: .destructive) {
                     Task { @MainActor in
                         dismiss()
                         await model.logout()
                     }
                 }
-                Button("Annuler", role: .cancel) {}
+                Button(tr("Annuler"), role: .cancel) {}
             }
         }
     }

@@ -244,7 +244,7 @@
           </div>
           {#if askStop}
             <div class="ask" role="alertdialog" aria-label={tr("Confirmer la mise en veille")}>
-              <span>{tr("Mettre la chaudière en veille ? Plus de chauffage")} <b>ni</b> {tr("d'eau chaude : elle ne garde que sa protection contre le gel.")}</span>
+              <span>{tr("Mettre la chaudière en veille ? Plus de chauffage")} <b>{tr("ni")}</b> {tr("d'eau chaude : elle ne garde que sa protection contre le gel.")}</span>
               <span class="row"><button type="button" class="btn small" onclick={() => (askStop = false)}>{tr("Annuler")}</button><button type="button" class="btn small danger" onclick={confirmStop}>{tr("Mettre en veille")}</button></span>
             </div>
           {/if}

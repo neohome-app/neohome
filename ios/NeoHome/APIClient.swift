@@ -100,6 +100,13 @@ protocol NeoHomeAPI: AnyObject {
     func rename(_ name: String) async throws
     func changePassword(current: String, new: String) async throws
 
+    // 1.33 — mise à jour de NeoHome (administrateur)
+    func systemUpdate() async throws -> SystemUpdateInfo
+    func systemUpdateNotes() async throws -> SystemUpdateNotes
+    func startSystemUpdate() async throws
+    /// « manual » (le bouton) ou « auto » (la nuit).
+    func setSystemUpdateMode(_ mode: String) async throws
+
     // Assistant
     func ask(_ request: AssistantRequest) async throws -> AssistantReply
     func runActions(_ actions: [JSONValue]) async throws -> AssistantRunResult
@@ -200,7 +207,7 @@ enum SnapshotCache {
 
     static func value<T: Decodable>(_ type: T.Type, _ name: String) -> T? {
         guard let url = file(name), let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(type, from: data)
+        return try? JSONDecoder().decode(type, from: L10n.localize(data))
     }
 
     /// Quand ces valeurs ont été lues sur le serveur.
@@ -258,16 +265,16 @@ enum APIError: Error, Equatable {
     case remoteOff
 
     /// Ni prix, ni lien, ni mot « abonnement » : l'app ne vend rien et ne renvoie vers aucun paiement.
-    static let remoteOffMessage = "Accès à distance non activé pour cette maison. À la maison, sur ton Wi-Fi, NeoHome fonctionne normalement."
+    static let remoteOffMessage = tr("Accès à distance non activé pour cette maison. À la maison, sur ton Wi-Fi, NeoHome fonctionne normalement.")
 
     var message: String {
         switch self {
-        case .unauthorized(let m): return m.isEmpty ? "Connexion requise" : m
+        case .unauthorized(let m): return m.isEmpty ? tr("Connexion requise") : m
         case .server(_, let m): return m
-        case .offline: return "NeoHome ne répond pas. Vérifie ta connexion ou l'adresse du serveur."
-        case .insecure: return "L'adresse doit commencer par https://"
-        case .notNeoHome: return "Cette adresse ne semble pas être un serveur NeoHome."
-        case .invalidAddress: return "Adresse du serveur invalide."
+        case .offline: return tr("NeoHome ne répond pas. Vérifie ta connexion ou l'adresse du serveur.")
+        case .insecure: return tr("L'adresse doit commencer par https://")
+        case .notNeoHome: return tr("Cette adresse ne semble pas être un serveur NeoHome.")
+        case .invalidAddress: return tr("Adresse du serveur invalide.")
         case .remoteOff: return APIError.remoteOffMessage
         }
     }
@@ -279,7 +286,7 @@ extension Error {
     /// Message à montrer, quelle que soit l'erreur.
     var userMessage: String {
         if let api = self as? APIError { return api.message }
-        return "Quelque chose n'a pas marché. Réessaie dans un instant."
+        return tr("Quelque chose n'a pas marché. Réessaie dans un instant.")
     }
 }
 
@@ -540,20 +547,20 @@ final class LiveAPI: NeoHomeAPI {
         let response = result.1
         guard let http = response as? HTTPURLResponse else { throw APIError.notNeoHome }
         if (200..<300).contains(http.statusCode) { return data }
-        let serverMessage = (try? decoder.decode(ServerError.self, from: data))?.error
+        let serverMessage = (try? decoder.decode(ServerError.self, from: L10n.localize(data)))?.error
         if http.statusCode == 401 { throw APIError.unauthorized(serverMessage ?? "") }
         // 1.27 — le relais Neovation refuse l'accès hors de la maison : un message neutre, toujours le même,
         // sans prix ni lien, quel que soit le texte reçu (règle 3.1.3 de l'App Store).
         if http.statusCode == 402 { throw APIError.remoteOff }
         if let serverMessage { throw APIError.server(status: http.statusCode, message: serverMessage) }
         if http.statusCode == 404 || http.statusCode == 405 { throw APIError.notNeoHome }
-        if http.statusCode >= 500 { throw APIError.server(status: http.statusCode, message: "Le serveur NeoHome a un souci (erreur \(http.statusCode)). Réessaie dans un instant.") }
-        throw APIError.server(status: http.statusCode, message: "Erreur \(http.statusCode)")
+        if http.statusCode >= 500 { throw APIError.server(status: http.statusCode, message: tr("Le serveur NeoHome a un souci (erreur \(http.statusCode)). Réessaie dans un instant.")) }
+        throw APIError.server(status: http.statusCode, message: tr("Erreur \(http.statusCode)"))
     }
 
     private func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
         do {
-            return try decoder.decode(type, from: data)
+            return try decoder.decode(type, from: L10n.localize(data))
         } catch {
             throw APIError.notNeoHome
         }
@@ -622,15 +629,23 @@ final class LiveAPI: NeoHomeAPI {
             _ = try await send("POST", "/api/auth/login", body: body)
         } catch APIError.unauthorized(let message) {
             // Ici un 401 veut dire « mauvais identifiants », pas « session expirée ».
-            throw APIError.server(status: 401, message: message.isEmpty ? "Email ou mot de passe incorrect" : message)
+            throw APIError.server(status: 401, message: message.isEmpty ? tr("Email ou mot de passe incorrect") : message)
         }
     }
 
     /// « Mot de passe oublié ? » : la maison envoie un lien d'une heure si elle sait envoyer des e-mails.
     /// Même réponse que l'adresse ait un compte ou non ; renvoie si un e-mail a pu partir.
     func forgotPassword(email: String) async throws -> Bool {
-        let body = try JSONSerialization.data(withJSONObject: ["email": email, "langue": "fr"])
-        let data = try await send("POST", "/api/auth/forgot", body: body)
+        func ask(_ fields: [String: String]) async throws -> Data {
+            try await send("POST", "/api/auth/forgot", body: try JSONSerialization.data(withJSONObject: fields))
+        }
+        let data: Data
+        do {
+            data = try await ask(["email": email, "langue": L10n.lang])
+        } catch APIError.server(status: 400, _) {
+            // Maison pas encore à jour : elle refuse une langue qu'elle ne connaît pas (l'espagnol). Sans langue, elle répond.
+            data = try await ask(["email": email])
+        }
         let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         return json?["envoi"] as? Bool ?? false
     }
@@ -641,7 +656,7 @@ final class LiveAPI: NeoHomeAPI {
         do {
             _ = try await send("POST", "/api/auth/join", body: body)
         } catch APIError.unauthorized(let message) {
-            throw APIError.server(status: 401, message: message.isEmpty ? "Ce QR code n'est plus valable." : message)
+            throw APIError.server(status: 401, message: message.isEmpty ? tr("Ce QR code n'est plus valable.") : message)
         }
     }
 
@@ -705,7 +720,7 @@ final class LiveAPI: NeoHomeAPI {
     var webBase: URL { baseURL }
 
     func registerPush(token: String, environment: String) async throws {
-        _ = try await send("POST", "/api/push/apns", body: try jsonBody(PushRegistration(token: token, environment: environment, label: "iPhone (appli)")))
+        _ = try await send("POST", "/api/push/apns", body: try jsonBody(PushRegistration(token: token, environment: environment, label: tr("iPhone (appli)"))))
     }
 
     func testPush() async throws -> Int {
@@ -1011,6 +1026,22 @@ final class LiveAPI: NeoHomeAPI {
         _ = try await emptyPost("/api/users/\(pathComponent(id))/revoke")
     }
 
+    func systemUpdate() async throws -> SystemUpdateInfo {
+        try await get("/api/update", as: SystemUpdateInfo.self)
+    }
+
+    func systemUpdateNotes() async throws -> SystemUpdateNotes {
+        try await get("/api/update/notes?lang=\(L10n.lang)", as: SystemUpdateNotes.self)
+    }
+
+    func startSystemUpdate() async throws {
+        _ = try await send("POST", "/api/update")
+    }
+
+    func setSystemUpdateMode(_ mode: String) async throws {
+        _ = try await send("PUT", "/api/update/mode", body: try jsonBody(UpdateModeBody(mode: mode)))
+    }
+
     func rename(_ name: String) async throws {
         _ = try await send("PUT", "/api/me", body: try jsonBody(NameBody(name: name)))
     }
@@ -1020,7 +1051,7 @@ final class LiveAPI: NeoHomeAPI {
             _ = try await send("POST", "/api/me/password", body: try jsonBody(PasswordBody(current: current, password: new)))
         } catch APIError.unauthorized(let message) {
             // Ici un 401 veut dire « mot de passe actuel incorrect », pas « session expirée ».
-            throw APIError.server(status: 401, message: message.isEmpty ? "Mot de passe actuel incorrect" : message)
+            throw APIError.server(status: 401, message: message.isEmpty ? tr("Mot de passe actuel incorrect") : message)
         }
     }
 

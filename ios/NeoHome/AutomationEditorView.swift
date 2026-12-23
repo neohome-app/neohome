@@ -123,27 +123,27 @@ enum AutomationDefaults {
     static let allDays: JSONValue = .array((1...7).map { .number(Double($0)) })
 
     static let triggerKinds: [(kind: String, title: String, symbol: String)] = [
-        ("time", "À heure fixe", "clock"),
-        ("threshold", "Une valeur passe un seuil", "thermometer.medium"),
-        ("state", "Un état change", "waveform.path.ecg"),
-        ("sun", "Lever ou coucher du soleil", "sun.horizon"),
-        ("mode", "La maison change de mode", "house"),
+        ("time", tr("À heure fixe"), "clock"),
+        ("threshold", tr("Une valeur passe un seuil"), "thermometer.medium"),
+        ("state", tr("Un état change"), "waveform.path.ecg"),
+        ("sun", tr("Lever ou coucher du soleil"), "sun.horizon"),
+        ("mode", tr("La maison change de mode"), "house"),
     ]
     static let conditionKinds: [(kind: String, title: String, symbol: String)] = [
-        ("value", "Un appareil", "gauge.with.dots.needle.33percent"),
-        ("mode", "Mode de la maison", "house"),
-        ("time", "Plage horaire", "clock"),
-        ("days", "Certains jours", "calendar"),
-        ("sun", "Jour ou nuit", "sun.max"),
+        ("value", tr("Un appareil"), "gauge.with.dots.needle.33percent"),
+        ("mode", tr("Mode de la maison"), "house"),
+        ("time", tr("Plage horaire"), "clock"),
+        ("days", tr("Certains jours"), "calendar"),
+        ("sun", tr("Jour ou nuit"), "sun.max"),
     ]
     static let actionKinds: [(kind: String, title: String, symbol: String)] = [
-        ("scene", "Lancer une scène", "sparkles"),
-        ("heat", "Régler un radiateur", "flame"),
-        ("power", "Allumer ou couper", "power"),
-        ("cover", "Ouvrir ou fermer des volets", "blinds.horizontal.closed"),
-        ("mode", "Changer le mode de la maison", "house"),
-        ("notify", "M'alerter", "bell"),
-        ("wait", "Attendre", "timer"),
+        ("scene", tr("Lancer une scène"), "sparkles"),
+        ("heat", tr("Régler un radiateur"), "flame"),
+        ("power", tr("Allumer ou couper"), "power"),
+        ("cover", tr("Ouvrir ou fermer des volets"), "blinds.horizontal.closed"),
+        ("mode", tr("Changer le mode de la maison"), "house"),
+        ("notify", tr("M'alerter"), "bell"),
+        ("wait", tr("Attendre"), "timer"),
     ]
 
     static func symbol(_ item: JSONValue) -> String {
@@ -289,12 +289,12 @@ struct AutomationEditorView: View {
         NavigationStack {
             List {
                 Section {
-                    TextField("Nom du scénario", text: $draft.name)
+                    TextField(tr("Nom du scénario"), text: $draft.name)
                         .foregroundStyle(NeoStyle.ink)
-                    Toggle("Actif", isOn: $draft.enabled)
+                    Toggle(tr("Actif"), isOn: $draft.enabled)
                         .tint(NeoStyle.moss)
                 } header: {
-                    Text("Nom")
+                    Text(tr("Nom"))
                 }
                 .listRowBackground(NeoStyle.panel)
 
@@ -309,19 +309,19 @@ struct AutomationEditorView: View {
                                 .foregroundStyle(NeoStyle.ink2)
                         }
                     } header: {
-                        Text("Sinon")
+                        Text(tr("Sinon"))
                     } footer: {
-                        Text("Les actions « sinon » se règlent sur le site ; elles sont gardées telles quelles.")
+                        Text(tr("Les actions « sinon » se règlent sur le site ; elles sont gardées telles quelles."))
                     }
                     .listRowBackground(NeoStyle.panel)
                 }
 
                 Section {
                     Stepper(value: $draft.cooldownMinutes, in: 0...1440, step: 5) {
-                        LabeledContent("Pause entre deux fois", value: draft.cooldownMinutes == 0 ? "aucune" : "\(Int(draft.cooldownMinutes)) min")
+                        LabeledContent(tr("Pause entre deux fois"), value: draft.cooldownMinutes == 0 ? tr("aucune") : tr("\(Int(draft.cooldownMinutes)) min"))
                     }
                 } footer: {
-                    Text("Le scénario ne se relance pas avant ce délai, même si le déclencheur revient.")
+                    Text(tr("Le scénario ne se relance pas avant ce délai, même si le déclencheur revient."))
                 }
                 .listRowBackground(NeoStyle.panel)
 
@@ -330,7 +330,7 @@ struct AutomationEditorView: View {
                         Button(role: .destructive) {
                             confirmDelete = true
                         } label: {
-                            Label("Supprimer le scénario", systemImage: "trash")
+                            Label(tr("Supprimer le scénario"), systemImage: "trash")
                         }
                     }
                     .listRowBackground(NeoStyle.panel)
@@ -338,22 +338,22 @@ struct AutomationEditorView: View {
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle(isNew ? "Nouveau scénario" : "Modifier le scénario")
+            .navigationTitle(isNew ? tr("Nouveau scénario") : tr("Modifier le scénario"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(tr("Annuler")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }
+                    Button(tr("Enregistrer")) { save() }
                         .disabled(model.busy || !draft.isValid)
                 }
             }
-            .confirmationDialog("Supprimer « \(draft.name) » ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) { remove() }
-                Button("Annuler", role: .cancel) {}
+            .confirmationDialog(tr("Supprimer « \(draft.name) » ?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(tr("Supprimer"), role: .destructive) { remove() }
+                Button(tr("Annuler"), role: .cancel) {}
             } message: {
-                Text("Le scénario et son journal sont effacés.")
+                Text(tr("Le scénario et son journal sont effacés."))
             }
         }
     }
@@ -366,20 +366,20 @@ struct AutomationEditorView: View {
                 NavigationLink {
                     AutomationItemEditor(role: .trigger, item: binding(\.triggers, i), catalog: catalog)
                 } label: {
-                    itemLabel(AutomationText.trigger(trigger, catalog), symbol: AutomationDefaults.symbol(trigger), tint: NeoStyle.glacier, lead: i == 0 ? nil : "ou")
+                    itemLabel(AutomationText.trigger(trigger, catalog), symbol: AutomationDefaults.symbol(trigger), tint: NeoStyle.glacier, lead: i == 0 ? nil : tr("ou"))
                 }
             }
             .onDelete { draft.triggers.remove(atOffsets: $0) }
             .deleteDisabled(draft.triggers.count <= 1)
             if draft.triggers.count < AutomationDraft.maxTriggers {
-                addMenu(draft.triggers.isEmpty ? "Choisir un déclencheur" : "Ou quand…", AutomationDefaults.triggerKinds) { kind in
+                addMenu(draft.triggers.isEmpty ? tr("Choisir un déclencheur") : tr("Ou quand…"), AutomationDefaults.triggerKinds) { kind in
                     draft.triggers.append(AutomationDefaults.trigger(kind, catalog))
                 }
             }
         } header: {
-            sectionHeader("Quand", NeoStyle.glacier)
+            sectionHeader(tr("Quand"), NeoStyle.glacier)
         } footer: {
-            Text(draft.triggers.count > 1 ? "Un seul de ces déclencheurs suffit. Glisse une ligne vers la gauche pour la retirer." : "Ce qui lance le scénario.")
+            Text(draft.triggers.count > 1 ? tr("Un seul de ces déclencheurs suffit. Glisse une ligne vers la gauche pour la retirer.") : tr("Ce qui lance le scénario."))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -397,20 +397,20 @@ struct AutomationEditorView: View {
             }
             .onDelete { draft.conditions.remove(atOffsets: $0) }
             if draft.conditions.count > 1 {
-                Picker("Il faut", selection: $draft.match) {
-                    Text("toutes les conditions").tag("all")
-                    Text("au moins une").tag("any")
+                Picker(tr("Il faut"), selection: $draft.match) {
+                    Text(tr("toutes les conditions")).tag("all")
+                    Text(tr("au moins une")).tag("any")
                 }
             }
             if draft.conditions.count < AutomationDraft.maxConditions {
-                addMenu("Ajouter une condition", AutomationDefaults.conditionKinds) { kind in
+                addMenu(tr("Ajouter une condition"), AutomationDefaults.conditionKinds) { kind in
                     draft.conditions.append(AutomationDefaults.condition(kind, catalog))
                 }
             }
         } header: {
-            sectionHeader("Si", NeoStyle.amber)
+            sectionHeader(tr("Si"), NeoStyle.amber)
         } footer: {
-            Text(draft.conditions.isEmpty ? "Facultatif : sans condition, les actions partent à chaque déclenchement." : "Vérifié au moment du déclenchement.")
+            Text(draft.conditions.isEmpty ? tr("Facultatif : sans condition, les actions partent à chaque déclenchement.") : tr("Vérifié au moment du déclenchement."))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -430,7 +430,7 @@ struct AutomationEditorView: View {
                         Button {
                             draft.actions.swapAt(i, i - 1)
                         } label: {
-                            Label("Monter", systemImage: "arrow.up")
+                            Label(tr("Monter"), systemImage: "arrow.up")
                         }
                         .tint(NeoStyle.glacier)
                     }
@@ -438,14 +438,14 @@ struct AutomationEditorView: View {
             }
             .onDelete { draft.actions.remove(atOffsets: $0) }
             if draft.actions.count < AutomationDraft.maxActions {
-                addMenu("Ajouter une action", AutomationDefaults.actionKinds) { kind in
+                addMenu(tr("Ajouter une action"), AutomationDefaults.actionKinds) { kind in
                     draft.actions.append(AutomationDefaults.action(kind, catalog))
                 }
             }
         } header: {
-            sectionHeader("Alors", NeoStyle.moss)
+            sectionHeader(tr("Alors"), NeoStyle.moss)
         } footer: {
-            Text(draft.actions.isEmpty ? "Ajoute au moins une action pour pouvoir enregistrer." : "Les actions se suivent dans cet ordre. Glisse vers la droite pour en monter une, vers la gauche pour la retirer.")
+            Text(draft.actions.isEmpty ? tr("Ajoute au moins une action pour pouvoir enregistrer.") : tr("Les actions se suivent dans cet ordre. Glisse vers la droite pour en monter une, vers la gauche pour la retirer."))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -511,7 +511,7 @@ struct AutomationEditorView: View {
         let body = draft.body
         let id = draft.automationId
         Task { @MainActor in
-            let ok = await model.act(id == nil ? "Scénario créé" : "Scénario enregistré") {
+            let ok = await model.act(id == nil ? tr("Scénario créé") : tr("Scénario enregistré")) {
                 if let id {
                     try await model.api.updateAutomation(id, body)
                 } else {
@@ -528,7 +528,7 @@ struct AutomationEditorView: View {
     private func remove() {
         guard let id = draft.automationId else { return }
         Task { @MainActor in
-            let ok = await model.act("Scénario supprimé") {
+            let ok = await model.act(tr("Scénario supprimé")) {
                 try await model.api.deleteAutomation(id)
             }
             if ok {
@@ -551,8 +551,8 @@ struct AutomationItemEditor: View {
     @Binding var item: JSONValue
     let catalog: AutomationCatalog?
 
-    private static let modes: [(id: String, name: String)] = [("home", "Présent"), ("away", "Absent"), ("frost", "Hors-gel")]
-    private static let numberOps: [(id: String, name: String)] = [("<", "moins de"), ("<=", "au plus"), (">", "plus de"), (">=", "au moins")]
+    private static let modes: [(id: String, name: String)] = [("home", tr("Présent")), ("away", tr("Absent")), ("frost", tr("Hors-gel"))]
+    private static let numberOps: [(id: String, name: String)] = [("<", tr("moins de")), ("<=", tr("au plus")), (">", tr("plus de")), (">=", tr("au moins"))]
 
     private var sources: [CatalogSource] { catalog?.sources ?? [] }
     private var source: CatalogSource? { sources.first { $0.deviceId == item["deviceId"]?.string } }
@@ -565,11 +565,11 @@ struct AutomationItemEditor: View {
             case (.trigger, "threshold"): thresholdTrigger
             case (.trigger, "state"): stateTrigger
             case (.trigger, "sun"): sunTrigger
-            case (.trigger, "mode"): modesSection("to", header: "La maison passe en", footer: "Le scénario part quand la maison prend l'un de ces modes.")
+            case (.trigger, "mode"): modesSection("to", header: tr("La maison passe en"), footer: tr("Le scénario part quand la maison prend l'un de ces modes."))
             case (.condition, "value"): valueCondition
             case (.condition, "time"): timeCondition
-            case (.condition, "days"): daysSection("days", header: "Seulement ces jours-là")
-            case (.condition, "mode"): modesSection("is", header: "La maison est en", footer: "La condition est remplie dans l'un de ces modes.")
+            case (.condition, "days"): daysSection("days", header: tr("Seulement ces jours-là"))
+            case (.condition, "mode"): modesSection("is", header: tr("La maison est en"), footer: tr("La condition est remplie dans l'un de ces modes."))
             case (.condition, "sun"): sunCondition
             case (.action, "scene"): sceneAction
             case (.action, "heat"): heatAction
@@ -583,7 +583,7 @@ struct AutomationItemEditor: View {
                     Text(summary.capitalizedFirst)
                         .foregroundStyle(NeoStyle.ink)
                 } footer: {
-                    Text("Cet élément se règle sur le site. Il est gardé tel quel.")
+                    Text(tr("Cet élément se règle sur le site. Il est gardé tel quel."))
                 }
                 .listRowBackground(NeoStyle.panel)
             }
@@ -596,9 +596,9 @@ struct AutomationItemEditor: View {
 
     private var title: String {
         switch role {
-        case .trigger: return "Quand"
-        case .condition: return "Si"
-        case .action: return "Alors"
+        case .trigger: return tr("Quand")
+        case .condition: return tr("Si")
+        case .action: return tr("Alors")
         }
     }
 
@@ -721,7 +721,7 @@ struct AutomationItemEditor: View {
     @ViewBuilder
     private func keyPicker(_ keys: [CatalogKey]) -> some View {
         if keys.count > 1 {
-            Picker("Mesure", selection: keyBinding(keys)) {
+            Picker(tr("Mesure"), selection: keyBinding(keys)) {
                 ForEach(keys, id: \.key) { k in
                     Text(k.title).tag(k.key)
                 }
@@ -793,30 +793,30 @@ struct AutomationItemEditor: View {
     @ViewBuilder
     private var timeTrigger: some View {
         Section {
-            DatePicker("Heure", selection: time("at", "07:00"), displayedComponents: .hourAndMinute)
+            DatePicker(tr("Heure"), selection: time("at", "07:00"), displayedComponents: .hourAndMinute)
         } header: {
-            Text("À heure fixe")
+            Text(tr("À heure fixe"))
         }
         .listRowBackground(NeoStyle.panel)
-        daysSection("days", header: "Quels jours")
+        daysSection("days", header: tr("Quels jours"))
     }
 
     private var thresholdTrigger: some View {
         let candidates = sources.filter { !$0.numberKeys.isEmpty }
         return Section {
-            devicePicker("Appareil", candidates) { $0.numberKeys }
+            devicePicker(tr("Appareil"), candidates) { $0.numberKeys }
             keyPicker(source?.numberKeys ?? [])
-            Picker("Passe", selection: string("op", "below")) {
-                Text("sous").tag("below")
-                Text("au-dessus de").tag("above")
+            Picker(tr("Passe"), selection: string("op", "below")) {
+                Text(tr("sous")).tag("below")
+                Text(tr("au-dessus de")).tag("above")
             }
             Stepper(value: number("value", 5), in: -50...100_000, step: step(key?.unit)) {
-                LabeledContent("Seuil", value: amount(item["value"]?.double ?? 5, key?.unit))
+                LabeledContent(tr("Seuil"), value: amount(item["value"]?.double ?? 5, key?.unit))
             }
         } header: {
-            Text("Une valeur passe un seuil")
+            Text(tr("Une valeur passe un seuil"))
         } footer: {
-            Text("Le scénario part une fois au passage du seuil, puis attend que la valeur soit repassée de l'autre côté.")
+            Text(tr("Le scénario part une fois au passage du seuil, puis attend que la valeur soit repassée de l'autre côté."))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -827,10 +827,10 @@ struct AutomationItemEditor: View {
         let chosen = item["to"]?.array ?? (item["to"].map { [$0] } ?? [])
         return Group {
             Section {
-                devicePicker("Appareil", candidates) { $0.stateKeys }
+                devicePicker(tr("Appareil"), candidates) { $0.stateKeys }
                 keyPicker(source?.stateKeys ?? [])
             } header: {
-                Text("Un état change")
+                Text(tr("Un état change"))
             }
             .listRowBackground(NeoStyle.panel)
             Section {
@@ -858,9 +858,9 @@ struct AutomationItemEditor: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             } header: {
-                Text("Devient")
+                Text(tr("Devient"))
             } footer: {
-                Text("Le scénario part quand l'état devient l'un de ceux cochés.")
+                Text(tr("Le scénario part quand l'état devient l'un de ceux cochés."))
             }
             .listRowBackground(NeoStyle.panel)
         }
@@ -870,7 +870,7 @@ struct AutomationItemEditor: View {
         guard let key else { return [] }
         if key.isBoolean {
             let onOff = key.key == "on"
-            return [(value: JSONValue.bool(true), name: onOff ? "Allumé" : "Oui"), (value: JSONValue.bool(false), name: onOff ? "Coupé" : "Non")]
+            return [(value: JSONValue.bool(true), name: onOff ? tr("Allumé") : tr("Oui")), (value: JSONValue.bool(false), name: onOff ? tr("Coupé") : tr("Non"))]
         }
         let states = (key.states ?? [:]).sorted { $0.value < $1.value }
         return states.map { (value: JSONValue.string($0.key), name: $0.value) }
@@ -879,19 +879,19 @@ struct AutomationItemEditor: View {
     @ViewBuilder
     private var sunTrigger: some View {
         Section {
-            Picker("Moment", selection: string("event", "sunset")) {
-                Text("Lever du soleil").tag("sunrise")
-                Text("Coucher du soleil").tag("sunset")
+            Picker(tr("Moment"), selection: string("event", "sunset")) {
+                Text(tr("Lever du soleil")).tag("sunrise")
+                Text(tr("Coucher du soleil")).tag("sunset")
             }
             Stepper(value: number("offset", 0), in: -240...240, step: 15) {
                 let offset = Int(item["offset"]?.double ?? 0)
-                LabeledContent("Décalage", value: offset == 0 ? "à l'heure" : "\(abs(offset)) min \(offset < 0 ? "avant" : "après")")
+                LabeledContent(tr("Décalage"), value: offset == 0 ? tr("à l'heure") : tr("\(abs(offset)) min \(offset < 0 ? tr("avant") : tr("après"))"))
             }
         } header: {
-            Text("Lever ou coucher du soleil")
+            Text(tr("Lever ou coucher du soleil"))
         }
         .listRowBackground(NeoStyle.panel)
-        daysSection("days", header: "Quels jours")
+        daysSection("days", header: tr("Quels jours"))
     }
 
     // MARK: Conditions
@@ -900,16 +900,16 @@ struct AutomationItemEditor: View {
         let candidates = sources.filter { !$0.usableKeys.isEmpty }
         let options = stateOptions(key)
         return Section {
-            devicePicker("Appareil", candidates) { $0.usableKeys }
+            devicePicker(tr("Appareil"), candidates) { $0.usableKeys }
             keyPicker(source?.usableKeys ?? [])
             if let key, key.hasStates {
                 if !key.isBoolean {
-                    Picker("Règle", selection: string("op", "=")) {
-                        Text("vaut").tag("=")
-                        Text("ne vaut pas").tag("!=")
+                    Picker(tr("Règle"), selection: string("op", "=")) {
+                        Text(tr("vaut")).tag("=")
+                        Text(tr("ne vaut pas")).tag("!=")
                     }
                 }
-                Picker(key.isBoolean ? "Est" : "État", selection: Binding(
+                Picker(key.isBoolean ? tr("Est") : tr("État"), selection: Binding(
                     get: { options.firstIndex { $0.value == item["value"] } ?? 0 },
                     set: { index in
                         guard options.indices.contains(index) else { return }
@@ -921,17 +921,17 @@ struct AutomationItemEditor: View {
                     }
                 }
             } else {
-                Picker("Règle", selection: string("op", "<")) {
+                Picker(tr("Règle"), selection: string("op", "<")) {
                     ForEach(Self.numberOps, id: \.id) { op in
                         Text(op.name).tag(op.id)
                     }
                 }
                 Stepper(value: number("value", 5), in: -50...100_000, step: step(key?.unit)) {
-                    LabeledContent("Valeur", value: amount(item["value"]?.double ?? 5, key?.unit))
+                    LabeledContent(tr("Valeur"), value: amount(item["value"]?.double ?? 5, key?.unit))
                 }
             }
         } header: {
-            Text("Un appareil")
+            Text(tr("Un appareil"))
         } footer: {
             Text(summary.capitalizedFirst)
         }
@@ -940,26 +940,26 @@ struct AutomationItemEditor: View {
 
     private var timeCondition: some View {
         Section {
-            DatePicker("Après", selection: time("after", "22:00"), displayedComponents: .hourAndMinute)
-            DatePicker("Avant", selection: time("before", "06:00"), displayedComponents: .hourAndMinute)
+            DatePicker(tr("Après"), selection: time("after", "22:00"), displayedComponents: .hourAndMinute)
+            DatePicker(tr("Avant"), selection: time("before", "06:00"), displayedComponents: .hourAndMinute)
         } header: {
-            Text("Plage horaire")
+            Text(tr("Plage horaire"))
         } footer: {
-            Text("La plage peut passer minuit (22:00 → 06:00).")
+            Text(tr("La plage peut passer minuit (22:00 → 06:00)."))
         }
         .listRowBackground(NeoStyle.panel)
     }
 
     private var sunCondition: some View {
         Section {
-            Picker("Seulement", selection: string("when", "night")) {
-                Text("quand il fait jour").tag("day")
-                Text("quand il fait nuit").tag("night")
+            Picker(tr("Seulement"), selection: string("when", "night")) {
+                Text(tr("quand il fait jour")).tag("day")
+                Text(tr("quand il fait nuit")).tag("night")
             }
             .pickerStyle(.inline)
             .labelsHidden()
         } header: {
-            Text("Jour ou nuit")
+            Text(tr("Jour ou nuit"))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -968,7 +968,7 @@ struct AutomationItemEditor: View {
 
     private var sceneAction: some View {
         Section {
-            Picker("Scène", selection: string("sceneId", "")) {
+            Picker(tr("Scène"), selection: string("sceneId", "")) {
                 ForEach(catalog?.scenes ?? [], id: \.id) { scene in
                     Text(scene.name).tag(scene.id)
                 }
@@ -976,7 +976,7 @@ struct AutomationItemEditor: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } header: {
-            Text("Lancer une scène")
+            Text(tr("Lancer une scène"))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -1004,26 +1004,26 @@ struct AutomationItemEditor: View {
     private var heatAction: some View {
         let heaters = sources.filter { $0.isHeater }
         return Section {
-            Picker("Radiateur", selection: string("deviceId", "")) {
+            Picker(tr("Radiateur"), selection: string("deviceId", "")) {
                 ForEach(heaters, id: \.deviceId) { s in
                     Text(s.name).tag(s.deviceId)
                 }
             }
             .pickerStyle(.navigationLink)
-            Picker("Réglage", selection: heatSetting) {
-                Text("Une température").tag("setpoint")
-                Text("Hors-gel").tag("frost")
-                Text("Confort").tag("heat")
-                Text("Éco").tag("eco")
-                Text("Arrêt").tag("off")
+            Picker(tr("Réglage"), selection: heatSetting) {
+                Text(tr("Une température")).tag("setpoint")
+                Text(tr("Hors-gel")).tag("frost")
+                Text(tr("Confort")).tag("heat")
+                Text(tr("Éco")).tag("eco")
+                Text(tr("Arrêt")).tag("off")
             }
             if heatSetting.wrappedValue == "setpoint" {
                 Stepper(value: number("setpoint", 19), in: 4...30, step: 0.5) {
-                    LabeledContent("Température", value: Fmt.temperature(item["setpoint"]?.double ?? 19))
+                    LabeledContent(tr("Température"), value: Fmt.temperature(item["setpoint"]?.double ?? 19))
                 }
             }
         } header: {
-            Text("Régler un radiateur")
+            Text(tr("Régler un radiateur"))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -1031,19 +1031,19 @@ struct AutomationItemEditor: View {
     private var powerAction: some View {
         let switches = sources.filter { $0.isSwitch }
         return Section {
-            Picker("Appareil", selection: string("deviceId", "")) {
+            Picker(tr("Appareil"), selection: string("deviceId", "")) {
                 ForEach(switches, id: \.deviceId) { s in
                     Text(s.name).tag(s.deviceId)
                 }
             }
             .pickerStyle(.navigationLink)
-            Picker("Action", selection: Binding(get: { item["value"]?.bool == true }, set: { set("value", .bool($0)) })) {
-                Text("Allumer").tag(true)
-                Text("Couper").tag(false)
+            Picker(tr("Action"), selection: Binding(get: { item["value"]?.bool == true }, set: { set("value", .bool($0)) })) {
+                Text(tr("Allumer")).tag(true)
+                Text(tr("Couper")).tag(false)
             }
             .pickerStyle(.segmented)
         } header: {
-            Text("Allumer ou couper")
+            Text(tr("Allumer ou couper"))
         } footer: {
             Text(summary.capitalizedFirst)
         }
@@ -1096,7 +1096,7 @@ struct AutomationItemEditor: View {
         let chosen = coverIds
         return Group {
             Section {
-                Toggle("Tous les volets de la maison", isOn: Binding(
+                Toggle(tr("Tous les volets de la maison"), isOn: Binding(
                     get: { coverAll },
                     set: { all in
                         if all {
@@ -1134,25 +1134,25 @@ struct AutomationItemEditor: View {
                     }
                 }
             } header: {
-                Text("Quels volets")
+                Text(tr("Quels volets"))
             } footer: {
-                Text(coverAll ? "Y compris ceux que tu ajouteras plus tard." : chosen.isEmpty ? "Coche au moins un volet." : "Deux volets du même nom se reconnaissent à leur pièce.")
+                Text(coverAll ? tr("Y compris ceux que tu ajouteras plus tard.") : chosen.isEmpty ? tr("Coche au moins un volet.") : tr("Deux volets du même nom se reconnaissent à leur pièce."))
             }
             .listRowBackground(NeoStyle.panel)
             Section {
-                Picker("Position", selection: coverChoice) {
-                    Text("Ouvert").tag("open")
-                    Text("Entrouvert").tag("partial")
-                    Text("Fermé").tag("closed")
+                Picker(tr("Position"), selection: coverChoice) {
+                    Text(tr("Ouvert")).tag("open")
+                    Text(tr("Entrouvert")).tag("partial")
+                    Text(tr("Fermé")).tag("closed")
                 }
                 .pickerStyle(.segmented)
                 if coverPosition > 0 && coverPosition < 100 {
                     Stepper(value: Binding(get: { Double(coverPosition) }, set: { set("position", .number(min(95, max(5, $0)))) }), in: 5...95, step: 5) {
-                        LabeledContent("Ouvert à", value: "\(coverPosition) %")
+                        LabeledContent(tr("Ouvert à"), value: "\(coverPosition) %")
                     }
                 }
             } header: {
-                Text("Dans quelle position")
+                Text(tr("Dans quelle position"))
             } footer: {
                 Text(summary.capitalizedFirst)
             }
@@ -1162,7 +1162,7 @@ struct AutomationItemEditor: View {
 
     private var modeAction: some View {
         Section {
-            Picker("Mode", selection: string("mode", "frost")) {
+            Picker(tr("Mode"), selection: string("mode", "frost")) {
                 ForEach(Self.modes, id: \.id) { mode in
                     Text(mode.name).tag(mode.id)
                 }
@@ -1170,20 +1170,20 @@ struct AutomationItemEditor: View {
             .pickerStyle(.inline)
             .labelsHidden()
         } header: {
-            Text("Passer la maison en")
+            Text(tr("Passer la maison en"))
         }
         .listRowBackground(NeoStyle.panel)
     }
 
     private var notifyAction: some View {
         Section {
-            TextField("Texte de l'alerte", text: string("message", ""), axis: .vertical)
+            TextField(tr("Texte de l'alerte"), text: string("message", ""), axis: .vertical)
                 .lineLimit(2...6)
                 .foregroundStyle(NeoStyle.ink)
         } header: {
-            Text("M'alerter")
+            Text(tr("M'alerter"))
         } footer: {
-            Text("Écris {value} à l'endroit où doit apparaître la valeur qui a lancé le scénario. Sans texte, l'alerte porte le nom du scénario.")
+            Text(tr("Écris {value} à l'endroit où doit apparaître la valeur qui a lancé le scénario. Sans texte, l'alerte porte le nom du scénario."))
         }
         .listRowBackground(NeoStyle.panel)
     }
@@ -1191,10 +1191,10 @@ struct AutomationItemEditor: View {
     private var waitAction: some View {
         Section {
             Stepper(value: number("minutes", 5), in: 1...720, step: 1) {
-                LabeledContent("Attendre", value: "\(Int(item["minutes"]?.double ?? 5)) min")
+                LabeledContent(tr("Attendre"), value: tr("\(Int(item["minutes"]?.double ?? 5)) min"))
             }
         } header: {
-            Text("Attendre avant l'action suivante")
+            Text(tr("Attendre avant l'action suivante"))
         }
         .listRowBackground(NeoStyle.panel)
     }

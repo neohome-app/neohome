@@ -9,20 +9,20 @@ struct BoilerCard: View {
         let bad = boiler.needsAttention
         let starts = boiler.startsLastHour
         VStack(alignment: .leading, spacing: 12) {
-            Text("Chaudière")
+            Text(tr("Chaudière"))
                 .font(NeoStyle.display(.headline))
                 .foregroundStyle(NeoStyle.ink)
                 .accessibilityAddTraits(.isHeader)
             HStack(spacing: 8) {
-                state(title: "Courant",
-                      value: boiler.powered == false ? "Non" : "Oui",
+                state(title: tr("Courant"),
+                      value: boiler.powered == false ? tr("Non") : tr("Oui"),
                       symbol: boiler.powered == false ? "powerplug" : "bolt.fill",
                       color: boiler.powered == false ? NeoStyle.alert : NeoStyle.moss)
-                state(title: "Brûleur",
-                      value: boiler.burnerOn == true ? "ACTIF" : "INACTIF",
+                state(title: tr("Brûleur"),
+                      value: boiler.burnerOn == true ? tr("ACTIF") : tr("INACTIF"),
                       symbol: boiler.burnerOn == true ? "flame.fill" : "flame",
                       color: boiler.burnerOn == true ? NeoStyle.ember : NeoStyle.ink3)
-                state(title: "Conso.",
+                state(title: tr("Conso."),
                       value: Fmt.watts(boiler.watts),
                       symbol: "gauge.with.dots.needle.33percent",
                       color: NeoStyle.ink2)
@@ -35,9 +35,9 @@ struct BoilerCard: View {
             }
             hourStrip
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(starts) allumage\(starts > 1 ? "s" : "") dans la dernière heure")
+                .accessibilityLabel(tr("\(starts) allumage\(starts > 1 ? "s" : "") dans la dernière heure"))
             if let c = boiler.consumption, c.idleW != nil || c.activeW != nil {
-                Text("Au repos ≈ \(Fmt.watts(c.idleW)) · en chauffe ≈ \(Fmt.watts(c.activeW))")
+                Text(tr("Au repos ≈ \(Fmt.watts(c.idleW)) · en chauffe ≈ \(Fmt.watts(c.activeW))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -91,12 +91,12 @@ struct BoilerCard: View {
             }
             .frame(height: 14)
             HStack {
-                Text("il y a 1 h")
+                Text(tr("il y a 1 h"))
                 Spacer()
-                Text("\(count) allumage\(count > 1 ? "s" : "")")
+                Text(tr("\(count) allumage\(count > 1 ? "s" : "")"))
                     .fontWeight(.bold)
                 Spacer()
-                Text("maintenant")
+                Text(tr("maintenant"))
             }
             .font(.caption2)
             .foregroundStyle(NeoStyle.ink3)

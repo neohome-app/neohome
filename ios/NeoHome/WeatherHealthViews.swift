@@ -13,26 +13,26 @@ struct WeatherView: View {
                 WeatherTopCards(w: w, day: selected)
                 outlook(w)
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionTitle("Heure par heure", subtitle: selected == 0 ? "les prochaines heures" : DayLabel.relative(w.daily[selected].date, index: selected))
+                    SectionTitle(tr("Heure par heure"), subtitle: selected == 0 ? tr("les prochaines heures") : DayLabel.relative(w.daily[selected].date, index: selected))
                     let strip = dayHours(w)
                     if strip.isEmpty {
-                        Text("Pas de détail heure par heure pour ce jour.").font(.subheadline).foregroundStyle(NeoStyle.ink2)
+                        Text(tr("Pas de détail heure par heure pour ce jour.")).font(.subheadline).foregroundStyle(NeoStyle.ink2)
                     } else {
                         WeatherHourStrip(hours: strip)
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionTitle("\(w.daily.count) jours", subtitle: "touche un jour pour son détail")
+                    SectionTitle(tr("\(w.daily.count) jours"), subtitle: tr("touche un jour pour son détail"))
                     WeatherDayTiles(days: w.daily, selected: $selected)
                 }
                 if !hours(w).isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle("Prochaines 48 heures")
+                        SectionTitle(tr("Prochaines 48 heures"))
                         WeatherHoursChart(hours: hours(w))
                     }
                     .neoCard()
                 }
-                Text("Prévisions \(w.model ?? "Open-Meteo") via Open-Meteo\(w.fetchedAt.map { ", mises à jour à \(Fmt.time(Fmt.date(ms: $0)))" } ?? "").")
+                Text(tr("Prévisions \(w.model ?? "Open-Meteo") via Open-Meteo\(w.fetchedAt.map { tr(", mises à jour à \(Fmt.time(Fmt.date(ms: $0)))") } ?? "")."))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -41,10 +41,10 @@ struct WeatherView: View {
                     Task { @MainActor in await load() }
                 }
             } else if !model.offline {
-                LoadingNote(text: "Lecture des prévisions…")
+                LoadingNote(text: tr("Lecture des prévisions…"))
             }
         }
-        .navigationTitle("Météo")
+        .navigationTitle(tr("Météo"))
         .refreshable { await load() }
         .task { await load() }
     }
@@ -108,15 +108,17 @@ struct WeatherView: View {
     private func outlookText(_ w: WeatherReport, frost: [WeatherDayValue], snow: Double) -> String {
         var text = ""
         if !frost.isEmpty {
-            text += "Gel prévu \(frost.count) jour\(frost.count > 1 ? "s" : "") sur 7"
+            text += tr("Gel prévu \(frost.count) jour\(frost.count > 1 ? "s" : "") sur 7")
             if let coldest = w.outlook?.coldest, let tmin = coldest.tmin {
                 let index = w.daily.firstIndex(where: { $0.date == coldest.date }) ?? 2
-                text += ", jusqu'à \(Fmt.degrees(tmin)) (\(DayLabel.relative(coldest.date, index: index).lowercased()))"
+                let day = DayLabel.relative(coldest.date, index: index)
+                // En anglais, le jour de la semaine garde sa majuscule.
+                text += tr(", jusqu'à \(Fmt.degrees(tmin)) (\(L10n.lang == "en" && index > 1 ? day : midSentence(day)))")
             }
             text += ". "
         }
-        if snow > 0 { text += "Neige attendue : environ \(Fmt.number(snow, compact: true)) cm. " }
-        return text + "Pense au hors-gel si la maison reste vide."
+        if snow > 0 { text += tr("Neige attendue : environ \(Fmt.number(snow, compact: true)) cm. ") }
+        return text + tr("Pense au hors-gel si la maison reste vide.")
     }
 }
 
@@ -132,9 +134,9 @@ struct HealthView: View {
     }
 
     private let groups = [
-        HealthGroup(id: "appareils", label: "Appareils", empty: "Tous les appareils répondent et aucune pile n'est faible."),
-        HealthGroup(id: "liaisons", label: "Liaisons", empty: "Rien à signaler."),
-        HealthGroup(id: "systeme", label: "Système", empty: "Rien à signaler."),
+        HealthGroup(id: "appareils", label: tr("Appareils"), empty: tr("Tous les appareils répondent et aucune pile n'est faible.")),
+        HealthGroup(id: "liaisons", label: tr("Liaisons"), empty: tr("Rien à signaler.")),
+        HealthGroup(id: "systeme", label: tr("Système"), empty: tr("Rien à signaler.")),
     ]
 
     var body: some View {
@@ -144,11 +146,11 @@ struct HealthView: View {
                 let batteries = r.batteries ?? []
                 if !batteries.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionTitle("Piles à changer")
+                        SectionTitle(tr("Piles à changer"))
                         ForEach(batteries) { b in
                             NavigationLink(value: Route.device(b.deviceId)) {
                                 CardRow(symbol: "battery.25", tint: b.urgent == true ? NeoStyle.alert : NeoStyle.amber, title: b.name,
-                                        subtitle: [b.room, b.what, b.rechargeable == true ? "à recharger (câble USB)" : nil].compactMap { $0 }.joined(separator: " · ")) {
+                                        subtitle: [b.room, b.what, b.rechargeable == true ? tr("à recharger (câble USB)") : nil].compactMap { $0 }.joined(separator: " · ")) {
                                     Pill(text: "\(Int(b.value.rounded())) %", color: b.urgent == true ? NeoStyle.alert : NeoStyle.amber)
                                 }
                             }
@@ -169,10 +171,10 @@ struct HealthView: View {
                     }
                 }
             } else if !model.offline {
-                LoadingNote(text: "Vérification…")
+                LoadingNote(text: tr("Vérification…"))
             }
         }
-        .navigationTitle("Santé")
+        .navigationTitle(tr("Santé"))
         .refreshable { await load(quiet: false) }
         .task { await load(quiet: report != nil) }
     }
@@ -195,11 +197,11 @@ struct HealthView: View {
                 Text(r.summary)
                     .font(NeoStyle.display(.title3))
                     .foregroundStyle(NeoStyle.ink)
-                Text(r.issues == 0 ? "Rien à faire pour l'instant." : "Le plus urgent est en haut de chaque liste, avec ce qu'il faut faire.")
+                Text(r.issues == 0 ? tr("Rien à faire pour l'instant.") : tr("Le plus urgent est en haut de chaque liste, avec ce qu'il faut faire."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Vérifié à \(Fmt.time(Fmt.date(ms: r.at)))")
+                Text(tr("Vérifié à \(Fmt.time(Fmt.date(ms: r.at)))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -215,16 +217,16 @@ struct HealthRow: View {
 
     private var word: String? {
         switch item.level {
-        case "info": return "À savoir"
-        case "warn": return "À regarder"
-        case "alert": return "Urgent"
+        case "info": return tr("À savoir")
+        case "warn": return tr("À regarder")
+        case "alert": return tr("Urgent")
         default: return nil
         }
     }
 
     var body: some View {
         CardRow(symbol: LevelStyle.symbol(item.level), tint: LevelStyle.color(item.level), title: item.title,
-                subtitle: item.detail + (item.action.map { "\nÀ faire : \($0)" } ?? "")) {
+                subtitle: item.detail + (item.action.map { tr("\nÀ faire : \($0)") } ?? "")) {
             if let word {
                 Pill(text: word, color: LevelStyle.color(item.level))
             }

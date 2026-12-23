@@ -147,7 +147,7 @@ struct ZigbeeNetworkInfo: Decodable, Equatable, Identifiable {
 
     /// « Principal », « Garage »…
     var name: String {
-        guard let label, !label.isEmpty, label != "principal" else { return "Principal" }
+        guard let label, !label.isEmpty, label != "principal" else { return tr("Principal") }
         return label.prefix(1).uppercased() + label.dropFirst()
     }
 
@@ -343,26 +343,26 @@ enum AddText {
     static let guideKey = "add-guide"
     static let facetsKey = "catalog-facets"
 
-    static let generic = "Sur l'appareil : 3 appuis rapides sur son bouton, ou un appui long de 5 secondes selon le modèle."
-    static let matterLead = "Laisse l'appareil sous tension, près de la box : NeoHome le rejoint en Bluetooth, lui donne le réseau de la maison, puis lit ce qu'il sait faire. Compte une à deux minutes."
-    static let matterHelp = "Scanne le QR code Matter de l'appareil (sur l'appareil, sa notice ou l'intérieur de sa boîte), ou tape le code à 11 chiffres imprimé dessous."
-    static let waitingInfo = "Ces appareils sont déjà reliés à NeoHome mais ne sont dans aucune pièce : ils n'apparaissent nulle part tant que tu ne les as pas rangés."
+    static let generic = tr("Sur l'appareil : 3 appuis rapides sur son bouton, ou un appui long de 5 secondes selon le modèle.")
+    static let matterLead = tr("Laisse l'appareil sous tension, près de la box : NeoHome le rejoint en Bluetooth, lui donne le réseau de la maison, puis lit ce qu'il sait faire. Compte une à deux minutes.")
+    static let matterHelp = tr("Scanne le QR code Matter de l'appareil (sur l'appareil, sa notice ou l'intérieur de sa boîte), ou tape le code à 11 chiffres imprimé dessous.")
+    static let waitingInfo = tr("Ces appareils sont déjà reliés à NeoHome mais ne sont dans aucune pièce : ils n'apparaissent nulle part tant que tu ne les as pas rangés.")
 
     /// Types proposés quand NeoHome s'est trompé, les plus courants d'abord.
     static let kinds: [KindChoice] = [
-        KindChoice(id: "plug", label: "Prise"),
-        KindChoice(id: "switch", label: "Interrupteur"),
-        KindChoice(id: "light", label: "Éclairage"),
-        KindChoice(id: "sensor", label: "Capteur"),
-        KindChoice(id: "contact", label: "Détecteur d'ouverture"),
-        KindChoice(id: "motion", label: "Détecteur de mouvement"),
-        KindChoice(id: "leak", label: "Détecteur de fuite d'eau"),
-        KindChoice(id: "smoke", label: "Détecteur de fumée"),
-        KindChoice(id: "trv", label: "Tête de radiateur"),
-        KindChoice(id: "thermostat", label: "Thermostat"),
-        KindChoice(id: "repeater", label: "Répéteur"),
-        KindChoice(id: "meter", label: "Compteur électrique"),
-        KindChoice(id: "other", label: "Autre"),
+        KindChoice(id: "plug", label: tr("Prise")),
+        KindChoice(id: "switch", label: tr("Interrupteur")),
+        KindChoice(id: "light", label: tr("Éclairage")),
+        KindChoice(id: "sensor", label: tr("Capteur")),
+        KindChoice(id: "contact", label: tr("Détecteur d'ouverture")),
+        KindChoice(id: "motion", label: tr("Détecteur de mouvement")),
+        KindChoice(id: "leak", label: tr("Détecteur de fuite d'eau")),
+        KindChoice(id: "smoke", label: tr("Détecteur de fumée")),
+        KindChoice(id: "trv", label: tr("Tête de radiateur")),
+        KindChoice(id: "thermostat", label: tr("Thermostat")),
+        KindChoice(id: "repeater", label: tr("Répéteur")),
+        KindChoice(id: "meter", label: tr("Compteur électrique")),
+        KindChoice(id: "other", label: tr("Autre")),
     ]
 
     static func kindLabel(_ kind: String, found: FoundDevice) -> String {
@@ -389,8 +389,8 @@ enum AddText {
 
     static func level(_ verified: Bool) -> String {
         verified
-            ? "Cet appareil a réellement été installé et utilisé avec NeoHome."
-            : "Ce modèle est connu : il devrait fonctionner, mais personne ne l'a encore essayé avec NeoHome."
+            ? tr("Cet appareil a réellement été installé et utilisé avec NeoHome.")
+            : tr("Ce modèle est connu : il devrait fonctionner, mais personne ne l'a encore essayé avec NeoHome.")
     }
 
     static func linkLabel(_ link: String) -> String {
@@ -403,7 +403,7 @@ enum AddText {
     }
 
     static func count(_ total: Int) -> String {
-        "\(total.formatted(.number.locale(Locale(identifier: "fr_FR")))) modèle\(total > 1 ? "s" : "")"
+        tr("\(total.formatted(.number.locale(L10n.locale))) modèle\(total > 1 ? "s" : "")")
     }
 
     /// Pictogramme d'un type du catalogue.
@@ -466,19 +466,19 @@ struct AddDeviceView: View {
                     }
                 }
                 if let state {
-                    foundSection("Trouvé à l'instant", state.fresh, info: nil)
-                    foundSection("Déjà connus, pas encore rangés", state.waiting, info: AddText.waitingInfo)
+                    foundSection(tr("Trouvé à l'instant"), state.fresh, info: nil)
+                    foundSection(tr("Déjà connus, pas encore rangés"), state.waiting, info: AddText.waitingInfo)
                 }
             }
             NavigationLink(value: Route.catalog) {
-                CardRow(symbol: "checklist", tint: NeoStyle.glacier, title: "Mon appareil est-il compatible ?",
-                        subtitle: facets.map { "\(AddText.count($0.total)) connus, \($0.verified) vérifiés" } ?? "Le catalogue du matériel connu") {
+                CardRow(symbol: "checklist", tint: NeoStyle.glacier, title: tr("Mon appareil est-il compatible ?"),
+                        subtitle: facets.map { tr("\(AddText.count($0.total)) connus, \($0.verified) vérifiés") } ?? tr("Le catalogue du matériel connu")) {
                     Chevron()
                 }
             }
             .buttonStyle(PressableStyle())
         }
-        .navigationTitle("Ajouter un appareil")
+        .navigationTitle(tr("Ajouter un appareil"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await watch() }
         // En revenant du catalogue, la recherche lancée là-bas s'affiche tout de suite.
@@ -530,16 +530,16 @@ struct AddDeviceView: View {
         VStack(spacing: 12) {
             AddGlyph(active: false)
             if let addedName {
-                Label("\(addedName) est dans la maison", systemImage: "checkmark.circle.fill")
+                Label(tr("\(addedName) est dans la maison"), systemImage: "checkmark.circle.fill")
                     .font(NeoStyle.display(.title3))
                     .foregroundStyle(NeoStyle.moss)
                     .multilineTextAlignment(.center)
             } else {
-                Text("Prépare ton appareil, puis lance la recherche")
+                Text(tr("Prépare ton appareil, puis lance la recherche"))
                     .font(NeoStyle.display(.title3))
                     .foregroundStyle(NeoStyle.ink)
                     .multilineTextAlignment(.center)
-                Text("Branche-le ou mets ses piles, et garde-le près de toi. Pas besoin de savoir comment il communique : NeoHome écoute tout en même temps.")
+                Text(tr("Branche-le ou mets ses piles, et garde-le près de toi. Pas besoin de savoir comment il communique : NeoHome écoute tout en même temps."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .multilineTextAlignment(.center)
@@ -551,7 +551,7 @@ struct AddDeviceView: View {
             Button {
                 start()
             } label: {
-                Label(addedName == nil ? "Chercher mon appareil" : "Ajouter un autre appareil", systemImage: "magnifyingglass")
+                Label(addedName == nil ? tr("Chercher mon appareil") : tr("Ajouter un autre appareil"), systemImage: "magnifyingglass")
             }
             .buttonStyle(NeoPrimaryButtonStyle())
             .disabled(working)
@@ -563,27 +563,27 @@ struct AddDeviceView: View {
     /// 1.27 — plusieurs clés Zigbee : sur laquelle écouter. Évite qu'une sonde rejoigne le réseau du garage.
     private var networkPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Sur quel réseau Zigbee ?")
+            Text(tr("Sur quel réseau Zigbee ?"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NeoStyle.ink)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(networks) { net in
-                        Button(net.online ? net.name : "\(net.name) (ne répond pas)") {
+                        Button(net.online ? net.name : tr("\(net.name) (ne répond pas)")) {
                             Haptics.tap()
                             zigbeeNetwork = net.id
                         }
                         .buttonStyle(NeoChipStyle(selected: zigbeeNetwork == net.id, tint: NeoStyle.ember))
                         .disabled(!net.online)
                     }
-                    Button("Tous") {
+                    Button(tr("Tous")) {
                         Haptics.tap()
                         zigbeeNetwork = ""
                     }
                     .buttonStyle(NeoChipStyle(selected: zigbeeNetwork.isEmpty, tint: NeoStyle.ember))
                 }
             }
-            Text("Choisis la clé la plus proche de l'appareil. Avec « Tous », il rejoint le réseau qu'il entend le mieux, pas forcément celui que tu attends.")
+            Text(tr("Choisis la clé la plus proche de l'appareil. Avec « Tous », il rejoint le réseau qu'il entend le mieux, pas forcément celui que tu attends."))
                 .font(.footnote)
                 .foregroundStyle(NeoStyle.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -595,7 +595,7 @@ struct AddDeviceView: View {
     private func listeningCard(_ current: AddState) -> some View {
         VStack(spacing: 12) {
             AddGlyph(active: true)
-            Text(current.fresh.isEmpty ? "NeoHome écoute…" : "Appareil trouvé")
+            Text(current.fresh.isEmpty ? tr("NeoHome écoute…") : tr("Appareil trouvé"))
                 .font(NeoStyle.display(.title3))
                 .foregroundStyle(NeoStyle.ink)
             Text(current.matterPairing ? AddText.matterLead : AddText.lead(guide))
@@ -610,7 +610,7 @@ struct AddDeviceView: View {
                         .font(.system(.title2, design: .rounded).weight(.bold))
                         .monospacedDigit()
                         .foregroundStyle(NeoStyle.ink)
-                        .accessibilityLabel("Temps restant")
+                        .accessibilityLabel(tr("Temps restant"))
                 }
             }
             if current.needsPin {
@@ -623,11 +623,11 @@ struct AddDeviceView: View {
                     .multilineTextAlignment(.center)
             }
             if !current.listeningNames.isEmpty {
-                Text("À l'écoute : \(current.listeningNames.joined(separator: " · "))")
+                Text(tr("À l'écoute : \(current.listeningNames.joined(separator: " · "))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
-            Button("Arrêter la recherche") {
+            Button(tr("Arrêter la recherche")) {
                 stop()
             }
             .buttonStyle(NeoChipStyle(selected: false))
@@ -640,7 +640,7 @@ struct AddDeviceView: View {
     /// Appareil Matter ou Thread : son QR code à scanner, ou son code à taper.
     private var matterCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Appareil Matter ou Thread", systemImage: "qrcode")
+            Label(tr("Appareil Matter ou Thread"), systemImage: "qrcode")
                 .font(.headline)
                 .foregroundStyle(NeoStyle.ink)
             Text(AddText.matterHelp)
@@ -651,7 +651,7 @@ struct AddDeviceView: View {
                 Haptics.tap()
                 scanning = true
             } label: {
-                Label("Scanner le QR code", systemImage: "qrcode.viewfinder")
+                Label(tr("Scanner le QR code"), systemImage: "qrcode.viewfinder")
             }
             .buttonStyle(NeoPrimaryButtonStyle())
             .disabled(working)
@@ -660,8 +660,8 @@ struct AddDeviceView: View {
                     .keyboardType(.numbersAndPunctuation)
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
-                    .accessibilityLabel("Code Matter à 11 chiffres")
-                Button("Appairer") {
+                    .accessibilityLabel(tr("Code Matter à 11 chiffres"))
+                Button(tr("Appairer")) {
                     if let code = MatterCode.parse(matterCode) { pair(code) }
                 }
                 .buttonStyle(NeoChipStyle(selected: true, tint: NeoStyle.ember))
@@ -690,7 +690,7 @@ struct AddDeviceView: View {
 
     private var pinField: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Cet appareil demande son code : les 5 premiers chiffres imprimés sur son étiquette.")
+            Text(tr("Cet appareil demande son code : les 5 premiers chiffres imprimés sur son étiquette."))
                 .font(.footnote)
                 .foregroundStyle(NeoStyle.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -698,8 +698,8 @@ struct AddDeviceView: View {
                 TextField("12345", text: $pin)
                     .keyboardType(.numberPad)
                     .textFieldStyle(.roundedBorder)
-                    .accessibilityLabel("Code de l'appareil")
-                Button("Envoyer") {
+                    .accessibilityLabel(tr("Code de l'appareil"))
+                Button(tr("Envoyer")) {
                     sendPin()
                 }
                 .buttonStyle(NeoChipStyle(selected: true, tint: NeoStyle.ember))
@@ -726,14 +726,14 @@ struct AddDeviceView: View {
                         CardRow(symbol: DeviceText.symbol(found.kind), tint: found.ready ? NeoStyle.moss : NeoStyle.ink3,
                                 title: found.title, subtitle: AddText.subtitle(found)) {
                             if found.isVerified {
-                                Pill(text: "Vérifié", color: NeoStyle.moss)
+                                Pill(text: tr("Vérifié"), color: NeoStyle.moss)
                             }
                             Chevron()
                         }
                     }
                     .buttonStyle(PressableStyle())
                     .disabled(!found.ready)
-                    .accessibilityHint(found.ready ? "Range l'appareil dans une pièce" : "L'appareil se présente encore")
+                    .accessibilityHint(found.ready ? tr("Range l'appareil dans une pièce") : tr("L'appareil se présente encore"))
                 }
             }
         }
@@ -783,7 +783,7 @@ struct AddDeviceView: View {
                 state = next
                 matterCode = ""
                 matterNote = MatterNote.afterStart(next)
-                model.show("Appairage lancé", isError: false)
+                model.show(tr("Appairage lancé"), isError: false)
                 Haptics.success()
             } catch {
                 // « Cet appareil est déjà relié » n'est pas une panne : le message reste sous le code.
@@ -804,7 +804,7 @@ struct AddDeviceView: View {
             do {
                 state = try await model.api.addPin(code)
                 pin = ""
-                model.show("Code envoyé", isError: false)
+                model.show(tr("Code envoyé"), isError: false)
                 Haptics.success()
             } catch {
                 model.report(error)
@@ -1014,11 +1014,11 @@ struct MatterScanSheet: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.black)
-                .navigationTitle("Scanner le code Matter")
+                .navigationTitle(tr("Scanner le code Matter"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Annuler") { dismiss() }
+                        Button(tr("Annuler")) { dismiss() }
                     }
                 }
         }
@@ -1033,7 +1033,7 @@ struct MatterScanSheet: View {
     @ViewBuilder
     private var content: some View {
         if failed {
-            message("La caméra n'est pas disponible sur cet appareil. Ferme cette fenêtre et tape le code à 11 chiffres.", settings: false)
+            message(tr("La caméra n'est pas disponible sur cet appareil. Ferme cette fenêtre et tape le code à 11 chiffres."), settings: false)
         } else if access == .authorized {
             QRScannerView(zoom: zoom, torch: torch, onRead: { text in read(text) }, onFailure: { failed = true })
                 .ignoresSafeArea(edges: .bottom)
@@ -1043,16 +1043,16 @@ struct MatterScanSheet: View {
                             ForEach(ScanZoom.steps, id: \.self) { step in
                                 Button(ScanZoom.label(step)) { zoom = step }
                                     .buttonStyle(NeoChipStyle(selected: zoom == step, tint: NeoStyle.ember))
-                                    .accessibilityLabel("Grossissement \(Int(step))")
+                                    .accessibilityLabel(tr("Grossissement \(Int(step))"))
                             }
                             Button {
                                 torch.toggle()
                             } label: {
-                                Label("Lampe", systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
+                                Label(tr("Lampe"), systemImage: torch ? "flashlight.on.fill" : "flashlight.off.fill")
                             }
                             .buttonStyle(NeoChipStyle(selected: torch, tint: NeoStyle.ember))
                         }
-                        Text(wrong ? "Ce QR code ne contient pas de code Matter. Cherche celui de l'appareil ou de sa boîte, près du logo Matter." : "Vise le QR code Matter, à une dizaine de centimètres : l'image fait le point toute seule. S'il reste flou, recule un peu ou change le grossissement.")
+                        Text(wrong ? tr("Ce QR code ne contient pas de code Matter. Cherche celui de l'appareil ou de sa boîte, près du logo Matter.") : tr("Vise le QR code Matter, à une dizaine de centimètres : l'image fait le point toute seule. S'il reste flou, recule un peu ou change le grossissement."))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Color.white)
                             .multilineTextAlignment(.center)
@@ -1065,7 +1065,7 @@ struct MatterScanSheet: View {
             ProgressView()
                 .tint(Color.white)
         } else {
-            message("NeoHome n'a pas accès à la caméra. Autorise-la dans les réglages de l'iPhone, ou tape le code à 11 chiffres.", settings: true)
+            message(tr("NeoHome n'a pas accès à la caméra. Autorise-la dans les réglages de l'iPhone, ou tape le code à 11 chiffres."), settings: true)
         }
     }
 
@@ -1081,7 +1081,7 @@ struct MatterScanSheet: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if settings {
-                Button("Ouvrir les réglages") {
+                Button(tr("Ouvrir les réglages")) {
                     if let url = URL(string: UIApplication.openSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
@@ -1148,14 +1148,14 @@ struct AdoptSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("Son nom")
+                        Text(tr("Son nom"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(NeoStyle.ink2)
-                        TextField("Nom de l'appareil", text: $name)
+                        TextField(tr("Nom de l'appareil"), text: $name)
                             .textFieldStyle(.roundedBorder)
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Sa pièce")
+                        Text(tr("Sa pièce"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(NeoStyle.ink2)
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 8)], spacing: 8) {
@@ -1170,7 +1170,7 @@ struct AdoptSheet: View {
                         }
                     }
                     HStack {
-                        Text("Reconnu comme")
+                        Text(tr("Reconnu comme"))
                             .foregroundStyle(NeoStyle.ink2)
                         Spacer()
                         Menu {
@@ -1189,13 +1189,13 @@ struct AdoptSheet: View {
                             }
                             .foregroundStyle(NeoStyle.ink)
                         }
-                        .accessibilityHint("Change le type si NeoHome s'est trompé")
+                        .accessibilityHint(tr("Change le type si NeoHome s'est trompé"))
                     }
                     .font(.subheadline)
                     Button {
                         add()
                     } label: {
-                        Text(sending ? "Ajout…" : "Ajouter à la maison")
+                        Text(sending ? tr("Ajout…") : tr("Ajouter à la maison"))
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
                     .disabled(!canAdd)
@@ -1207,7 +1207,7 @@ struct AdoptSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Plus tard") { dismiss() }
+                    Button(tr("Plus tard")) { dismiss() }
                 }
             }
             .onAppear {
@@ -1224,7 +1224,7 @@ struct AdoptSheet: View {
             do {
                 let device = try await model.api.addAdopt(request)
                 Haptics.success()
-                model.show("\(device.name) est dans la maison", isError: false)
+                model.show(tr("\(device.name) est dans la maison"), isError: false)
                 await model.loadDevices(quiet: true)
                 await model.refresh()
                 onAdded(device.name)
@@ -1261,10 +1261,10 @@ struct CatalogView: View {
             filters
             if cards.isEmpty {
                 if loaded {
-                    EmptyNote(symbol: "magnifyingglass", title: "Aucun modèle ne correspond",
-                              text: "Ça ne veut pas dire qu'il ne marchera pas : beaucoup d'appareils se font reconnaître tout seuls.")
+                    EmptyNote(symbol: "magnifyingglass", title: tr("Aucun modèle ne correspond"),
+                              text: tr("Ça ne veut pas dire qu'il ne marchera pas : beaucoup d'appareils se font reconnaître tout seuls."))
                 } else if !model.offline {
-                    LoadingNote(text: "Lecture du catalogue…")
+                    LoadingNote(text: tr("Lecture du catalogue…"))
                 }
             } else {
                 Text(AddText.count(total))
@@ -1278,14 +1278,14 @@ struct CatalogView: View {
                             CardRow(symbol: AddText.symbol(card.type), tint: card.isVerified ? NeoStyle.moss : NeoStyle.ink2,
                                     title: "\(card.brand) \(card.model)",
                                     subtitle: "\(card.description) · \(card.typeLabel) · \(AddText.linkLabel(card.link))") {
-                                Pill(text: card.isVerified ? "Vérifié" : "Compatible", color: card.isVerified ? NeoStyle.moss : NeoStyle.ink2)
+                                Pill(text: card.isVerified ? tr("Vérifié") : tr("Compatible"), color: card.isVerified ? NeoStyle.moss : NeoStyle.ink2)
                             }
                         }
                         .buttonStyle(PressableStyle())
                     }
                 }
                 if cards.count < total {
-                    Button("Afficher plus") {
+                    Button(tr("Afficher plus")) {
                         more()
                     }
                     .buttonStyle(NeoChipStyle(selected: false))
@@ -1293,10 +1293,10 @@ struct CatalogView: View {
                 }
             }
         }
-        .navigationTitle("Matériel compatible")
+        .navigationTitle(tr("Matériel compatible"))
         .navigationBarTitleDisplayMode(.inline)
         // Chercher est le geste principal de cet écran : le champ reste visible, sans avoir à tirer la liste.
-        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: "Marque, référence, « prise »…")
+        .searchable(text: $text, placement: .navigationBarDrawer(displayMode: .always), prompt: tr("Marque, référence, « prise »…"))
         .task(id: query) { await search() }
         .task { await loadFacets() }
         .sheet(item: $detail) { item in
@@ -1314,11 +1314,11 @@ struct CatalogView: View {
                     Haptics.tap()
                     verifiedOnly.toggle()
                 } label: {
-                    Label("Vérifiés", systemImage: "checkmark.seal.fill")
+                    Label(tr("Vérifiés"), systemImage: "checkmark.seal.fill")
                 }
                 .buttonStyle(NeoChipStyle(selected: verifiedOnly, tint: NeoStyle.moss))
                 .fixedSize()
-                Button("Tout") {
+                Button(tr("Tout")) {
                     Haptics.tap()
                     type = nil
                 }
@@ -1401,7 +1401,7 @@ struct CatalogDetailSheet: View {
                     HStack(spacing: 6) {
                         Pill(text: detail.typeLabel)
                         Pill(text: AddText.linkLabel(detail.link))
-                        Pill(text: detail.isVerified ? "Vérifié" : "Compatible", color: detail.isVerified ? NeoStyle.moss : NeoStyle.ink2)
+                        Pill(text: detail.isVerified ? tr("Vérifié") : tr("Compatible"), color: detail.isVerified ? NeoStyle.moss : NeoStyle.ink2)
                     }
                     Text(AddText.level(detail.isVerified))
                         .font(.subheadline)
@@ -1415,7 +1415,7 @@ struct CatalogDetailSheet: View {
                     }
                     if !detail.capabilities.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            SectionTitle("Ce qu'il sait faire")
+                            SectionTitle(tr("Ce qu'il sait faire"))
                             Text(detail.capabilities.joined(separator: " · "))
                                 .font(.subheadline)
                                 .foregroundStyle(NeoStyle.ink)
@@ -1423,7 +1423,7 @@ struct CatalogDetailSheet: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionTitle("Pour l'ajouter")
+                        SectionTitle(tr("Pour l'ajouter"))
                         ForEach(Array(detail.howTo.enumerated()), id: \.offset) { index, step in
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
                                 Text("\(index + 1).")
@@ -1437,7 +1437,7 @@ struct CatalogDetailSheet: View {
                         }
                     }
                     if let maker = detail.pairing.manufacturer, !maker.isEmpty {
-                        DisclosureGroup("Notice du fabricant (en anglais)", isExpanded: $makerOpen) {
+                        DisclosureGroup(tr("Notice du fabricant (en anglais)"), isExpanded: $makerOpen) {
                             Text(maker)
                                 .font(.footnote)
                                 .foregroundStyle(NeoStyle.ink2)
@@ -1451,7 +1451,7 @@ struct CatalogDetailSheet: View {
                         Button {
                             start()
                         } label: {
-                            Label("Ajouter cet appareil", systemImage: "plus")
+                            Label(tr("Ajouter cet appareil"), systemImage: "plus")
                         }
                         .buttonStyle(NeoPrimaryButtonStyle())
                         .disabled(working)
@@ -1464,7 +1464,7 @@ struct CatalogDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Fermer") { dismiss() }
+                    Button(tr("Fermer")) { dismiss() }
                 }
             }
         }
@@ -1495,26 +1495,26 @@ struct CatalogDetailSheet: View {
 
 extension DemoAPI {
     private static let demoCatalog: [CatalogDetail] = [
-        CatalogDetail(id: "zwave:0148:0003:0001", link: "zwave", brand: "Eurotronic", model: "Spirit", description: "Thermostatic Valve", type: "heating", typeLabel: "Chauffage", level: "verified",
+        CatalogDetail(id: "zwave:0148:0003:0001", link: "zwave", brand: "Eurotronic", model: "Spirit", description: "Thermostatic Valve", type: "heating", typeLabel: tr("Chauffage"), level: "verified",
                       capabilities: [], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil),
-                      notes: "Tête thermostatique : consigne, température mesurée, ouverture de la vanne, pile.", verifiedSince: "2026-11-20"),
-        CatalogDetail(id: "zwave:010f:0602:1001", link: "zwave", brand: "Fibaro", model: "FGWP-102", description: "Metered Wall Plug Switch", type: "plug", typeLabel: "Prise", level: "verified",
-                      capabilities: [], pairing: CatalogPairing(steps: demoSteps, ours: "Appuie 3 fois rapidement sur le bouton B, sur le boîtier de la prise.", manufacturer: "Triple click the B-button located on the Plug's casing."),
-                      notes: "Prise avec mesure de la consommation.", verifiedSince: "2026-11-20"),
-        CatalogDetail(id: "zigbee:sonoff:snzb-02d", link: "zigbee", brand: "SONOFF", model: "SNZB-02D", description: "Temperature and humidity sensor with screen", type: "sensor", typeLabel: "Capteur", level: "verified",
-                      capabilities: ["Température", "Humidité", "Pile"], pairing: CatalogPairing(steps: demoSteps, ours: "Garde le bouton à l'arrière appuyé 5 secondes, jusqu'à ce que le symbole de signal clignote à l'écran.", manufacturer: nil),
-                      notes: "Thermomètre à écran, sonde de référence d'une pièce.", verifiedSince: "2026-11-20"),
-        CatalogDetail(id: "zigbee:ikea:e2206", link: "zigbee", brand: "IKEA", model: "E2206", description: "INSPELNING smart plug (EU)", type: "plug", typeLabel: "Prise", level: "compatible",
-                      capabilities: ["Marche / arrêt", "Puissance", "Consommation"], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil), notes: nil, verifiedSince: nil),
-        CatalogDetail(id: "zigbee:philips:9290012573a", link: "zigbee", brand: "Philips", model: "9290012573A", description: "Hue white and color ambiance E27", type: "light", typeLabel: "Éclairage", level: "compatible",
-                      capabilities: ["Marche / arrêt", "Variation", "Couleur", "Blanc chaud / froid"], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil), notes: nil, verifiedSince: nil),
-        CatalogDetail(id: "zigbee:aqara:mccgq11lm", link: "zigbee", brand: "Aqara", model: "MCCGQ11LM", description: "Door and window sensor", type: "contact", typeLabel: "Ouverture", level: "compatible",
-                      capabilities: ["Ouvert / fermé", "Pile"], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil), notes: nil, verifiedSince: nil),
+                      notes: tr("Tête thermostatique : consigne, température mesurée, ouverture de la vanne, pile."), verifiedSince: "2026-11-20"),
+        CatalogDetail(id: "zwave:010f:0602:1001", link: "zwave", brand: "Fibaro", model: "FGWP-102", description: "Metered Wall Plug Switch", type: "plug", typeLabel: tr("Prise"), level: "verified",
+                      capabilities: [], pairing: CatalogPairing(steps: demoSteps, ours: tr("Appuie 3 fois rapidement sur le bouton B, sur le boîtier de la prise."), manufacturer: "Triple click the B-button located on the Plug's casing."),
+                      notes: tr("Prise avec mesure de la consommation."), verifiedSince: "2026-11-20"),
+        CatalogDetail(id: "zigbee:sonoff:snzb-02d", link: "zigbee", brand: "SONOFF", model: "SNZB-02D", description: "Temperature and humidity sensor with screen", type: "sensor", typeLabel: tr("Capteur"), level: "verified",
+                      capabilities: [tr("Température"), tr("Humidité"), tr("Pile")], pairing: CatalogPairing(steps: demoSteps, ours: tr("Garde le bouton à l'arrière appuyé 5 secondes, jusqu'à ce que le symbole de signal clignote à l'écran."), manufacturer: nil),
+                      notes: tr("Thermomètre à écran, sonde de référence d'une pièce."), verifiedSince: "2026-11-20"),
+        CatalogDetail(id: "zigbee:ikea:e2206", link: "zigbee", brand: "IKEA", model: "E2206", description: "INSPELNING smart plug (EU)", type: "plug", typeLabel: tr("Prise"), level: "compatible",
+                      capabilities: [tr("Marche / arrêt"), tr("Puissance"), tr("Consommation")], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil), notes: nil, verifiedSince: nil),
+        CatalogDetail(id: "zigbee:philips:9290012573a", link: "zigbee", brand: "Philips", model: "9290012573A", description: "Hue white and color ambiance E27", type: "light", typeLabel: tr("Éclairage"), level: "compatible",
+                      capabilities: [tr("Marche / arrêt"), tr("Variation"), tr("Couleur"), tr("Blanc chaud / froid")], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil), notes: nil, verifiedSince: nil),
+        CatalogDetail(id: "zigbee:aqara:mccgq11lm", link: "zigbee", brand: "Aqara", model: "MCCGQ11LM", description: "Door and window sensor", type: "contact", typeLabel: tr("Ouverture"), level: "compatible",
+                      capabilities: [tr("Ouvert / fermé"), tr("Pile")], pairing: CatalogPairing(steps: demoSteps, ours: nil, manufacturer: nil), notes: nil, verifiedSince: nil),
     ]
 
     private static let demoSteps = [
-        "Appuie sur « Ajouter cet appareil » : NeoHome se met à l'écoute.",
-        "Sur l'appareil, appuie 3 fois rapidement sur son bouton (pour la plupart des modèles).",
+        tr("Appuie sur « Ajouter cet appareil » : NeoHome se met à l'écoute."),
+        tr("Sur l'appareil, appuie 3 fois rapidement sur son bouton (pour la plupart des modèles)."),
     ]
 
     private var demoAddState: AddState {
@@ -1522,7 +1522,7 @@ extension DemoAPI {
         let nowMs = Double(Fmt.ms(Date()))
         var found: [FoundDevice] = []
         if demoSearching && !demoDevices.contains(where: { $0.id == "plug-bureau" }) {
-            found.append(FoundDevice(ref: "zwave:22", link: "zwave", title: "Fibaro Wall Plug", kind: "plug", kindLabel: "Prise", suggestedName: "Prise bureau",
+            found.append(FoundDevice(ref: "zwave:22", link: "zwave", title: "Fibaro Wall Plug", kind: "plug", kindLabel: tr("Prise"), suggestedName: tr("Prise bureau"),
                                      ready: true, fresh: true, catalog: CatalogRef(id: "zwave:010f:0602:1001", level: "verified"), note: nil))
         }
         return AddState(active: demoSearching, startedAt: demoSearching ? nowMs - 45_000 : nil, endsAt: demoSearching ? nowMs + 195_000 : nil,
@@ -1578,17 +1578,17 @@ extension DemoAPI {
 
     func catalogFacets() async throws -> CatalogFacets {
         CatalogFacets(total: 8215, verified: 7, types: [
-            CatalogTypeFacet(type: "heating", label: "Chauffage", count: 442),
-            CatalogTypeFacet(type: "plug", label: "Prise", count: 566),
-            CatalogTypeFacet(type: "light", label: "Éclairage", count: 2417),
-            CatalogTypeFacet(type: "sensor", label: "Capteur", count: 458),
-            CatalogTypeFacet(type: "contact", label: "Ouverture", count: 292),
+            CatalogTypeFacet(type: "heating", label: tr("Chauffage"), count: 442),
+            CatalogTypeFacet(type: "plug", label: tr("Prise"), count: 566),
+            CatalogTypeFacet(type: "light", label: tr("Éclairage"), count: 2417),
+            CatalogTypeFacet(type: "sensor", label: tr("Capteur"), count: 458),
+            CatalogTypeFacet(type: "contact", label: tr("Ouverture"), count: 292),
         ])
     }
 
     func catalogItem(_ id: String) async throws -> CatalogDetail {
         guard let item = Self.demoCatalog.first(where: { $0.id == id }) else {
-            throw APIError.server(status: 404, message: "Fiche inconnue")
+            throw APIError.server(status: 404, message: tr("Fiche inconnue"))
         }
         return item
     }

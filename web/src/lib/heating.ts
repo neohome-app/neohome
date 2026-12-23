@@ -122,7 +122,7 @@ export function when(t: number, now = Date.now()) {
       : d.toDateString() === tomorrow.toDateString()
         ? tr("demain ")
         : far
-          ? `le ${d.toLocaleDateString(locale, { day: "numeric", month: "long" })} `
+          ? tr("le {d} ", { d: d.toLocaleDateString(locale, { day: "numeric", month: "long" }) })
           : `${d.toLocaleDateString(locale, { weekday: "long" })} `;
   return tr("{day}à {t}", { day, t: hm(t) });
 }

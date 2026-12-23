@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tr } from "../lib/i18n";
+  import { tr, locale } from "../lib/i18n";
   import { ArrowLeft, BatteryCharging, BatteryFull, BatteryMedium, BatteryWarning, GripVertical, Lock, LockOpen, Radio, TrendingDown, TrendingUp, Unplug, ChevronRight, Pencil } from "@lucide/svelte";
   import { flip } from "svelte/animate";
   import Chart from "../components/Chart.svelte";
@@ -191,7 +191,7 @@
     <div class="grow">
       <h1>{r.name}</h1>
       <p class="muted">
-        {[r.floor, `${r.devices} appareil${r.devices > 1 ? "s" : ""}`, r.temperatureAt ? tr("mesuré {temperatureAt}", { temperatureAt: ago(r.temperatureAt) }) : null].filter(Boolean).join(" · ")}
+        {[r.floor, tr("{n} appareil{v}", { n: r.devices, v: r.devices > 1 ? "s" : "" }), r.temperatureAt ? tr("mesuré {temperatureAt}", { temperatureAt: ago(r.temperatureAt) }) : null].filter(Boolean).join(" · ")}
         {#if present}<span class="chip here"><i aria-hidden="true"></i> {tr("présence")}</span>{/if}
         {#if lit}<span class="chip glow">{litSummary(glance)}</span>{/if}
       </p>
@@ -338,7 +338,7 @@
               <B size={15} /> {b.label} <b>{b.value} %</b>
               {#if b.label === "Batterie" && trend}
                 {@const T = trend === "up" ? TrendingUp : TrendingDown}
-                <span class="trend {trend}" title="{(d.batteryTrend?.delta ?? 0) > 0 ? '+' : ''}{d.batteryTrend?.delta} % depuis {new Date(d.batteryTrend?.from ?? 0).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}"><T size={14} /></span>
+                <span class="trend {trend}" title={tr("{v} % depuis {t}", { v: `${(d.batteryTrend?.delta ?? 0) > 0 ? "+" : ""}${d.batteryTrend?.delta}`, t: new Date(d.batteryTrend?.from ?? 0).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) })}><T size={14} /></span>
               {/if}
             </span>
           {/each}

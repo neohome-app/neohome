@@ -170,7 +170,7 @@ final class AppModel {
         guard let link = ConnectLink(url: url) else { return }
         if phase == .ready, !isDemo {
             if ServerAddress.same(serverAddress, link.server.absoluteString) {
-                show("Tu es déjà connecté à cette maison.", isError: false)
+                show(tr("Tu es déjà connecté à cette maison."), isError: false)
                 return
             }
             // Une autre maison : si elle est déjà connue on y passe, sinon on l'ajoute (la maison en cours reste dans la liste).
@@ -277,7 +277,7 @@ final class AppModel {
             try await live.join(token: link.token)
             let auth = try await live.authStatus()
             guard let user = auth.user, auth.loggedIn else {
-                loginError = auth.error ?? "La connexion n'a pas abouti. Demande un nouveau QR code."
+                loginError = auth.error ?? tr("La connexion n'a pas abouti. Demande un nouveau QR code.")
                 phase = .login
                 return
             }
@@ -314,7 +314,7 @@ final class AppModel {
         }
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedEmail.isEmpty, !password.isEmpty else {
-            loginError = "Indique ton e-mail et ton mot de passe."
+            loginError = tr("Indique ton e-mail et ton mot de passe.")
             return
         }
         busy = true
@@ -328,11 +328,11 @@ final class AppModel {
             }
             let auth = try await live.authStatus()
             guard let user = auth.user, auth.loggedIn else {
-                loginError = auth.error ?? "La connexion n'a pas abouti. Réessaie."
+                loginError = auth.error ?? tr("La connexion n'a pas abouti. Réessaie.")
                 return
             }
             if user.role == "tablet" {
-                loginError = "Ce compte est une tablette murale : elle se connecte avec son lien, pas ici."
+                loginError = tr("Ce compte est une tablette murale : elle se connecte avec son lien, pas ici.")
                 return
             }
             api = live
@@ -364,7 +364,7 @@ final class AppModel {
         }
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmedEmail.isEmpty else {
-            loginError = "Indique ton e-mail : c'est là que le lien part."
+            loginError = tr("Indique ton e-mail : c'est là que le lien part.")
             return nil
         }
         busy = true
@@ -469,7 +469,7 @@ final class AppModel {
         SnapshotCache.clear()
         SessionStore.lastUser = nil
         user = nil
-        loginError = message.isEmpty || message == "Connexion requise" ? "Ta session a expiré : reconnecte-toi." : message
+        loginError = message.isEmpty || message == tr("Connexion requise") ? tr("Ta session a expiré : reconnecte-toi.") : message
         phase = .login
     }
 
@@ -526,7 +526,7 @@ final class AppModel {
             busy = false
             notifications = []
             notificationsLoaded = true
-            show("\(removed) alerte\(removed > 1 ? "s" : "") effacée\(removed > 1 ? "s" : "")", isError: false)
+            show(tr("\(removed) alerte\(removed > 1 ? "s" : "") effacée\(removed > 1 ? "s" : "")"), isError: false)
             Haptics.success()
             await refresh()
         } catch {
@@ -622,9 +622,9 @@ final class AppModel {
     func setMode(_ kind: HouseModeKind) async {
         let message: String
         switch kind {
-        case .home: message = "Mode Présent : chaque pièce reprend son planning"
-        case .away: message = "Mode Absent : toutes les pièces en Éco"
-        case .frost: message = "Mode Hors-gel : toute la maison protégée du gel"
+        case .home: message = tr("Mode Présent : chaque pièce reprend son planning")
+        case .away: message = tr("Mode Absent : toutes les pièces en Éco")
+        case .frost: message = tr("Mode Hors-gel : toute la maison protégée du gel")
         }
         // Le bouton change tout de suite ; si le serveur refuse, il revient à sa place.
         guard pendingMode == nil else { return }
@@ -651,13 +651,13 @@ final class AppModel {
     /// Arrivée prévue : la maison reste en Hors-gel (ou Absent) jusqu'au préchauffage.
     func planArrival(at date: Date, waitingIn kind: HouseModeKind, preheatHours: Double) async {
         guard date > Date() else {
-            show("L'heure d'arrivée est déjà passée", isError: true)
+            show(tr("L'heure d'arrivée est déjà passée"), isError: true)
             Haptics.error()
             return
         }
         let minutes = Int((preheatHours * 60).rounded())
         let request = HouseModeRequest(mode: kind == .away ? "away" : "frost", arrival: Fmt.ms(date), preheatMinutes: minutes)
-        await perform("Arrivée prévue \(Fmt.when(date)) : préchauffage \(Fmt.number(preheatHours, compact: true)) h avant") {
+        await perform(tr("Arrivée prévue \(Fmt.when(date)) : préchauffage \(Fmt.number(preheatHours, compact: true)) h avant")) {
             _ = try await self.api.setHouseMode(request)
         }
     }
@@ -665,7 +665,7 @@ final class AppModel {
     /// Annule l'arrivée prévue : la maison reste dans son mode d'attente, la durée de préchauffage est gardée.
     func cancelArrival(_ current: HouseModeState) async {
         let request = HouseModeRequest(mode: current.mode, arrival: nil, preheatMinutes: current.preheatMinutes.map { Int($0.rounded()) })
-        await perform("Arrivée annulée : la maison reste en \(current.kind.label)") {
+        await perform(tr("Arrivée annulée : la maison reste en \(current.kind.label)")) {
             _ = try await self.api.setHouseMode(request)
         }
     }
@@ -680,7 +680,7 @@ final class AppModel {
     /// Confort, Éco… : le bouton s'allume tout de suite, et revient en arrière si l'envoi échoue.
     func applyPreset(room: String, _ preset: Preset) async {
         pendingPresets[room] = preset
-        await perform("\(preset.label) jusqu'au prochain créneau", blocking: false) {
+        await perform(tr("\(preset.label) jusqu'au prochain créneau"), blocking: false) {
             let view = try await self.api.setOverride(room: room, .preset(preset))
             self.roomViews[room] = view
         }
@@ -688,7 +688,7 @@ final class AppModel {
     }
 
     func backToProgram(room: String) async {
-        await perform("Retour au programme", blocking: false) {
+        await perform(tr("Retour au programme"), blocking: false) {
             let view = try await self.api.clearOverride(room: room)
             self.roomViews[room] = view
         }

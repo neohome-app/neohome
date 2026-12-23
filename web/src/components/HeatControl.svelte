@@ -113,7 +113,7 @@
       </div>
       {#if wanted !== null}<p class="faint small">{tr("Envoi dans un instant…")}</p>{/if}
       {#if pilot}
-        {#if pilot.manual}<p class="small">{tr("Consigne de la pièce :")} <b>{pilot.wanted.toLocaleString(locale)} °C</b> <span class="faint">(manuel)</span></p>{/if}
+        {#if pilot.manual}<p class="small">{tr("Consigne de la pièce :")} <b>{pilot.wanted.toLocaleString(locale)} °C</b> <span class="faint">{tr("(manuel)")}</span></p>{/if}
         <p class="faint small">{tr("Réglé par la sonde : − / + change la pièce, pas la tête. Tête à {raw}.", { raw: deg(raw) })}</p>
       {/if}
     {/if}

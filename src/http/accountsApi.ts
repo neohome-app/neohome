@@ -298,7 +298,7 @@ export function registerAccountsApi(app: FastifyInstance, ctx: AccountsContext) 
    */
   app.post("/api/auth/forgot", async (req, reply) => {
     try {
-      const b = z.object({ email: z.string().trim().max(200), langue: z.enum(["fr", "en", "de"]).optional() }).parse(req.body ?? {});
+      const b = z.object({ email: z.string().trim().max(200), langue: z.enum(["fr", "en", "de", "es"]).optional().catch(undefined) }).parse(req.body ?? {});
       const ip = ipOf(req);
       if (auth.limited("oubli", ip)) return reply.code(429).send({ error: "Trop de demandes. Réessaie dans un quart d'heure." });
       auth.recordFailure("oubli", ip);

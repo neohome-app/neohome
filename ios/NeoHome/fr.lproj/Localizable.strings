@@ -1,0 +1,10 @@
+/* Textes lus par iOS (Siri, Raccourcis). Le reste de l'appli passe par tr(), voir L10n.swift */
+"Maison en Présent" = "Maison en Présent";
+"Passe la maison en Présent : chaque pièce reprend son planning." = "Passe la maison en Présent : chaque pièce reprend son planning.";
+"Maison en Absent" = "Maison en Absent";
+"Passe la maison en Absent : toutes les pièces chauffées en Éco." = "Passe la maison en Absent : toutes les pièces chauffées en Éco.";
+"Maison en Hors-gel" = "Maison en Hors-gel";
+"Passe toute la maison en Hors-gel." = "Passe toute la maison en Hors-gel.";
+"Température de la maison" = "Température de la maison";
+"Donne la température moyenne dedans et celle de dehors." = "Donne la température moyenne dedans et celle de dehors.";
+"Température" = "Température";

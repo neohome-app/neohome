@@ -92,7 +92,7 @@
   <section class="panel pad">
     <h2>{tr("Assistant")}</h2>
     <p class="help">
-      {tr("L'assistant comprend seul les ordres simples. Pour le reste, une IA prend le relais : elle sert à l'appli web, à l'iPhone et à la télé. Elle ne fait que")} <b>proposer</b> {tr(": tu valides toujours. Ce qui part chez {v} : ta phrase et la liste des pièces, appareils et températures. Sans IA (ou si elle ne répond pas), la compréhension locale prend le relais en secours.", { v: WHO[s.provider] })}
+      {tr("L'assistant comprend seul les ordres simples. Pour le reste, une IA prend le relais : elle sert à l'appli web, à l'iPhone et à la télé. Elle ne fait que")} <b>{tr("proposer")}</b> {tr(": tu valides toujours. Ce qui part chez {v} : ta phrase et la liste des pièces, appareils et températures. Sans IA (ou si elle ne répond pas), la compréhension locale prend le relais en secours.", { v: WHO[s.provider] })}
     </p>
     <div class="grid">
       <label class="field"><span>{tr("Nom de l'assistant")}</span><input class="input" bind:value={s.name} maxlength="30" placeholder={tr("Assistant (ex. Jarvis)")} /></label>

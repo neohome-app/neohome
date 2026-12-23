@@ -131,7 +131,7 @@
       </div>
       <div class="set hcs">
         <span class="l">{tr("Heures creuses de ton compteur")}</span>
-        <label class="season"><span>{tr("Saison haute")} <em>1er nov. → 31 mars</em></span><input class="input" bind:value={hcWinterText} onchange={saveHc} placeholder={tr("même plages toute l'année")} /></label>
+        <label class="season"><span>{tr("Saison haute")} <em>{tr("1er nov. → 31 mars")}</em></span><input class="input" bind:value={hcWinterText} onchange={saveHc} placeholder={tr("même plages toute l'année")} /></label>
         <label class="season"><span>{hcWinterText.trim() ? tr("Saison basse") : tr("Toute l'année")} <em>{hcWinterText.trim() ? tr("1er avril → 31 oct.") : ""}</em></span><input class="input" bind:value={hcText} onchange={saveHc} placeholder="23:34-04:34, 14:34-17:34" /></label>
         <span class="hint">{tr("Sur ta facture ou ton espace Enedis (« plages heures creuses »). Plusieurs plages : sépare-les par une virgule.")}</span>
       </div>
@@ -143,13 +143,13 @@
       {#each [[tr("Aujourd'hui"), sim.now, sim.basis.kWh], ...(sim.withEv ? [[tr("Avec la Tesla"), sim.withEv, sim.basis.kWh + sim.withEv.kWh]] : [])] as [title, o, kwh] (title)}
         {@const opts = o as Record<K, Opt>}
         {@const win = best(opts)}
-        <h3 class="row-title">{title} <span class="faint">· {(kwh as number).toLocaleString(locale)} kWh/an</span></h3>
+        <h3 class="row-title">{title} <span class="faint">· {tr("{n} kWh/an", { n: (kwh as number).toLocaleString(locale) })}</span></h3>
         <div class="cards">
           {#each KEYS as k (k)}
             {@const diff = opts[k].total - opts.base.total}
             <div class="card" class:win={k === win} class:mine={st.option === k}>
               <span class="name">{#if k === win}<Trophy size={15} />{/if} {NAMES[k]}{#if st.option === k}<span class="mine-tag">{tr("ton contrat")}</span>{/if}</span>
-              <span class="total num">{eur(opts[k].total)}<small>/an</small></span>
+              <span class="total num">{eur(opts[k].total)}<small>{tr("/an")}</small></span>
               <span class="detail">{tr("{opts} d'énergie + {opts2} d'abonnement", { opts: eur(opts[k].energyCost), opts2: eur(opts[k].subscription) })}</span>
               {#if k !== "base"}<span class="diff" class:save={diff < 0} class:more={diff > 0}>{diff < 0 ? "−" : "+"}{tr("{abs} par rapport à Base", { abs: eur(Math.abs(diff)) })}</span>{/if}
             </div>

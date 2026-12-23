@@ -162,7 +162,7 @@
       {#if grid.length}
         <details class="stat grid-idx">
           <summary><span class="l">{tr("Répartition Enedis")}</span><span class="s">{tr("heures pleines / creuses, été / hiver")}</span></summary>
-          {#each grid as [k, v] (k)}<div class="gi"><span>{k.replace("Hiver / Saison Haute", "hiver").replace("Saison Basse", "été")}</span><b class="num">{Math.round(v.wh / 1000).toLocaleString(locale)} kWh</b></div>{/each}
+          {#each grid as [k, v] (k)}<div class="gi"><span>{k.replace("Hiver / Saison Haute", tr("hiver")).replace("Saison Basse", tr("été"))}</span><b class="num">{Math.round(v.wh / 1000).toLocaleString(locale)} kWh</b></div>{/each}
         </details>
       {/if}
     {/if}

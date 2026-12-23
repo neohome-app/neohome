@@ -37,7 +37,7 @@ struct AssistantView: View {
             inputBar
         }
         .background(AuroraBackground().ignoresSafeArea())
-        .navigationTitle("Assistant")
+        .navigationTitle(tr("Assistant"))
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if DemoMode.isActive, messages.count == 1, let first = ChatMessage.welcome.suggestions.first {
@@ -90,13 +90,13 @@ struct AssistantView: View {
         if card.type == "link" {
             if let route = route(card.href) {
                 NavigationLink(value: route) {
-                    Label(card.label ?? "Voir", systemImage: "arrow.right.circle.fill")
+                    Label(card.label ?? tr("Voir"), systemImage: "arrow.right.circle.fill")
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(NeoStyle.ember)
             } else if let href = card.href, let url = model.webURL(href) {
                 Link(destination: url) {
-                    Label(card.label ?? "Voir sur le site", systemImage: "safari")
+                    Label(card.label ?? tr("Voir sur le site"), systemImage: "safari")
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(NeoStyle.ember)
@@ -113,7 +113,7 @@ struct AssistantView: View {
                     .foregroundStyle(NeoStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let state {
-                    Text(state ? "Validé" : "Annulé")
+                    Text(state ? tr("Validé") : tr("Annulé"))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(state ? NeoStyle.moss : NeoStyle.ink3)
                 } else {
@@ -124,7 +124,7 @@ struct AssistantView: View {
                             Label(confirmLabel(card), systemImage: "checkmark")
                         }
                         .buttonStyle(NeoChipStyle(selected: true, tint: danger ? NeoStyle.alert : NeoStyle.ember))
-                        Button("Non") { refuse(index: index, messageId: message.id) }
+                        Button(tr("Non")) { refuse(index: index, messageId: message.id) }
                             .buttonStyle(NeoChipStyle(selected: false))
                     }
                     .disabled(model.busy || sending)
@@ -140,10 +140,10 @@ struct AssistantView: View {
 
     private func cardTitle(_ card: AssistantCard) -> String {
         switch card.type {
-        case "automation": return "SCÉNARIO PROPOSÉ"
-        case "boiler-alert": return "ALERTE CHAUDIÈRE"
-        case "gate": return "PORTE DE GARAGE"
-        default: return "ACTION"
+        case "automation": return tr("SCÉNARIO PROPOSÉ")
+        case "boiler-alert": return tr("ALERTE CHAUDIÈRE")
+        case "gate": return tr("PORTE DE GARAGE")
+        default: return tr("ACTION")
         }
     }
 
@@ -152,18 +152,18 @@ struct AssistantView: View {
         case "automation": return card.sentence ?? card.title ?? ""
         case "boiler-alert":
             guard let a = card.alert else { return card.title ?? "" }
-            return "Brûleur arrêté depuis plus de \(Fmt.number(a.hours, compact: true)) h" + (a.onlyWhenDemand ? " (quand la maison demande de la chaleur)" : "")
-        case "gate": return "\(card.name ?? "La porte") : elle s'ouvre si elle est fermée, et se ferme si elle est ouverte. Vérifie que rien ne gêne."
+            return tr("Brûleur arrêté depuis plus de \(Fmt.number(a.hours, compact: true)) h") + (a.onlyWhenDemand ? tr(" (quand la maison demande de la chaleur)") : "")
+        case "gate": return tr("\(card.name ?? tr("La porte")) : elle s'ouvre si elle est fermée, et se ferme si elle est ouverte. Vérifie que rien ne gêne.")
         default: return card.title ?? ""
         }
     }
 
     private func confirmLabel(_ card: AssistantCard) -> String {
         switch card.type {
-        case "automation": return "Créer le scénario"
-        case "boiler-alert": return "Activer l'alerte"
-        case "gate": return "Actionner la porte"
-        default: return card.confirm ?? "Faire maintenant"
+        case "automation": return tr("Créer le scénario")
+        case "boiler-alert": return tr("Activer l'alerte")
+        case "gate": return tr("Actionner la porte")
+        default: return card.confirm ?? tr("Faire maintenant")
         }
     }
 
@@ -188,7 +188,7 @@ struct AssistantView: View {
 
     private var inputBar: some View {
         HStack(spacing: 8) {
-            TextField(pending == nil ? "Ex. : mets la cuisine à 20 degrés" : "Ta réponse…", text: $text)
+            TextField(pending == nil ? tr("Ex. : mets la cuisine à 20 degrés") : tr("Ta réponse…"), text: $text)
                 .focused($focused)
                 .submitLabel(.send)
                 .onSubmit { submit() }
@@ -207,7 +207,7 @@ struct AssistantView: View {
             }
             .disabled(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .opacity(sending || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
-            .accessibilityLabel("Envoyer")
+            .accessibilityLabel(tr("Envoyer"))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
@@ -232,7 +232,7 @@ struct AssistantView: View {
             if let api = error as? APIError, case .unauthorized = api {
                 model.report(error)
             } else {
-                messages.append(ChatMessage(fromMe: false, text: "Oups : \(error.userMessage)"))
+                messages.append(ChatMessage(fromMe: false, text: tr("Oups : \(error.userMessage)")))
             }
         }
         sending = false
@@ -251,24 +251,24 @@ struct AssistantView: View {
             case "automation":
                 guard let draft = card.draft else { break }
                 let created = try await model.api.createAutomation(draft)
-                messages.append(ChatMessage(fromMe: false, text: "Scénario créé et activé : « \(created.name) ».",
-                                            cards: [AssistantCard(type: "link", label: "Voir les automatismes", href: "#/automatismes")]))
+                messages.append(ChatMessage(fromMe: false, text: tr("Scénario créé et activé : « \(created.name) »."),
+                                            cards: [AssistantCard(type: "link", label: tr("Voir les automatismes"), href: "#/automatismes")]))
             case "actions":
                 let result = try await model.api.runActions(card.actions ?? [])
                 let text = result.errors.isEmpty
-                    ? "C'est fait" + (result.done.isEmpty ? "." : " : \(result.done.joined(separator: ", ")).")
-                    : "\(result.done.count) fait, \(result.errors.count) en échec : \(result.errors.joined(separator: " ; "))"
+                    ? tr("C'est fait") + (result.done.isEmpty ? "." : " : \(result.done.joined(separator: ", ")).")
+                    : tr("\(result.done.count) fait, \(result.errors.count) en échec : \(result.errors.joined(separator: " ; "))")
                 messages.append(ChatMessage(fromMe: false, text: text))
             case "boiler-alert":
                 if let alert = card.alert {
                     try await model.api.saveBoilerAlert(alert)
-                    messages.append(ChatMessage(fromMe: false, text: "Alerte réglée : \(Fmt.number(alert.hours, compact: true)) h sans allumage."))
+                    messages.append(ChatMessage(fromMe: false, text: tr("Alerte réglée : \(Fmt.number(alert.hours, compact: true)) h sans allumage.")))
                 }
             case "gate":
                 if let id = card.deviceId {
                     model.busy = false
                     guard await model.pulseGate(device: id) else { return }
-                    messages.append(ChatMessage(fromMe: false, text: "\(card.name ?? "La porte") actionnée."))
+                    messages.append(ChatMessage(fromMe: false, text: tr("\(card.name ?? tr("La porte")) actionnée.")))
                 }
             default:
                 break
@@ -286,7 +286,7 @@ struct AssistantView: View {
     private func refuse(index: Int, messageId: UUID) {
         mark(messageId, index: index, false)
         pending = nil
-        messages.append(ChatMessage(fromMe: false, text: "D'accord, je ne fais rien. Reformule si tu veux autre chose."))
+        messages.append(ChatMessage(fromMe: false, text: tr("D'accord, je ne fais rien. Reformule si tu veux autre chose.")))
     }
 }
 
@@ -302,12 +302,12 @@ struct ChatMessage: Identifiable {
     static var welcome: ChatMessage {
         ChatMessage(
             fromMe: false,
-            text: "Bonjour 👋 Je suis l'assistant de la maison. Pose-moi une question ou dis-moi quoi faire, maintenant ou à heure fixe. Je te montre toujours ce que j'ai compris avant d'agir.",
+            text: tr("Bonjour 👋 Je suis l'assistant de la maison. Pose-moi une question ou dis-moi quoi faire, maintenant ou à heure fixe. Je te montre toujours ce que j'ai compris avant d'agir."),
             suggestions: [
-                "La chaudière fonctionne ?",
-                "Quelle température dans le salon ?",
-                "Tous les matins à 7 h, mets le salon à 20 degrés",
-                "Préviens-moi si le brûleur n'a pas démarré depuis 2 h",
+                tr("La chaudière fonctionne ?"),
+                tr("Quelle température dans le salon ?"),
+                tr("Tous les matins à 7 h, mets le salon à 20 degrés"),
+                tr("Préviens-moi si le brûleur n'a pas démarré depuis 2 h"),
             ]
         )
     }

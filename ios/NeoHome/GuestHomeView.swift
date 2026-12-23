@@ -22,13 +22,13 @@ struct GuestHomeView: View {
                             outsideCard(outside, temperature: t)
                         }
                         if home.control == false {
-                            Text("Le pilotage du chauffage est en pause : tes réglages seront appliqués dès qu'il reprendra.")
+                            Text(tr("Le pilotage du chauffage est en pause : tes réglages seront appliqués dès qu'il reprendra."))
                                 .font(.subheadline)
                                 .foregroundStyle(NeoStyle.amber)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         if home.rooms.isEmpty {
-                            Text("Aucune pièce ne t'est encore ouverte. Demande à ton hôte.")
+                            Text(tr("Aucune pièce ne t'est encore ouverte. Demande à ton hôte."))
                                 .foregroundStyle(NeoStyle.ink2)
                         }
                         ForEach(home.rooms) { room in
@@ -37,7 +37,7 @@ struct GuestHomeView: View {
                     } else if !model.offline {
                         HStack {
                             Spacer()
-                            ProgressView("Chargement…")
+                            ProgressView(tr("Chargement…"))
                                 .tint(NeoStyle.ember)
                                 .foregroundStyle(NeoStyle.ink2)
                             Spacer()
@@ -58,7 +58,7 @@ struct GuestHomeView: View {
                     } label: {
                         Image(systemName: "person.crop.circle")
                     }
-                    .accessibilityLabel("Profil et déconnexion")
+                    .accessibilityLabel(tr("Profil et déconnexion"))
                 }
             }
             .sheet(isPresented: $showSettings) {
@@ -68,9 +68,9 @@ struct GuestHomeView: View {
     }
 
     private var greeting: some View {
-        var text = "Bonjour \(model.user?.name ?? "")"
+        var text = tr("Bonjour \(model.user?.name ?? "")")
         if let to = model.guestHome?.validTo ?? model.user?.validTo {
-            text += " · ton accès est ouvert jusqu'au \(Fmt.longDate(Fmt.date(ms: to)))"
+            text += tr(" · ton accès est ouvert jusqu'au \(Fmt.longDate(Fmt.date(ms: to)))")
         }
         return Text(text)
             .font(.subheadline)
@@ -86,7 +86,7 @@ struct GuestHomeView: View {
                 .font(.title)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Dehors")
+                Text(tr("Dehors"))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(NeoStyle.ink2)
                 Text(Weather.label(outside.weatherCode))
@@ -100,7 +100,7 @@ struct GuestHomeView: View {
         }
         .neoCard(padding: 14)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Dehors : \(Fmt.temperature(temperature)), \(Weather.label(outside.weatherCode))")
+        .accessibilityLabel(tr("Dehors : \(Fmt.temperature(temperature)), \(Weather.label(outside.weatherCode))"))
     }
 
     private func roomCard(_ room: GuestRoom, home: GuestHomeData) -> some View {
@@ -115,7 +115,7 @@ struct GuestHomeView: View {
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 if room.heating == true {
-                    Label("chauffe", systemImage: "flame.fill")
+                    Label(tr("chauffe"), systemImage: "flame.fill")
                         .font(.caption.weight(.bold))
                         .foregroundStyle(NeoStyle.ember)
                 }
@@ -125,7 +125,7 @@ struct GuestHomeView: View {
                     .font(NeoStyle.display(.largeTitle))
                     .foregroundStyle(room.temperature == nil ? NeoStyle.ink3 : color)
                 if let h = room.humidity {
-                    Text("\(Fmt.percent(h)) d'humidité")
+                    Text(tr("\(Fmt.percent(h)) d'humidité"))
                         .font(.caption)
                         .foregroundStyle(NeoStyle.ink3)
                 }
@@ -135,13 +135,13 @@ struct GuestHomeView: View {
             HStack(spacing: 12) {
                 stepButton(room, home: home, delta: -0.5, enabled: GuestRules.canDecrease(shown, bounds: bounds))
                 VStack(spacing: 2) {
-                    Text("Consigne")
+                    Text(tr("Consigne"))
                         .font(.caption.weight(.bold))
                         .foregroundStyle(NeoStyle.ink3)
                     Text(Fmt.temperature(shown))
                         .font(NeoStyle.display(.title))
                         .foregroundStyle(NeoStyle.ink)
-                    Text("entre \(Fmt.number(bounds.min, compact: true)) et \(Fmt.temperature(bounds.max, compact: true))")
+                    Text(tr("entre \(Fmt.number(bounds.min, compact: true)) et \(Fmt.temperature(bounds.max, compact: true))"))
                         .font(.caption2)
                         .foregroundStyle(NeoStyle.ink3)
                 }
@@ -159,14 +159,14 @@ struct GuestHomeView: View {
 
             if let override = room.override {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Réglé à la main jusqu'à \(Fmt.time(Fmt.date(ms: override.until))), puis retour au programme.")
+                    Text(tr("Réglé à la main jusqu'à \(Fmt.time(Fmt.date(ms: override.until))), puis retour au programme."))
                         .font(.footnote)
                         .foregroundStyle(NeoStyle.ink2)
                         .fixedSize(horizontal: false, vertical: true)
                     Button {
                         Task { @MainActor in await model.backToProgram(room: room.id) }
                     } label: {
-                        Label("Revenir au programme", systemImage: "arrow.uturn.backward")
+                        Label(tr("Revenir au programme"), systemImage: "arrow.uturn.backward")
                     }
                     .buttonStyle(NeoChipStyle(selected: false))
                     .disabled(model.busy)
@@ -199,7 +199,7 @@ struct GuestHomeView: View {
         .buttonStyle(PressableStyle())
         .disabled(!enabled || model.busy)
         .opacity(enabled ? 1 : 0.4)
-        .accessibilityLabel(delta < 0 ? String("Baisser la consigne de \(room.name)") : String("Monter la consigne de \(room.name)"))
+        .accessibilityLabel(delta < 0 ? String(tr("Baisser la consigne de \(room.name)")) : String(tr("Monter la consigne de \(room.name)")))
     }
 
     private func presetButton(_ room: GuestRoom, preset: Preset, value: Double) -> some View {
@@ -208,7 +208,7 @@ struct GuestHomeView: View {
             timers[room.id]?.cancel()
             pending[room.id] = nil
             Task { @MainActor in
-                await model.applyOverride(room: room.id, .preset(preset), message: "\(preset.label) jusqu'au prochain créneau")
+                await model.applyOverride(room: room.id, .preset(preset), message: tr("\(preset.label) jusqu'au prochain créneau"))
             }
         } label: {
             Label("\(preset.label) \(Fmt.temperature(value, compact: true))", systemImage: preset.symbol)
@@ -227,7 +227,7 @@ struct GuestHomeView: View {
         timers[roomId] = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 900_000_000)
             if Task.isCancelled { return }
-            await model.applyOverride(room: roomId, .setpoint(value), message: "Consigne \(Fmt.temperature(value, compact: true)) jusqu'au prochain créneau")
+            await model.applyOverride(room: roomId, .setpoint(value), message: tr("Consigne \(Fmt.temperature(value, compact: true)) jusqu'au prochain créneau"))
             pending[roomId] = nil
         }
     }

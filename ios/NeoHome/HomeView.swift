@@ -34,7 +34,7 @@ struct HomeView: View {
                 } else if !model.offline {
                     HStack {
                         Spacer()
-                        ProgressView("Lecture de la maison…")
+                        ProgressView(tr("Lecture de la maison…"))
                             .tint(NeoStyle.ember)
                             .foregroundStyle(NeoStyle.ink2)
                         Spacer()
@@ -56,25 +56,25 @@ struct HomeView: View {
                 NavigationLink(value: Route.alerts) {
                     Image(systemName: model.unreadCount > 0 ? "bell.badge.fill" : "bell")
                 }
-                .accessibilityLabel(model.unreadCount > 0 ? "Alertes, \(model.unreadCount) non lues" : "Alertes")
+                .accessibilityLabel(model.unreadCount > 0 ? tr("Alertes, \(model.unreadCount) non lues") : tr("Alertes"))
             }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: Route.settings) {
                     Image(systemName: "person.crop.circle")
                 }
-                .accessibilityLabel("Profil et réglages")
+                .accessibilityLabel(tr("Profil et réglages"))
             }
         }
         .sheet(isPresented: $arranging) {
             ArrangeSheet()
         }
-        .confirmationDialog(askScene.map { "Appliquer la scène « \($0.name) » ?" } ?? "", isPresented: Binding(get: { askScene != nil }, set: { if !$0 { askScene = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(askScene.map { tr("Appliquer la scène « \($0.name) » ?") } ?? "", isPresented: Binding(get: { askScene != nil }, set: { if !$0 { askScene = nil } }), titleVisibility: .visible) {
             if let scene = askScene {
-                Button("Appliquer") {
+                Button(tr("Appliquer")) {
                     Task { @MainActor in await model.applyScene(scene) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         } message: {
             Text(askScene?.subtitle ?? "")
         }
@@ -90,12 +90,12 @@ struct HomeView: View {
                 NavigationLink(value: Route.boiler) {
                     CardRow(symbol: boiler.burnerOn == true ? "flame.fill" : "flame",
                             tint: boiler.needsAttention ? NeoStyle.alert : (boiler.burnerOn == true ? NeoStyle.ember : NeoStyle.ink2),
-                            title: "Chaudière", subtitle: HomeText.boiler(boiler)) {
+                            title: tr("Chaudière"), subtitle: HomeText.boiler(boiler)) {
                         Chevron()
                     }
                 }
                 .buttonStyle(PressableStyle())
-                .accessibilityHint("Ouvre la page de la chaudière")
+                .accessibilityHint(tr("Ouvre la page de la chaudière"))
             }
         }
         .padding(.top, 6)
@@ -122,13 +122,13 @@ struct HomeView: View {
                         }
                         .buttonStyle(PressableStyle())
                         .disabled(model.busy || home.control?.enabled == false)
-                        .accessibilityHint("Demande confirmation puis règle toute la maison")
+                        .accessibilityHint(tr("Demande confirmation puis règle toute la maison"))
                     }
                 }
                 .padding(.vertical, 2)
             }
             .accessibilityElement(children: .contain)
-            .accessibilityLabel("Scènes")
+            .accessibilityLabel(tr("Scènes"))
         }
     }
 
@@ -153,12 +153,12 @@ struct HomeView: View {
                             Haptics.tap()
                             arranging = true
                         } label: {
-                            Label("Réorganiser", systemImage: "lock")
+                            Label(tr("Réorganiser"), systemImage: "lock")
                                 .font(.footnote.weight(.semibold))
                                 .foregroundStyle(NeoStyle.ink2)
                         }
                         .buttonStyle(PressableStyle())
-                        .accessibilityHint("Ouvre le rangement des niveaux et des pièces")
+                        .accessibilityHint(tr("Ouvre le rangement des niveaux et des pièces"))
                     }
                 }
                 RoomGrid(rooms: group.rooms)
@@ -196,9 +196,9 @@ struct HomeView: View {
 
     private func footer(_ home: HomeData) -> some View {
         let updated = model.lastUpdate ?? home.now.map { Fmt.date(ms: $0) }
-        var text = "Mis à jour \(Fmt.ago(updated))"
-        if home.control?.enabled == false { text += " · pilotage désactivé sur le serveur" }
-        if model.isDemo { text += " · démonstration" }
+        var text = tr("Mis à jour \(Fmt.ago(updated))")
+        if home.control?.enabled == false { text += tr(" · pilotage désactivé sur le serveur") }
+        if model.isDemo { text += tr(" · démonstration") }
         return Text(text)
             .font(.footnote)
             .foregroundStyle(NeoStyle.ink3)
@@ -213,19 +213,19 @@ enum HomeText {
         if boiler.needsAttention, let verdict = boiler.verdict, !verdict.isEmpty { return verdict }
         var parts: [String] = []
         if boiler.powered == false {
-            parts.append("Sans courant")
+            parts.append(tr("Sans courant"))
         } else {
-            parts.append(boiler.burnerOn == true ? "Brûleur allumé" : "Brûleur à l'arrêt")
+            parts.append(boiler.burnerOn == true ? tr("Brûleur allumé") : tr("Brûleur à l'arrêt"))
         }
         if let watts = boiler.watts { parts.append(Fmt.watts(watts)) }
         let starts = boiler.startsLastHour
-        if starts > 0 { parts.append("\(starts) allumage\(starts > 1 ? "s" : "") dans l'heure") }
+        if starts > 0 { parts.append(tr("\(starts) allumage\(starts > 1 ? "s" : "") dans l'heure")) }
         return parts.joined(separator: " · ")
     }
 
     /// « Couvert · 2° / 9° »
     static func weather(_ home: HomeData) -> String {
-        var text = home.outside == nil ? "Pas de météo" : Weather.label(home.outside?.weatherCode)
+        var text = home.outside == nil ? tr("Pas de météo") : Weather.label(home.outside?.weatherCode)
         if let today = home.today, let tmin = today.tmin, let tmax = today.tmax {
             text += " · \(Fmt.number(tmin.rounded(), compact: true))° / \(Fmt.number(tmax.rounded(), compact: true))°"
         }
@@ -236,11 +236,11 @@ enum HomeText {
     static func attention(_ home: HomeData) -> [String] {
         var list: [String] = []
         if let boiler = home.boiler, boiler.needsAttention {
-            list.append(boiler.headline.flatMap { $0.isEmpty ? nil : $0 } ?? "Chaudière à vérifier")
+            list.append(boiler.headline.flatMap { $0.isEmpty ? nil : $0 } ?? tr("Chaudière à vérifier"))
         }
         for room in home.rooms {
             for issue in room.issues ?? [] {
-                let what = issue.kind == "dead" ? "ne répond pas" : "pile faible"
+                let what = issue.kind == "dead" ? tr("ne répond pas") : tr("pile faible")
                 list.append("\(issue.name ?? room.name) \(what)")
             }
         }
@@ -250,8 +250,8 @@ enum HomeText {
     /// « Prise PC en marche », « 2 appareils en marche », ou rien.
     static func active(_ names: [String]?) -> String? {
         guard let names, !names.isEmpty else { return nil }
-        if names.count == 1 { return "\(names[0]) en marche" }
-        return "\(names.count) appareils en marche"
+        if names.count == 1 { return tr("\(names[0]) en marche") }
+        return tr("\(names.count) appareils en marche")
     }
 }
 
@@ -276,7 +276,7 @@ struct HouseStatusCard: View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .lastTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Dedans")
+                    Text(tr("Dedans"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(NeoStyle.ink2)
                     Text(Fmt.degrees(inside))
@@ -286,7 +286,7 @@ struct HouseStatusCard: View {
                         .lineLimit(1)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Dedans : \(Fmt.temperature(inside)), moyenne des pièces")
+                .accessibilityLabel(tr("Dedans : \(Fmt.temperature(inside)), moyenne des pièces"))
                 Spacer(minLength: 8)
                 if showOutside {
                 VStack(alignment: .trailing, spacing: 2) {
@@ -296,7 +296,7 @@ struct HouseStatusCard: View {
                                 .symbolRenderingMode(.multicolor)
                                 .accessibilityHidden(true)
                         }
-                        Text("Dehors")
+                        Text(tr("Dehors"))
                             .foregroundStyle(NeoStyle.ink2)
                         Text(Fmt.degrees(outside))
                             .foregroundStyle(NeoStyle.thermal(outside))
@@ -309,7 +309,7 @@ struct HouseStatusCard: View {
                         .multilineTextAlignment(.trailing)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("Dehors : \(Fmt.temperature(outside)), \(HomeText.weather(home))")
+                .accessibilityLabel(tr("Dehors : \(Fmt.temperature(outside)), \(HomeText.weather(home))"))
                 }
             }
             if let mode {
@@ -369,7 +369,7 @@ enum HomeLayout {
 
     static func title(_ name: String, count: Int) -> String {
         if !name.isEmpty { return name }
-        return count > 1 ? "Autres pièces" : "Pièces"
+        return count > 1 ? tr("Autres pièces") : tr("Pièces")
     }
 
     /// Lumière ou prise qu'on allume et qu'on éteint (pas la prise de la chaudière, toujours sous tension).
@@ -383,11 +383,11 @@ enum HomeLayout {
         if things.isEmpty { return nil }
         let lights: Int = things.filter { $0.icon == "light" && $0.on == true }.count
         let plugs: Int = things.filter { $0.icon == "plug" && $0.on == true }.count
-        if lights + plugs == 0 { return "Tout est éteint" }
+        if lights + plugs == 0 { return tr("Tout est éteint") }
         var parts: [String] = []
-        if lights > 0 { parts.append("\(lights) lumière\(lights > 1 ? "s" : "")") }
-        if plugs > 0 { parts.append("\(plugs) prise\(plugs > 1 ? "s" : "")") }
-        return parts.joined(separator: " et ") + " allumée" + (lights + plugs > 1 ? "s" : "")
+        if lights > 0 { parts.append(tr("\(lights) lumière\(lights > 1 ? "s" : "")")) }
+        if plugs > 0 { parts.append(tr("\(plugs) prise\(plugs > 1 ? "s" : "")")) }
+        return tr("\(parts.joined(separator: tr(" et "))) allumée\(lights + plugs > 1 ? "s" : "")")
     }
 
     /// Quelque chose est allumé dans la pièce : la carte se réchauffe.
@@ -483,7 +483,7 @@ struct RoomCard: View {
                         toggleButton(g)
                     }
                     if toggles.count > 3 {
-                        Text("+\(toggles.count - 3) autre\(toggles.count - 3 > 1 ? "s" : "")")
+                        Text(tr("+\(toggles.count - 3) autre\(toggles.count - 3 > 1 ? "s" : "")"))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(NeoStyle.ink3)
                     }
@@ -523,8 +523,8 @@ struct RoomCard: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(model.home?.control?.enabled == false || g.offline == true)
-        .accessibilityLabel(Text("\(g.name), \(on ? "allumée" : "éteinte")"))
-        .accessibilityHint(Text(on ? "Éteint" : "Allume"))
+        .accessibilityLabel(Text("\(g.name), \(on ? tr("allumée") : tr("éteinte"))"))
+        .accessibilityHint(Text(on ? tr("Éteint") : tr("Allume")))
     }
 }
 
@@ -660,7 +660,7 @@ struct RoomTile: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
-        .accessibilityHint("Ouvre la pièce")
+        .accessibilityHint(tr("Ouvre la pièce"))
         .accessibilityAddTraits(.isButton)
     }
 
@@ -691,12 +691,12 @@ struct RoomTile: View {
         if let lit = HomeLayout.lit(glance) { return lit }
         if let active = HomeText.active(room.active), room.glance == nil { return active }
         let n = Int(room.devices ?? 0)
-        return n == 0 ? "Aucun appareil" : "\(n) appareil\(n > 1 ? "s" : "")"
+        return n == 0 ? tr("Aucun appareil") : tr("\(n) appareil\(n > 1 ? "s" : "")")
     }
 
     private var metaLine: String {
         var parts: [String] = []
-        if let sp = room.setpoint { parts.append("consigne \(Fmt.temperature(sp, compact: true))") }
+        if let sp = room.setpoint { parts.append(tr("consigne \(Fmt.temperature(sp, compact: true))")) }
         if let h = room.humidity { parts.append(Fmt.percent(h)) }
         return parts.joined(separator: " · ")
     }
@@ -704,13 +704,13 @@ struct RoomTile: View {
     private var accessibilityText: String {
         var parts = [room.name]
         if let t = room.temperature { parts.append(Fmt.temperature(t)) } else { parts.append(headline) }
-        if let sp = room.setpoint { parts.append("consigne \(Fmt.temperature(sp, compact: true))") }
-        if room.heating == true { parts.append("chauffe") }
-        if room.presence == true { parts.append("quelqu'un dans la pièce") }
+        if let sp = room.setpoint { parts.append(tr("consigne \(Fmt.temperature(sp, compact: true))")) }
+        if room.heating == true { parts.append(tr("chauffe")) }
+        if room.presence == true { parts.append(tr("quelqu'un dans la pièce")) }
         if room.glance == nil, let active = HomeText.active(room.active) { parts.append(active) }
         for g in glyphs { parts.append("\(g.name) \(g.text ?? "")") }
-        if !(room.issues ?? []).isEmpty { parts.append("un appareil a un souci") }
-        if room.stale == true { parts.append("mesure ancienne") }
+        if !(room.issues ?? []).isEmpty { parts.append(tr("un appareil a un souci")) }
+        if room.stale == true { parts.append(tr("mesure ancienne")) }
         return parts.joined(separator: ", ")
     }
 }
@@ -746,7 +746,7 @@ struct ArrangeSheet: View {
                             Text(level.name)
                                 .foregroundStyle(NeoStyle.ink)
                             Spacer(minLength: 8)
-                            Text("\(level.rooms.count) pièce\(level.rooms.count > 1 ? "s" : "")")
+                            Text(tr("\(level.rooms.count) pièce\(level.rooms.count > 1 ? "s" : "")"))
                                 .font(.caption)
                                 .foregroundStyle(NeoStyle.ink3)
                         }
@@ -759,9 +759,9 @@ struct ArrangeSheet: View {
                         deleteLevels(offsets)
                     }
                 } header: {
-                    Text("Niveaux")
+                    Text(tr("Niveaux"))
                 } footer: {
-                    Text("Fais glisser les poignées pour changer l'ordre : l'accueil suit. Un niveau ne se supprime que vide. Le bouton + crée un niveau ou une pièce.")
+                    Text(tr("Fais glisser les poignées pour changer l'ordre : l'accueil suit. Un niveau ne se supprime que vide. Le bouton + crée un niveau ou une pièce."))
                 }
                 ForEach(levels) { level in
                     if !level.rooms.isEmpty {
@@ -773,7 +773,7 @@ struct ArrangeSheet: View {
                                 moveRooms(level.name, from, to)
                             }
                         } header: {
-                            Text(level.name.isEmpty ? "Sans niveau" : level.name)
+                            Text(level.name.isEmpty ? tr("Sans niveau") : level.name)
                         }
                     }
                 }
@@ -781,7 +781,7 @@ struct ArrangeSheet: View {
             .environment(\.editMode, .constant(.active))
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle("Réorganiser")
+            .navigationTitle(tr("Réorganiser"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -790,7 +790,7 @@ struct ArrangeSheet: View {
                             newLevel = ""
                             askLevel = true
                         } label: {
-                            Label("Nouveau niveau", systemImage: "square.stack.3d.up")
+                            Label(tr("Nouveau niveau"), systemImage: "square.stack.3d.up")
                         }
                         ForEach(named) { level in
                             Button {
@@ -798,16 +798,16 @@ struct ArrangeSheet: View {
                                 roomTarget = level.name
                                 askRoom = true
                             } label: {
-                                Label("Nouvelle pièce : \(level.name)", systemImage: "plus.rectangle")
+                                Label(tr("Nouvelle pièce : \(level.name)"), systemImage: "plus.rectangle")
                             }
                         }
                     } label: {
                         Image(systemName: "plus")
                     }
-                    .accessibilityLabel("Créer un niveau ou une pièce")
+                    .accessibilityLabel(tr("Créer un niveau ou une pièce"))
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Terminé") {
+                    Button(tr("Terminé")) {
                         Task { @MainActor in
                             await saveOrder()
                             dismiss()
@@ -816,28 +816,28 @@ struct ArrangeSheet: View {
                     .disabled(model.busy)
                 }
             }
-            .alert("Nouveau niveau", isPresented: $askLevel) {
-                TextField("Sous-sol, 1er étage…", text: $newLevel)
-                Button("Créer") {
+            .alert(tr("Nouveau niveau"), isPresented: $askLevel) {
+                TextField(tr("Sous-sol, 1er étage…"), text: $newLevel)
+                Button(tr("Créer")) {
                     let name = newLevel.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !name.isEmpty else { return }
-                    change("Niveau créé") { try await model.api.addFloor(name) }
+                    change(tr("Niveau créé")) { try await model.api.addFloor(name) }
                 }
-                Button("Annuler", role: .cancel) {}
+                Button(tr("Annuler"), role: .cancel) {}
             } message: {
-                Text("Un niveau par étage de la maison ; ses pièces se rangent dedans.")
+                Text(tr("Un niveau par étage de la maison ; ses pièces se rangent dedans."))
             }
-            .alert("Nouvelle pièce", isPresented: $askRoom) {
-                TextField("Nom de la pièce", text: $newRoom)
-                Button("Ajouter") {
+            .alert(tr("Nouvelle pièce"), isPresented: $askRoom) {
+                TextField(tr("Nom de la pièce"), text: $newRoom)
+                Button(tr("Ajouter")) {
                     let name: String = newRoom.trimmingCharacters(in: .whitespacesAndNewlines)
                     let level: String = roomTarget
                     guard !name.isEmpty, !level.isEmpty else { return }
-                    change("\(name) ajoutée") { try await model.api.addRoom(name: name, floor: level) }
+                    change(tr("\(name) ajoutée")) { try await model.api.addRoom(name: name, floor: level) }
                 }
-                Button("Annuler", role: .cancel) {}
+                Button(tr("Annuler"), role: .cancel) {}
             } message: {
-                Text("Elle sera rangée dans « \(roomTarget) ». Sans appareil, elle n'apparaît pas sur l'accueil.")
+                Text(tr("Elle sera rangée dans « \(roomTarget) ». Sans appareil, elle n'apparaît pas sur l'accueil."))
             }
         }
         // Les messages de l'appli s'affichent sous la feuille : on les montre aussi ici.
@@ -862,7 +862,7 @@ struct ArrangeSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(room.name)
                     .foregroundStyle(count == 0 ? NeoStyle.ink2 : NeoStyle.ink)
-                Text(count == 0 ? "aucun appareil" : "\(count) appareil\(count > 1 ? "s" : "")")
+                Text(count == 0 ? tr("aucun appareil") : tr("\(count) appareil\(count > 1 ? "s" : "")"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -872,7 +872,7 @@ struct ArrangeSheet: View {
                     ForEach(others) { other in
                         Button(other.name) {
                             let target: String = other.name
-                            change("\(name) déplacée") { try await model.api.moveRoom(id, floor: target) }
+                            change(tr("\(name) déplacée")) { try await model.api.moveRoom(id, floor: target) }
                         }
                     }
                 } label: {
@@ -882,7 +882,7 @@ struct ArrangeSheet: View {
                         .frame(width: 36, height: 32)
                         .background(Capsule().fill(NeoStyle.panel2))
                 }
-                .accessibilityLabel(Text("Changer \(room.name) de niveau"))
+                .accessibilityLabel(Text(tr("Changer \(room.name) de niveau")))
             }
         }
         .listRowBackground(NeoStyle.panel)
@@ -914,11 +914,11 @@ struct ArrangeSheet: View {
             guard offset < list.count else { continue }
             let level = list[offset]
             if !level.rooms.isEmpty {
-                model.show("« \(level.name) » contient encore des pièces : déplace-les d'abord.", isError: true)
+                model.show(tr("« \(level.name) » contient encore des pièces : déplace-les d'abord."), isError: true)
                 continue
             }
             let name: String = level.name
-            change("Niveau supprimé") { try await model.api.deleteFloor(name) }
+            change(tr("Niveau supprimé")) { try await model.api.deleteFloor(name) }
         }
     }
 
@@ -952,7 +952,7 @@ struct HousePicker: View {
             HStack(spacing: 8) {
                 ForEach(model.houses) { house in
                     let current: Bool = model.isCurrent(house)
-                    let spoken: String = current ? "\(house.name), maison affichée" : "Afficher \(house.name)"
+                    let spoken: String = current ? tr("\(house.name), maison affichée") : tr("Afficher \(house.name)")
                     Button {
                         guard !current else { return }
                         Haptics.tap()

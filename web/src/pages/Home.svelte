@@ -84,16 +84,16 @@
       <div class="gap" class:solo={!heating && inT === null} style:--in={thermal(inT)} style:--out={thermal(outT)}>
         {#if heating || inT !== null}
           <div class="side">
-            <span class="lbl">Dedans</span>
+            <span class="lbl">{tr("Dedans")}</span>
             <span class="big num">{deg(inT)}</span>
-            <span class="faint">moyenne des pièces chauffées</span>
+            <span class="faint">{tr("moyenne des pièces chauffées")}</span>
           </div>
           <div class="bar" aria-hidden="true"></div>
         {/if}
         <div class="side right">
-          <span class="lbl">Dehors {#if h.outside}{@const W = wxIcon(h.outside.code, h.outside.isDay !== false)}<W size={18} />{/if}</span>
+          <span class="lbl">{tr("Dehors")} {#if h.outside}{@const W = wxIcon(h.outside.code, h.outside.isDay !== false)}<W size={18} />{/if}</span>
           <span class="big num">{deg(outT)}</span>
-          <span class="faint">{h.outside ? wxLabel(h.outside.code) : "pas de météo"}{#if h.today} · {deg(h.today.tmin, 0)} / {deg(h.today.tmax, 0)}{/if}</span>
+          <span class="faint">{h.outside ? wxLabel(h.outside.code) : tr("pas de météo")}{#if h.today} · {deg(h.today.tmin, 0)} / {deg(h.today.tmax, 0)}{/if}</span>
         </div>
       </div>
     {/if}

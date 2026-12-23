@@ -114,7 +114,7 @@
         </figure>
       {/each}
     </div>
-    <p class="help">{photos.length} photo{photos.length > 1 ? "s" : ""}{tr(". Les nouvelles apparaissent sur la box d'ici quelques minutes.")}</p>
+    <p class="help">{tr("{n} photo{v}", { n: photos.length, v: photos.length > 1 ? "s" : "" })}{tr(". Les nouvelles apparaissent sur la box d'ici quelques minutes.")}</p>
   {:else}
     <p class="note">{tr("Pas encore de photo : la box affiche le ciel du moment.")}</p>
   {/if}

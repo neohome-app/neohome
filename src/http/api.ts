@@ -187,7 +187,8 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
           rooms: z.array(z.object({ name: z.string().trim().min(1).max(60), floor: z.string().max(40).nullable().optional() })).max(40).optional(),
           /** Case « Recevoir l'aide au démarrage et les nouveautés », décochée par défaut. */
           inscription: z.boolean().optional(),
-          langue: z.enum(["fr", "en", "de"]).optional(),
+          /** Langue inconnue de cette version (appli plus récente que la maison) : on fait comme si rien n'était dit. */
+          langue: z.enum(["fr", "en", "de", "es"]).optional().catch(undefined),
           /** Le chauffage de la maison (facultatif : « plus tard »). */
           chauffage: Heating.optional(),
         })
@@ -682,7 +683,7 @@ export function registerApi(app: FastifyInstance, ctx: AppContext) {
     }
   });
 
-  const langue = (v: unknown) => (v === "en" || v === "de" ? v : "fr");
+  const langue = (v: unknown) => (v === "en" || v === "de" || v === "es" ? v : "fr");
   /* ---------- Adresse e-mail confirmée (avant l'accès à distance et l'abonnement) ---------- */
   const ADRESSE_NON_CONFIRMEE = "Confirme d'abord ton adresse e-mail : un clic dans l'e-mail de confirmation (Réglages → Abonnement pour le renvoyer).";
   /**

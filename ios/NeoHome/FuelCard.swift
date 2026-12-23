@@ -41,7 +41,7 @@ struct FuelCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 details(level)
                 if report.stale == true {
-                    Text("Pas de relevé depuis plus de 30 jours : un coup d'œil à la jauge garde l'estimation juste.")
+                    Text(tr("Pas de relevé depuis plus de 30 jours : un coup d'œil à la jauge garde l'estimation juste."))
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(NeoStyle.amber)
                         .fixedSize(horizontal: false, vertical: true)
@@ -49,13 +49,13 @@ struct FuelCard: View {
                 if let series = report.series, series.estimate.count > 1 || series.projection.count > 1 {
                     FuelChart(report: report)
                     ChartLegend(items: [
-                        ChartLegend.Item(color: NeoStyle.ember, text: "Estimé", dashed: false),
-                        ChartLegend.Item(color: NeoStyle.ember.opacity(0.6), text: "Prévu", dashed: true),
-                        ChartLegend.Item(color: NeoStyle.ink, text: "Relevés", dashed: true),
+                        ChartLegend.Item(color: NeoStyle.ember, text: tr("Estimé"), dashed: false),
+                        ChartLegend.Item(color: NeoStyle.ember.opacity(0.6), text: tr("Prévu"), dashed: true),
+                        ChartLegend.Item(color: NeoStyle.ink, text: tr("Relevés"), dashed: true),
                     ])
                 }
             } else {
-                Text(report.summary + " NeoHome calcule ensuite ce qui reste à partir du temps de marche du brûleur, mesuré par la prise de la chaudière.")
+                Text(report.summary + tr(" NeoHome calcule ensuite ce qui reste à partir du temps de marche du brûleur, mesuré par la prise de la chaudière."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -66,7 +66,7 @@ struct FuelCard: View {
             if showsLink && !report.readings.isEmpty {
                 NavigationLink(value: Route.fuel) {
                     HStack {
-                        Text("Relevés et réglages")
+                        Text(tr("Relevés et réglages"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(NeoStyle.ink2)
                         Spacer()
@@ -98,7 +98,7 @@ struct FuelCard: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Label("Réserve de fioul", systemImage: "drop.fill")
+            Label(tr("Réserve de fioul"), systemImage: "drop.fill")
                 .font(NeoStyle.display(.headline))
                 .foregroundStyle(NeoStyle.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -132,19 +132,19 @@ struct FuelCard: View {
     private func details(_ level: FuelLevel) -> some View {
         var parts: [String] = []
         if let rate = report.rate, let value = rate.value {
-            var text = "Débit du brûleur : \(FuelText.rate(value))"
+            var text = tr("Débit du brûleur : \(FuelText.rate(value))")
             if rate.source == "override" {
-                text += " (réglé à la main)"
+                text += tr(" (réglé à la main)")
             } else if let learned = rate.learned {
-                text += " (appris : \(Fmt.number(learned.liters, compact: true)) L en \(Fmt.number(learned.hours, compact: true)) h de brûleur)"
+                text += tr(" (appris : \(Fmt.number(learned.liters, compact: true)) L en \(Fmt.number(learned.hours, compact: true)) h de brûleur)")
             }
             parts.append(text)
         }
-        var last = "Dernier relevé : \(FuelText.liters(level.anchor.liters)) le \(Fmt.dateTime(level.anchor.date))"
-        if let h = level.burnHoursSince, h > 0 { last += ", \(Fmt.number(h, compact: true)) h de brûleur depuis" }
+        var last = tr("Dernier relevé : \(FuelText.liters(level.anchor.liters)) le \(Fmt.dateTime(level.anchor.date))")
+        if let h = level.burnHoursSince, h > 0 { last += tr(", \(Fmt.number(h, compact: true)) h de brûleur depuis") }
         parts.append(last)
         if let d3 = report.perDay?.d3, let d7 = report.perDay?.d7, d3 != d7 {
-            parts.append("3 derniers jours : \(Fmt.number(d3, compact: true)) L/jour")
+            parts.append(tr("3 derniers jours : \(Fmt.number(d3, compact: true)) L/jour"))
         }
         return Text(parts.joined(separator: " · "))
             .font(.caption)
@@ -158,17 +158,17 @@ struct FuelCard: View {
                 Haptics.tap()
                 sheet = .reading
             } label: {
-                Label("Relever la jauge", systemImage: "gauge.with.dots.needle.33percent")
+                Label(tr("Relever la jauge"), systemImage: "gauge.with.dots.needle.33percent")
             }
             .buttonStyle(NeoChipStyle(selected: true, tint: NeoStyle.ember))
             Button {
                 Haptics.tap()
                 sheet = .refill
             } label: {
-                Label("Livraison", systemImage: "truck.box.fill")
+                Label(tr("Livraison"), systemImage: "truck.box.fill")
             }
             .buttonStyle(NeoChipStyle(selected: false))
-            .accessibilityLabel("Livraison de fioul")
+            .accessibilityLabel(tr("Livraison de fioul"))
         }
         .disabled(model.busy)
     }
@@ -196,7 +196,7 @@ struct FuelGauge: View {
         }
         .frame(height: 10)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Cuve remplie à \(Int((fraction * 100).rounded())) pour cent")
+        .accessibilityLabel(tr("Cuve remplie à \(Int((fraction * 100).rounded())) pour cent"))
     }
 }
 
@@ -231,7 +231,7 @@ struct FuelChart: View {
             projectionMarks
             readingMarks
             refillMarks
-            RuleMark(y: .value("Réserve", reserve))
+            RuleMark(y: .value(tr("Réserve"), reserve))
                 .foregroundStyle(NeoStyle.ink3)
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
         }
@@ -257,13 +257,13 @@ struct FuelChart: View {
             }
         }
         .frame(height: 200)
-        .accessibilityLabel("Niveau de fioul estimé et prévision")
+        .accessibilityLabel(tr("Niveau de fioul estimé et prévision"))
         .accessibilityValue(summary)
     }
 
     private var estimateMarks: some ChartContent {
         ForEach(estimate) { p in
-            LineMark(x: .value("Date", p.date), y: .value("Litres", p.value), series: .value("Série", "Estimé"))
+            LineMark(x: .value(tr("Date"), p.date), y: .value(tr("Litres"), p.value), series: .value(tr("Série"), tr("Estimé")))
                 .foregroundStyle(NeoStyle.ember)
                 .lineStyle(StrokeStyle(lineWidth: 2.5))
         }
@@ -271,7 +271,7 @@ struct FuelChart: View {
 
     private var projectionMarks: some ChartContent {
         ForEach(projection) { p in
-            LineMark(x: .value("Date", p.date), y: .value("Litres", p.value), series: .value("Série", "Prévu"))
+            LineMark(x: .value(tr("Date"), p.date), y: .value(tr("Litres"), p.value), series: .value(tr("Série"), tr("Prévu")))
                 .foregroundStyle(NeoStyle.ember.opacity(0.7))
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 5]))
         }
@@ -279,7 +279,7 @@ struct FuelChart: View {
 
     private var readingMarks: some ChartContent {
         ForEach(readings) { p in
-            PointMark(x: .value("Date", p.date), y: .value("Litres", p.value))
+            PointMark(x: .value(tr("Date"), p.date), y: .value(tr("Litres"), p.value))
                 .foregroundStyle(NeoStyle.ink)
                 .symbolSize(36)
         }
@@ -287,17 +287,17 @@ struct FuelChart: View {
 
     private var refillMarks: some ChartContent {
         ForEach(refills) { p in
-            PointMark(x: .value("Date", p.date), y: .value("Litres", p.value))
+            PointMark(x: .value(tr("Date"), p.date), y: .value(tr("Litres"), p.value))
                 .foregroundStyle(NeoStyle.moss)
                 .symbolSize(44)
         }
     }
 
     private var summary: String {
-        guard let now = estimate.last else { return "Pas encore d'estimation" }
-        var text = "Environ \(FuelText.liters(now.value)) aujourd'hui"
+        guard let now = estimate.last else { return tr("Pas encore d'estimation") }
+        var text = tr("Environ \(FuelText.liters(now.value)) aujourd'hui")
         if let end = projection.last, projection.count > 1 {
-            text += ", \(FuelText.liters(end.value)) prévus le \(Fmt.dayMonth(end.date))"
+            text += tr(", \(FuelText.liters(end.value)) prévus le \(Fmt.dayMonth(end.date))")
         }
         return text
     }
@@ -329,28 +329,28 @@ struct FuelEntrySheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("ex. 850", text: $litersText)
+                    TextField(tr("ex. 850"), text: $litersText)
                         .keyboardType(.decimalPad)
                         .font(NeoStyle.display(.title2))
                         .focused($focused)
-                        .accessibilityLabel(isRefill ? "Litres dans la cuve après la livraison" : "Litres lus sur la jauge")
+                        .accessibilityLabel(isRefill ? tr("Litres dans la cuve après la livraison") : tr("Litres lus sur la jauge"))
                 } header: {
-                    Text(isRefill ? "Litres dans la cuve après la livraison" : "Litres lus sur la jauge")
+                    Text(isRefill ? tr("Litres dans la cuve après la livraison") : tr("Litres lus sur la jauge"))
                 } footer: {
                     Text(isRefill
-                        ? "Indique le niveau de la cuve une fois le plein fait (pas la quantité livrée)."
-                        : "Relève la jauge de préférence quand le brûleur est arrêté depuis un moment. Deux relevés espacés de quelques jours suffisent pour que NeoHome apprenne le débit du brûleur.")
+                        ? tr("Indique le niveau de la cuve une fois le plein fait (pas la quantité livrée).")
+                        : tr("Relève la jauge de préférence quand le brûleur est arrêté depuis un moment. Deux relevés espacés de quelques jours suffisent pour que NeoHome apprenne le débit du brûleur."))
                 }
                 Section {
-                    DatePicker("Date et heure", selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
-                        .environment(\.locale, Locale(identifier: "fr_FR"))
-                    TextField(isRefill ? "Note (ex. 1 000 L livrés)" : "Note (facultatif)", text: $note)
+                    DatePicker(tr("Date et heure"), selection: $date, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
+                        .environment(\.locale, L10n.locale)
+                    TextField(isRefill ? tr("Note (ex. 1 000 L livrés)") : tr("Note (facultatif)"), text: $note)
                 }
                 Section {
                     Button {
                         save()
                     } label: {
-                        Text(saving ? "Envoi…" : "Enregistrer")
+                        Text(saving ? tr("Envoi…") : tr("Enregistrer"))
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
                     .disabled(saving || liters == nil)
@@ -360,11 +360,11 @@ struct FuelEntrySheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle(isRefill ? "Livraison de fioul" : "Relever la jauge")
+            .navigationTitle(isRefill ? tr("Livraison de fioul") : tr("Relever la jauge"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(tr("Annuler")) { dismiss() }
                 }
             }
             .onAppear { focused = true }
@@ -383,7 +383,7 @@ struct FuelEntrySheet: View {
             if let fresh {
                 report = fresh
                 Haptics.success()
-                model.show(isRefill ? "Livraison notée" : "Relevé noté", isError: false)
+                model.show(isRefill ? tr("Livraison notée") : tr("Relevé noté"), isError: false)
                 dismiss()
             }
         }
@@ -412,8 +412,8 @@ struct FuelSettingsSheet: View {
     }
 
     private var ratePlaceholder: String {
-        guard let learned = report.rate?.learned else { return "ex. 3,5" }
-        return "appris : " + FuelText.decimal(learned.value, digits: 2)
+        guard let learned = report.rate?.learned else { return tr("ex. 3,5") }
+        return tr("appris : ") + FuelText.decimal(learned.value, digits: 2)
     }
 
     private var nozzleRate: Double? {
@@ -425,48 +425,48 @@ struct FuelSettingsSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("ex. 2000", text: $capacityText)
+                    TextField(tr("ex. 2000"), text: $capacityText)
                         .keyboardType(.numberPad)
                 } header: {
-                    Text("Contenance de la cuve (L)")
+                    Text(tr("Contenance de la cuve (L)"))
                 } footer: {
-                    Text("Facultatif : sert à afficher le pourcentage.")
+                    Text(tr("Facultatif : sert à afficher le pourcentage."))
                 }
                 Section {
                     TextField("100", text: $reserveText)
                         .keyboardType(.numberPad)
                 } header: {
-                    Text("Réserve à garder (L)")
+                    Text(tr("Réserve à garder (L)"))
                 }
                 Section {
                     Stepper(value: $alertDays, in: 1...90) {
-                        Text("\(alertDays) jour\(alertDays > 1 ? "s" : "") avant")
+                        Text(tr("\(alertDays) jour\(alertDays > 1 ? "s" : "") avant"))
                     }
-                    .accessibilityValue("\(alertDays) jours")
+                    .accessibilityValue(tr("\(alertDays) jours"))
                 } header: {
-                    Text("M'alerter quand la réserve approche")
+                    Text(tr("M'alerter quand la réserve approche"))
                 }
                 Section {
                     TextField(ratePlaceholder, text: $rateText)
                         .keyboardType(.decimalPad)
-                    TextField("Gicleur en USgal/h (ex. 0,85)", text: $nozzleText)
+                    TextField(tr("Gicleur en USgal/h (ex. 0,85)"), text: $nozzleText)
                         .keyboardType(.decimalPad)
                     if let nozzleRate {
-                        Button("Utiliser \(FuelText.rate(nozzleRate))") {
+                        Button(tr("Utiliser \(FuelText.rate(nozzleRate))")) {
                             rateText = FuelText.decimal(nozzleRate, digits: 2)
                         }
                         .foregroundStyle(NeoStyle.ember)
                     }
                 } header: {
-                    Text("Débit du brûleur à la main (L/h)")
+                    Text(tr("Débit du brûleur à la main (L/h)"))
                 } footer: {
-                    Text("Vide : débit appris avec tes relevés.")
+                    Text(tr("Vide : débit appris avec tes relevés."))
                 }
                 Section {
                     Button {
                         save()
                     } label: {
-                        Text(saving ? "Envoi…" : "Enregistrer")
+                        Text(saving ? tr("Envoi…") : tr("Enregistrer"))
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
                     .disabled(saving)
@@ -476,11 +476,11 @@ struct FuelSettingsSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle("Réglages de la cuve")
+            .navigationTitle(tr("Réglages de la cuve"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(tr("Annuler")) { dismiss() }
                 }
             }
         }
@@ -500,7 +500,7 @@ struct FuelSettingsSheet: View {
             if let fresh {
                 report = fresh
                 Haptics.success()
-                model.show("Réglages enregistrés", isError: false)
+                model.show(tr("Réglages enregistrés"), isError: false)
                 dismiss()
             }
         }
@@ -532,7 +532,7 @@ struct FuelView: View {
                 LoadingNote()
             }
         }
-        .navigationTitle("Réserve de fioul")
+        .navigationTitle(tr("Réserve de fioul"))
         .refreshable { await load() }
         .task { await load() }
         .sheet(isPresented: $settingsOpen) {
@@ -540,14 +540,14 @@ struct FuelView: View {
                 FuelSettingsSheet(report: Binding(get: { report! }, set: { report = $0 }))
             }
         }
-        .confirmationDialog("Supprimer ce relevé ?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
-            Button("Supprimer", role: .destructive) {
+        .confirmationDialog(tr("Supprimer ce relevé ?"), isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+            Button(tr("Supprimer"), role: .destructive) {
                 if let reading = pendingDelete { delete(reading) }
             }
-            Button("Annuler", role: .cancel) { pendingDelete = nil }
+            Button(tr("Annuler"), role: .cancel) { pendingDelete = nil }
         } message: {
             if let reading = pendingDelete {
-                Text("\(reading.isRefill ? "Livraison" : "Relevé") de \(FuelText.liters(reading.liters)), le \(Fmt.dateTime(reading.date)).")
+                Text(tr("\(reading.isRefill ? tr("Livraison") : tr("Relevé")) de \(FuelText.liters(reading.liters)), le \(Fmt.dateTime(reading.date))."))
             }
         }
     }
@@ -575,11 +575,11 @@ struct FuelView: View {
     private var readingsList: some View {
         if let report, !report.readings.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Relevés")
+                SectionTitle(tr("Relevés"))
                 ForEach(report.readings) { reading in
                     CardRow(symbol: reading.isRefill ? "truck.box.fill" : "gauge.with.dots.needle.33percent",
                             tint: reading.isRefill ? NeoStyle.moss : NeoStyle.ink2,
-                            title: (reading.isRefill ? "Livraison · " : "Jauge · ") + FuelText.liters(reading.liters),
+                            title: (reading.isRefill ? tr("Livraison · ") : tr("Jauge · ")) + FuelText.liters(reading.liters),
                             subtitle: Fmt.dateTime(reading.date) + (reading.note.map { " · " + $0 } ?? "")) {
                         if !model.isGuest {
                             Button {
@@ -590,7 +590,7 @@ struct FuelView: View {
                                     .frame(width: 36, height: 36)
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("Supprimer ce relevé")
+                            .accessibilityLabel(tr("Supprimer ce relevé"))
                         }
                     }
                 }
@@ -604,7 +604,7 @@ struct FuelView: View {
             Button {
                 settingsOpen = true
             } label: {
-                CardRow(symbol: "slider.horizontal.3", title: "Réglages de la cuve", subtitle: settingsSummary(report.settings)) {
+                CardRow(symbol: "slider.horizontal.3", title: tr("Réglages de la cuve"), subtitle: settingsSummary(report.settings)) {
                     Chevron()
                 }
             }
@@ -614,23 +614,23 @@ struct FuelView: View {
 
     private func settingsSummary(_ s: FuelSettings) -> String {
         var parts: [String] = []
-        if let capacity = s.capacity { parts.append("cuve de \(FuelText.liters(capacity))") }
-        parts.append("réserve \(FuelText.liters(s.reserve))")
-        parts.append("alerte \(s.alertDays) jours avant")
-        if let rate = s.rateOverride { parts.append("débit \(FuelText.rate(rate))") }
+        if let capacity = s.capacity { parts.append(tr("cuve de \(FuelText.liters(capacity))")) }
+        parts.append(tr("réserve \(FuelText.liters(s.reserve))"))
+        parts.append(tr("alerte \(s.alertDays) jours avant"))
+        if let rate = s.rateOverride { parts.append(tr("débit \(FuelText.rate(rate))")) }
         return parts.joined(separator: " · ")
     }
 
     private var how: some View {
         DisclosureGroup {
-            Text("La prise de la chaudière sait quand le brûleur tourne. Entre deux relevés de jauge, NeoHome divise les litres consommés par les heures de brûleur : c'est le débit du brûleur (environ 3,5 L/h ici). Ensuite, chaque heure de brûleur retire ce débit au dernier relevé. "
+            Text(tr("La prise de la chaudière sait quand le brûleur tourne. Entre deux relevés de jauge, NeoHome divise les litres consommés par les heures de brûleur : c'est le débit du brûleur (environ 3,5 L/h ici). Ensuite, chaque heure de brûleur retire ce débit au dernier relevé. ")
                 + (report?.weather?.note ?? ""))
                 .font(.subheadline)
                 .foregroundStyle(NeoStyle.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
         } label: {
-            Text("Comment NeoHome le sait")
+            Text(tr("Comment NeoHome le sait"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NeoStyle.ink)
         }
@@ -644,7 +644,7 @@ struct FuelView: View {
             if let fresh = await model.load({ try await model.api.deleteFuelReading(reading.id) }) {
                 report = fresh
                 Haptics.success()
-                model.show("Relevé supprimé", isError: false)
+                model.show(tr("Relevé supprimé"), isError: false)
             }
         }
     }

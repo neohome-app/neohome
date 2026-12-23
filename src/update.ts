@@ -150,7 +150,7 @@ export async function checkUpdate(opts: {
 /** Les nouveautés publiées par le site (la page « Nouveautés », en JSON), dans les trois langues. */
 export const NOTES_URL = "https://neohome.fr/nouveautes.json";
 /** La page à lire pour le détail, par langue. */
-export const NOTES_PAGES: Record<string, string> = { fr: "https://neohome.fr/nouveautes/", en: "https://neohome.fr/en/whats-new/", de: "https://neohome.fr/de/neuigkeiten/" };
+export const NOTES_PAGES: Record<string, string> = { fr: "https://neohome.fr/nouveautes/", en: "https://neohome.fr/en/whats-new/", de: "https://neohome.fr/de/neuigkeiten/", es: "https://neohome.fr/es/novedades/" };
 
 export interface ReleaseNote {
   /** Jour de sortie, AAAA-MM-JJ. */

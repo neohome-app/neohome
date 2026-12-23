@@ -114,8 +114,8 @@ struct CameraCard: View {
                 picture
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Image de la caméra \(device.name)"))
-            .accessibilityHint(Text("Affiche l'image en plein écran"))
+            .accessibilityLabel(Text(tr("Image de la caméra \(device.name)")))
+            .accessibilityHint(Text(tr("Affiche l'image en plein écran")))
             if info?.ptz == true && !isPrivate {
                 ptzPad
             }
@@ -156,17 +156,17 @@ struct CameraCard: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                Text("Image en direct")
+                Text(tr("Image en direct"))
                     .font(NeoStyle.display(.headline))
                     .foregroundStyle(NeoStyle.ink)
             }
             Spacer(minLength: 8)
             if info?.online == false {
-                Pill(text: "Hors ligne", color: NeoStyle.alert)
+                Pill(text: tr("Hors ligne"), color: NeoStyle.alert)
             } else if image != nil && !isPrivate && frameError == nil {
                 HStack(spacing: 6) {
                     LiveDot(active: true)
-                    Text("en direct")
+                    Text(tr("en direct"))
                         .font(.caption)
                         .foregroundStyle(NeoStyle.ink3)
                 }
@@ -180,15 +180,15 @@ struct CameraCard: View {
             RoundedRectangle(cornerRadius: NeoStyle.cornerM, style: .continuous)
                 .fill(Color.black)
             if isPrivate {
-                note(symbol: "eye.slash.fill", text: "Caméra masquée : elle ne filme plus et n'enregistre plus.")
+                note(symbol: "eye.slash.fill", text: tr("Caméra masquée : elle ne filme plus et n'enregistre plus."))
             } else if unconfigured {
-                note(symbol: "video.slash.fill", text: "L'image en direct n'est pas encore réglée. Ouvre cette caméra sur le site NeoHome pour saisir son identifiant.")
+                note(symbol: "video.slash.fill", text: tr("L'image en direct n'est pas encore réglée. Ouvre cette caméra sur le site NeoHome pour saisir son identifiant."))
             } else if let image {
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
             } else {
-                note(symbol: "video.fill", text: frameError ?? "Connexion à la caméra…")
+                note(symbol: "video.fill", text: frameError ?? tr("Connexion à la caméra…"))
             }
         }
         .aspectRatio(16.0 / 9.0, contentMode: .fit)
@@ -235,15 +235,15 @@ struct CameraCard: View {
 
     /// Quatre flèches. Un appui bref : un petit pas. Un appui gardé : la caméra tourne jusqu'au relâchement.
     private var ptzPad: some View {
-        let hint: String = moving != nil ? "Elle tourne… relâche pour arrêter." : (stepping != nil ? "Un petit pas." : "Appui bref : un petit pas. Appui gardé : elle tourne.")
+        let hint: String = moving != nil ? tr("Elle tourne… relâche pour arrêter.") : (stepping != nil ? tr("Un petit pas.") : tr("Appui bref : un petit pas. Appui gardé : elle tourne."))
         return VStack(spacing: 8) {
             HStack(spacing: 10) {
-                holdButton("left", symbol: "chevron.left", label: "la gauche")
+                holdButton("left", symbol: "chevron.left", label: tr("la gauche"))
                 VStack(spacing: 10) {
-                    holdButton("up", symbol: "chevron.up", label: "le haut")
-                    holdButton("down", symbol: "chevron.down", label: "le bas")
+                    holdButton("up", symbol: "chevron.up", label: tr("le haut"))
+                    holdButton("down", symbol: "chevron.down", label: tr("le bas"))
                 }
-                holdButton("right", symbol: "chevron.right", label: "la droite")
+                holdButton("right", symbol: "chevron.right", label: tr("la droite"))
             }
             Text(hint)
                 .font(.caption)
@@ -273,15 +273,15 @@ struct CameraCard: View {
                 }
             })
             .accessibilityElement()
-            .accessibilityLabel(Text("Tourner la caméra vers \(label)"))
-            .accessibilityHint(Text("Un appui : un petit pas. Garde appuyé pour tourner."))
+            .accessibilityLabel(Text(tr("Tourner la caméra vers \(label)")))
+            .accessibilityHint(Text(tr("Un appui : un petit pas. Garde appuyé pour tourner.")))
             .accessibilityAddTraits(.isButton)
     }
 
     /// « Masquer la caméra » : un vrai bouton qui dit ce qu'il fait (l'ancien « Mode privé »).
     private func maskButton(_ setting: CameraSetting) -> some View {
         let hidden: Bool = isPrivate
-        let title: String = hidden ? "Réafficher la caméra" : "Masquer la caméra"
+        let title: String = hidden ? tr("Réafficher la caméra") : tr("Masquer la caméra")
         let symbol: String = hidden ? "eye" : "eye.slash"
         return Button {
             Haptics.tap()
@@ -297,7 +297,7 @@ struct CameraCard: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(saving || !controlEnabled || info?.online == false)
-        .accessibilityHint(Text(hidden ? "La caméra recommence à filmer" : "La caméra se met en veille : elle ne filme plus"))
+        .accessibilityHint(Text(hidden ? tr("La caméra recommence à filmer") : tr("La caméra se met en veille : elle ne filme plus")))
     }
 
     // MARK: Lecture
@@ -428,7 +428,7 @@ struct CameraCard: View {
         let id = device.id
         saving = true
         Task { @MainActor in
-            await model.act(value ? "Caméra masquée" : "Caméra réaffichée") {
+            await model.act(value ? tr("Caméra masquée") : tr("Caméra réaffichée")) {
                 info = try await model.api.cameraSet(id, key: key, value: .bool(value))
             }
             saving = false
@@ -460,7 +460,7 @@ struct CameraFullScreen: View {
                         .frame(width: wide ? geo.size.width : geo.size.height, height: wide ? geo.size.height : geo.size.width)
                         .rotationEffect(.degrees(wide ? 0 : 90))
                         .position(x: geo.size.width / 2, y: geo.size.height / 2)
-                        .accessibilityLabel(Text("Image de la caméra \(name)"))
+                        .accessibilityLabel(Text(tr("Image de la caméra \(name)")))
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -472,7 +472,7 @@ struct CameraFullScreen: View {
                         .background(Circle().fill(Color.white.opacity(0.2)))
                 }
                 .padding(16)
-                .accessibilityLabel(Text("Fermer"))
+                .accessibilityLabel(Text(tr("Fermer")))
             }
         }
         .background(Color.black.ignoresSafeArea())

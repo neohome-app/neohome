@@ -1,0 +1,3 @@
+/* Demandes d'autorisation montrées par iOS */
+"NSCameraUsageDescription" = "NeoHome utilise la caméra pour scanner le QR code d'un appareil Matter à ajouter, ou celui d'une invitation à rejoindre une maison.";
+"NSLocalNetworkUsageDescription" = "NeoHome se connecte au contrôleur NeoHome installé sur le réseau de ta maison pour afficher et piloter tes appareils.";

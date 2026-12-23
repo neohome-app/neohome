@@ -9,15 +9,15 @@ enum AutomationText {
         var elses: [String]
     }
 
-    static let houseModes = ["home": "Présent", "away": "Absent", "frost": "Hors-gel"]
-    static let tempo = [1: "bleu", 2: "blanc", 3: "rouge"]
-    static let dayShort = ["lun", "mar", "mer", "jeu", "ven", "sam", "dim"]
-    private static let heatModes = ["heat": "confort", "eco": "éco", "off": "arrêt", "boost": "boost"]
-    private static let ops = ["<": "est sous", "<=": "est au plus", ">": "dépasse", ">=": "est au moins", "=": "vaut", "!=": "ne vaut pas"]
+    static let houseModes = ["home": tr("Présent"), "away": tr("Absent"), "frost": tr("Hors-gel")]
+    static let tempo = [1: tr("bleu"), 2: tr("blanc"), 3: tr("rouge")]
+    static let dayShort = [tr("lun"), tr("mar"), tr("mer"), tr("jeu"), tr("ven"), tr("sam"), tr("dim")]
+    private static let heatModes = ["heat": tr("confort"), "eco": tr("éco"), "off": tr("arrêt"), "boost": tr("boost")]
+    private static let ops = ["<": tr("est sous"), "<=": tr("est au plus"), ">": tr("dépasse"), ">=": tr("est au moins"), "=": tr("vaut"), "!=": tr("ne vaut pas")]
 
     static func describe(_ a: Automation, catalog: AutomationCatalog?) -> Sentence {
         let triggers = [a.trigger] + (a.extraTriggers ?? [])
-        let when = groupedTriggers(triggers, catalog).joined(separator: ", ou quand ")
+        let when = groupedTriggers(triggers, catalog).joined(separator: tr(", ou quand "))
         let ifs = groupedConditions(a.conditions ?? [], any: a.match == "any", catalog)
         let thens = a.actions.map { action($0, catalog) }
         let elses = (a.elseActions ?? []).map { action($0, catalog) }
@@ -36,7 +36,7 @@ enum AutomationText {
 
     private static func list(_ items: [String]) -> String {
         guard items.count > 1, let last = items.last else { return items.first ?? "" }
-        return "\(items.dropLast().joined(separator: ", ")) et \(last)"
+        return tr("\(items.dropLast().joined(separator: ", ")) et \(last)")
     }
 
     /// Plusieurs heures le même jour, plusieurs pièces sous le même seuil : une seule phrase.
@@ -56,7 +56,7 @@ enum AutomationText {
                     let step = 1440 / max(1, mins.count)
                     let regular = mins.count >= 3 && step % 60 == 0 && mins.indices.allSatisfy { (mins[($0 + 1) % mins.count] - mins[$0] + 1440) % 1440 == step }
                     let d = ints(t["days"])
-                    out.append(regular ? "toutes les \(step / 60) h\(d.count == 7 ? "" : ", \(days(d))") (\(times))" : "\(days(d)) à \(times)")
+                    out.append(regular ? tr("toutes les \(step / 60) h\(d.count == 7 ? "" : ", \(days(d))") (\(times))") : tr("\(days(d)) à \(times)"))
                     continue
                 }
             } else if kind == "threshold" {
@@ -68,10 +68,10 @@ enum AutomationText {
                 if same.count > 1 {
                     same.forEach { used.insert($0) }
                     let names = list(same.map { shortName(source(all[$0]["deviceId"]?.string ?? "", catalog)?.name ?? "?") })
-                    let side = t["op"]?.string == "below" ? "sous" : "au-dessus de"
+                    let side = t["op"]?.string == "below" ? tr("sous") : tr("au-dessus de")
                     let v = value(device, k, t["value"], catalog)
                     let unit = key(device, k, catalog)?.unit
-                    out.append(unit == "°C" ? "une pièce passe \(side) \(v) (\(names))" : "\((key(device, k, catalog)?.label ?? k).lowercased()) passe \(side) \(v) pour l'un de : \(names)")
+                    out.append(unit == "°C" ? tr("une pièce passe \(side) \(v) (\(names))") : tr("\(midSentence(key(device, k, catalog)?.label ?? k)) passe \(side) \(v) pour l'un de : \(names)"))
                     continue
                 }
             }
@@ -80,7 +80,7 @@ enum AutomationText {
         return out
     }
 
-    private static let numericOps = ["<": "moins de", "<=": "au plus", ">": "plus de", ">=": "au moins"]
+    private static let numericOps = ["<": tr("moins de"), "<=": tr("au plus"), ">": tr("plus de"), ">=": tr("au moins")]
 
     /// Plusieurs appareils soumis à la même règle : une seule condition.
     static func groupedConditions(_ all: [JSONValue], any: Bool, _ catalog: AutomationCatalog?) -> [String] {
@@ -98,7 +98,9 @@ enum AutomationText {
                 if same.count > 1 {
                     same.forEach { used.insert($0) }
                     let names = list(same.map { shortName(source(all[$0]["deviceId"]?.string ?? "", catalog)?.name ?? "?") })
-                    out.append("\((key(device, k, catalog)?.label ?? k).lowercased()) : \(rule) \(value(device, k, c["value"], catalog)) \(any ? "quelque part" : "partout") (\(names))")
+                    let place = any ? tr("quelque part") : tr("partout")
+                    let limit = "\(rule) \(value(device, k, c["value"], catalog)) \(place) (\(names))"
+                    out.append(tr("\(midSentence(key(device, k, catalog)?.label ?? k)) : \(limit)"))
                     continue
                 }
             }
@@ -118,7 +120,7 @@ enum AutomationText {
     }
 
     private static func what(_ id: String, _ k: String, _ catalog: AutomationCatalog?) -> String {
-        "\(source(id, catalog)?.name ?? id) : \((key(id, k, catalog)?.label ?? k).lowercased())"
+        tr("\(source(id, catalog)?.name ?? id) : \(midSentence(key(id, k, catalog)?.label ?? k))")
     }
 
     private static func value(_ id: String, _ k: String, _ v: JSONValue?, _ catalog: AutomationCatalog?) -> String {
@@ -126,9 +128,9 @@ enum AutomationText {
         let ck = key(id, k, catalog)
         if let states = ck?.states {
             let raw = v.string ?? v.display
-            if let label = states[raw] { return "« \(label.lowercased()) »" }
+            if let label = states[raw] { return tr("« \(midSentence(label)) »") }
         }
-        if let b = v.bool { return b ? "oui" : "non" }
+        if let b = v.bool { return b ? tr("oui") : tr("non") }
         if let n = v.double {
             let text = n == n.rounded() ? String(format: "%.0f", n) : Fmt.number(n)
             return ck?.unit.map { "\(text) \($0)" } ?? text
@@ -140,13 +142,15 @@ enum AutomationText {
         guard let at, let m = Planning.minutes(at) else { return at ?? "?" }
         let h = m / 60
         let min = m % 60
+        // « 6 h 30 » est une écriture française ; ailleurs, « 6:30 ».
+        if L10n.lang != "fr" { return String(format: "%d:%02d", h, min) }
         return min == 0 ? "\(h) h" : String(format: "%d h %02d", h, min)
     }
 
     static func days(_ list: [Int]) -> String {
-        if list.count == 7 { return "tous les jours" }
-        if list == [1, 2, 3, 4, 5] { return "en semaine" }
-        if list == [6, 7] { return "le week-end" }
+        if list.count == 7 { return tr("tous les jours") }
+        if list == [1, 2, 3, 4, 5] { return tr("en semaine") }
+        if list == [6, 7] { return tr("le week-end") }
         return list.compactMap { ($0 >= 1 && $0 <= 7) ? dayShort[$0 - 1] : nil }.joined(separator: ", ")
     }
 
@@ -166,23 +170,26 @@ enum AutomationText {
         switch t["type"]?.string ?? "" {
         case "threshold":
             let below = t["op"]?.string == "below"
-            return "\(what(device, k, catalog)) passe \(below ? "sous" : "au-dessus de") \(value(device, k, t["value"], catalog))"
+            return tr("\(what(device, k, catalog)) passe \(below ? tr("sous") : tr("au-dessus de")) \(value(device, k, t["value"], catalog))")
         case "state":
             let targets = t["to"]?.array ?? (t["to"].map { [$0] } ?? [])
-            return "\(what(device, k, catalog)) devient \(targets.map { value(device, k, $0, catalog) }.joined(separator: " ou "))"
+            return tr("\(what(device, k, catalog)) devient \(targets.map { value(device, k, $0, catalog) }.joined(separator: tr(" ou ")))")
         case "sun":
             let offset = t["offset"]?.double ?? 0
-            let event = t["event"]?.string == "sunrise" ? "lever" : "coucher"
-            let lead = offset == 0 ? "au" : "\(Int(abs(offset))) min \(offset < 0 ? "avant" : "après") le"
+            let rise = t["event"]?.string == "sunrise"
+            let m = Int(abs(offset))
             let d = ints(t["days"])
-            return "\(d.isEmpty ? "tous les jours" : days(d)), \(lead) \(event) du soleil"
+            let on = d.isEmpty ? tr("tous les jours") : days(d)
+            if offset == 0 { return rise ? tr("\(on), au lever du soleil") : tr("\(on), au coucher du soleil") }
+            if offset < 0 { return rise ? tr("\(on), \(m) min avant le lever du soleil") : tr("\(on), \(m) min avant le coucher du soleil") }
+            return rise ? tr("\(on), \(m) min après le lever du soleil") : tr("\(on), \(m) min après le coucher du soleil")
         case "tempo":
-            let colors = ints(t["colors"]).map { tempo[$0] ?? "?" }.joined(separator: " ou ")
-            return "demain est un jour Tempo \(colors) (vérifié à \(hhmm(t["at"]?.string)))"
+            let colors = ints(t["colors"]).map { tempo[$0] ?? "?" }.joined(separator: tr(" ou "))
+            return tr("demain est un jour Tempo \(colors) (vérifié à \(hhmm(t["at"]?.string)))")
         case "mode":
-            return "la maison passe en \(strings(t["to"]).map { houseModes[$0] ?? $0 }.joined(separator: " ou "))"
+            return tr("la maison passe en \(strings(t["to"]).map { houseModes[$0] ?? $0 }.joined(separator: tr(" ou ")))")
         case "time":
-            return "\(days(ints(t["days"]))) à \(hhmm(t["at"]?.string))"
+            return tr("\(days(ints(t["days"]))) à \(hhmm(t["at"]?.string))")
         default:
             return t["type"]?.string ?? "?"
         }
@@ -198,20 +205,20 @@ enum AutomationText {
             let op = c["op"]?.string ?? "="
             if k == "on", op == "=" || op == "!=" {
                 let on = (c["value"]?.bool == true) == (op == "=")
-                return "\(source(device, catalog)?.name ?? device) est \(on ? "allumée" : "coupée")"
+                return tr("\(source(device, catalog)?.name ?? device) est \(on ? tr("allumée") : tr("coupée"))")
             }
             return "\(what(device, k, catalog)) \(ops[op] ?? op) \(value(device, k, c["value"], catalog))"
         case "time":
-            return "entre \(c["after"]?.string ?? "?") et \(c["before"]?.string ?? "?")"
+            return tr("entre \(c["after"]?.string ?? "?") et \(c["before"]?.string ?? "?")")
         case "mode":
-            return "la maison est en \(strings(c["is"]).map { houseModes[$0] ?? $0 }.joined(separator: " ou "))"
+            return tr("la maison est en \(strings(c["is"]).map { houseModes[$0] ?? $0 }.joined(separator: tr(" ou ")))")
         case "tempo":
-            let day = c["day"]?.string == "today" ? "aujourd'hui" : "demain"
-            return "\(day) est un jour \(ints(c["colors"]).map { tempo[$0] ?? "?" }.joined(separator: " ou "))"
+            let day = c["day"]?.string == "today" ? tr("aujourd'hui") : tr("demain")
+            return tr("\(day) est un jour \(ints(c["colors"]).map { tempo[$0] ?? "?" }.joined(separator: tr(" ou ")))")
         case "sun":
-            return c["when"]?.string == "day" ? "il fait jour" : "il fait nuit"
+            return c["when"]?.string == "day" ? tr("il fait jour") : tr("il fait nuit")
         case "expr":
-            return "« \(c["expr"]?.string ?? "") » est vrai"
+            return tr("« \(c["expr"]?.string ?? "") » est vrai")
         case "days":
             return days(ints(c["days"]))
         default:
@@ -227,40 +234,40 @@ enum AutomationText {
         switch x["type"]?.string ?? "" {
         case "scene":
             let id = x["sceneId"]?.string ?? ""
-            return "scène \(catalog?.scenes?.first(where: { $0.id == id })?.name ?? id)"
+            return tr("scène \(catalog?.scenes?.first(where: { $0.id == id })?.name ?? id)")
         case "heat":
-            if x["frost"]?.bool == true { return "\(name) en hors-gel" }
-            if let sp = x["setpoint"]?.double { return "\(name) à \(Fmt.temperature(sp, compact: true))" }
-            if let mode = x["mode"]?.string { return "\(name) en \(heatModes[mode] ?? mode)" }
+            if x["frost"]?.bool == true { return tr("\(name) en hors-gel") }
+            if let sp = x["setpoint"]?.double { return tr("\(name) à \(Fmt.temperature(sp, compact: true))", "consigne") }
+            if let mode = x["mode"]?.string { return tr("\(name) en \(heatModes[mode] ?? mode)") }
             return name
         case "power":
             let on = x["value"]?.bool == true
-            if name.lowercased().contains("chaudi") { return on ? "rallumer la chaudière" : "couper la chaudière" }
-            return "\(on ? "allumer" : "couper") \(name)"
+            if ["chaudi", "boiler", "heizkessel", "caldera"].contains(where: { name.lowercased().contains($0) }) { return on ? tr("rallumer la chaudière") : tr("couper la chaudière") }
+            return on ? tr("allumer \(name)") : tr("couper \(name)")
         case "notify":
-            return "m'alerter"
+            return tr("m'alerter")
         case "wait":
-            return "attendre \(Int(x["minutes"]?.double ?? 0)) min"
+            return tr("attendre \(Int(x["minutes"]?.double ?? 0)) min")
         case "mode":
             let mode = x["mode"]?.string ?? ""
-            return "passer la maison en \(houseModes[mode] ?? mode)"
+            return tr("passer la maison en \(houseModes[mode] ?? mode)")
         case "if":
             // Bloc « si » au milieu des actions (créé sur le site) : « si …, alors …, sinon … ».
             let any = x["match"]?.string == "any"
-            let conds = groupedConditions(x["conditions"]?.array ?? [], any: any, catalog).joined(separator: any ? " ou " : " et ")
+            let conds = groupedConditions(x["conditions"]?.array ?? [], any: any, catalog).joined(separator: any ? tr(" ou ") : tr(" et "))
             let then = (x["then"]?.array ?? []).map { action($0, catalog) }
             let otherwise = (x["else"]?.array ?? []).map { action($0, catalog) }
-            return "si \(conds), alors \(then.isEmpty ? "rien" : list(then))" + (otherwise.isEmpty ? "" : ", sinon \(list(otherwise))")
+            return tr("si \(conds), alors \(then.isEmpty ? tr("rien") : list(then))") + (otherwise.isEmpty ? "" : tr(", sinon \(list(otherwise))"))
         case "cover":
             // « fermer tous les volets », « ouvrir 4 volets », « ouvrir Volet salon à 40 % ».
             let ids = Array(Set((x["deviceIds"]?.array ?? []).compactMap(\.string) + [x["deviceId"]?.string].compactMap { $0 })).sorted()
             let who: String
-            if x["all"]?.bool == true { who = "tous les volets" }
+            if x["all"]?.bool == true { who = tr("tous les volets") }
             else if ids.count == 1 { who = source(ids[0], catalog)?.name ?? ids[0] }
-            else if ids.isEmpty { who = "… (volets à choisir)" }
-            else { who = "\(ids.count) volets" }
+            else if ids.isEmpty { who = tr("… (volets à choisir)") }
+            else { who = tr("\(ids.count) volets") }
             let p = Int(x["position"]?.double ?? 0)
-            return p <= 0 ? "fermer \(who)" : p >= 100 ? "ouvrir \(who)" : "ouvrir \(who) à \(p) %"
+            return p <= 0 ? tr("fermer \(who)") : p >= 100 ? tr("ouvrir \(who)") : tr("ouvrir \(who) à \(p) %")
         default:
             return x["type"]?.string ?? "?"
         }
@@ -278,12 +285,12 @@ enum AutomationTemplates {
     }
 
     static let all: [Template] = [
-        Template(id: "piles", symbol: "battery.25", title: "Piles à surveiller",
-                 text: "Chaque vendredi à 18 h, une alerte si une pile passe sous 20 % (pour en apporter le week-end)."),
-        Template(id: "rouge", symbol: "bolt.fill", title: "Jour rouge Tempo",
-                 text: "La veille d'un jour rouge à 20 h : une alerte, pour décaler machines et recharge."),
-        Template(id: "nuit", symbol: "moon.stars.fill", title: "Nuit tombée, maison vide",
-                 text: "Au coucher du soleil, si la maison est en Absent : passage en Hors-gel pour la nuit."),
+        Template(id: "piles", symbol: "battery.25", title: tr("Piles à surveiller"),
+                 text: tr("Chaque vendredi à 18 h, une alerte si une pile passe sous 20 % (pour en apporter le week-end).")),
+        Template(id: "rouge", symbol: "bolt.fill", title: tr("Jour rouge Tempo"),
+                 text: tr("La veille d'un jour rouge à 20 h : une alerte, pour décaler machines et recharge.")),
+        Template(id: "nuit", symbol: "moon.stars.fill", title: tr("Nuit tombée, maison vide"),
+                 text: tr("Au coucher du soleil, si la maison est en Absent : passage en Hors-gel pour la nuit.")),
     ]
 
     enum TemplateError: Error {
@@ -297,25 +304,25 @@ enum AutomationTemplates {
             let refs = (catalog?.sources ?? []).filter { s in s.keys.contains { $0.key == "battery" } }.map { "{\($0.deviceId).battery}" }
             guard !refs.isEmpty else { throw TemplateError.noBattery }
             return .object([
-                "name": .string("Piles à surveiller"),
-                "description": .string("Créé depuis un modèle."),
+                "name": .string(tr("Piles à surveiller")),
+                "description": .string(tr("Créé depuis un modèle.")),
                 "trigger": .object(["type": .string("time"), "at": .string("18:00"), "days": .array([.number(5)])]),
                 "conditions": .array([.object(["type": .string("expr"), "expr": .string("min(\(refs.joined(separator: ", "))) < 20")])]),
-                "actions": .array([.object(["type": .string("notify"), "message": .string("Une pile est sous 20 % : voir la page Santé pour la liste.")])]),
+                "actions": .array([.object(["type": .string("notify"), "message": .string(tr("Une pile est sous 20 % : voir la page Santé pour la liste."))])]),
                 "cooldownMinutes": .number(60),
             ])
         case "rouge":
             return .object([
-                "name": .string("Jour rouge demain"),
-                "description": .string("Créé depuis un modèle. Utile si tu passes en Tempo."),
+                "name": .string(tr("Jour rouge demain")),
+                "description": .string(tr("Créé depuis un modèle. Utile si tu passes en Tempo.")),
                 "trigger": .object(["type": .string("tempo"), "colors": .array([.number(3)]), "at": .string("20:00")]),
-                "actions": .array([.object(["type": .string("notify"), "message": .string("Demain est un jour Tempo {value} : évite machines et recharge de 6 h à 22 h.")])]),
+                "actions": .array([.object(["type": .string("notify"), "message": .string(tr("Demain est un jour Tempo {value} : évite machines et recharge de 6 h à 22 h."))])]),
                 "cooldownMinutes": .number(60),
             ])
         default:
             return .object([
-                "name": .string("Nuit, maison vide"),
-                "description": .string("Créé depuis un modèle."),
+                "name": .string(tr("Nuit, maison vide")),
+                "description": .string(tr("Créé depuis un modèle.")),
                 "trigger": .object(["type": .string("sun"), "event": .string("sunset"), "offset": .number(0)]),
                 "conditions": .array([.object(["type": .string("mode"), "is": .array([.string("away")])])]),
                 "actions": .array([.object(["type": .string("mode"), "mode": .string("frost")])]),

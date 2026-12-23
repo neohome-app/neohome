@@ -13,7 +13,7 @@ extension DemoAPI {
         let nowMs = Double(Fmt.ms(now))
         let day = 86_400_000.0
         return [
-            FuelReading(id: "demo-plein", at: nowMs - 38 * day, liters: 1500, kind: "refill", note: "1 100 L livrés"),
+            FuelReading(id: "demo-plein", at: nowMs - 38 * day, liters: 1500, kind: "refill", note: tr("1 100 L livrés")),
             FuelReading(id: "demo-jauge-1", at: nowMs - 20 * day - 3 * 3_600_000, liters: 1170, kind: "reading", note: nil),
             FuelReading(id: "demo-jauge-2", at: nowMs - 6 * day - 5 * 3_600_000, liters: 910, kind: "reading", note: nil),
         ]
@@ -48,7 +48,7 @@ extension DemoAPI {
         let rate = settings.rateOverride ?? DemoAPI.demoFuelRate
         let perDay = (rate * DemoAPI.demoBurnHoursPerDay * 10).rounded() / 10
         guard let anchor = sorted.last(where: { $0.at <= nowMs }) else {
-            return FuelReport(now: nowMs, status: "empty", summary: "Relève la jauge de la cuve pour démarrer le suivi.", level: nil,
+            return FuelReport(now: nowMs, status: "empty", summary: tr("Relève la jauge de la cuve pour démarrer le suivi."), level: nil,
                               rate: FuelRate(value: settings.rateOverride, source: settings.rateOverride == nil ? "none" : "override", learned: nil),
                               perDay: FuelPerDay(d3: nil, d7: nil), daysLeft: FuelDays(reserve: nil, empty: nil), dates: FuelDays(reserve: nil, empty: nil),
                               weather: nil, series: FuelSeries(estimate: [], projection: []), daily: [], readings: [], settings: settings,
@@ -82,16 +82,16 @@ extension DemoAPI {
         let reserveAt = nowMs + toReserve * day
         let daysReserve = Double(Int(toReserve))
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
-        formatter.dateFormat = "d MMMM"
+        formatter.locale = L10n.locale
+        formatter.dateFormat = tr("d MMMM")
         let status: String
         let summary: String
         if level <= settings.reserve {
             status = "reserve"
-            summary = "Réserve atteinte : il reste environ \(Int(level.rounded())) L. Commande vite."
+            summary = tr("Réserve atteinte : il reste environ \(Int(level.rounded())) L. Commande vite.")
         } else {
             status = daysReserve < Double(settings.alertDays) ? "soon" : "ok"
-            summary = "Réserve atteinte vers le \(formatter.string(from: Fmt.date(ms: reserveAt))) (\(Int(daysReserve)) jour\(daysReserve > 1 ? "s" : ""))."
+            summary = tr("Réserve atteinte vers le \(formatter.string(from: Fmt.date(ms: reserveAt))) (\(Int(daysReserve)) jour\(daysReserve > 1 ? "s" : "")).")
         }
         let calendar = Calendar.current
         let daily: [FuelDay] = (0..<8).reversed().map { back in
@@ -110,7 +110,7 @@ extension DemoAPI {
             daysLeft: FuelDays(reserve: daysReserve, empty: Double(Int(toEmpty))),
             dates: FuelDays(reserve: reserveAt, empty: nowMs + toEmpty * day),
             weather: FuelWeather(used: true, k: 0.052, indoorC: 19.2, days: 7, forecastDays: 7,
-                                 note: "Les 7 prochains jours suivent les prévisions météo (plus froid = plus de fioul), ensuite la moyenne des 7 derniers jours."),
+                                 note: tr("Les 7 prochains jours suivent les prévisions météo (plus froid = plus de fioul), ensuite la moyenne des 7 derniers jours.")),
             series: FuelSeries(estimate: estimate, projection: projection),
             daily: daily,
             readings: Array(sorted.reversed()),

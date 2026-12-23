@@ -9,10 +9,10 @@ struct ActivityView: View {
 
     var body: some View {
         NeoScreen {
-            Picker("Période", selection: $days) {
+            Picker(tr("Période"), selection: $days) {
                 Text("24 h").tag(1)
-                Text("3 jours").tag(3)
-                Text("Semaine").tag(7)
+                Text(tr("3 jours")).tag(3)
+                Text(tr("Semaine")).tag(7)
             }
             .pickerStyle(.segmented)
             ScrollView(.horizontal, showsIndicators: false) {
@@ -30,7 +30,7 @@ struct ActivityView: View {
             if let items {
                 let shown = items.filter { filter.matches($0) }
                 if shown.isEmpty {
-                    EmptyNote(symbol: "clock", title: "Rien sur cette période")
+                    EmptyNote(symbol: "clock", title: tr("Rien sur cette période"))
                 } else {
                     ForEach(ActivityGrouping.days(shown)) { day in
                         VStack(alignment: .leading, spacing: 8) {
@@ -48,7 +48,7 @@ struct ActivityView: View {
                 LoadingNote()
             }
         }
-        .navigationTitle("Activité")
+        .navigationTitle(tr("Activité"))
         .refreshable { await load(quiet: true) }
         .task(id: days) { await load(quiet: items != nil) }
     }
@@ -163,9 +163,9 @@ struct ActivityRow: View {
 
     private var statusText: String {
         switch item.status {
-        case "ok": return "fait"
-        case "error": return "en échec"
-        case "skipped": return "sauté"
+        case "ok": return tr("fait")
+        case "error": return tr("en échec")
+        case "skipped": return tr("sauté")
         default: return ""
         }
     }

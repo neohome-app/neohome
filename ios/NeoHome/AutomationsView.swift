@@ -18,7 +18,7 @@ struct AutomationsView: View {
                     Haptics.tap()
                     editing = AutomationDraft()
                 } label: {
-                    Label("Nouveau scénario", systemImage: "plus")
+                    Label(tr("Nouveau scénario"), systemImage: "plus")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity)
                 }
@@ -26,7 +26,7 @@ struct AutomationsView: View {
                 .frame(maxWidth: 420)
                 .disabled(catalog == nil)
                 if automations.isEmpty {
-                    EmptyNote(symbol: "sparkles", title: "Aucun scénario pour l'instant", text: "Crée le tien, ajoute un modèle ci-dessous, ou demande à l'assistant.")
+                    EmptyNote(symbol: "sparkles", title: tr("Aucun scénario pour l'instant"), text: tr("Crée le tien, ajoute un modèle ci-dessous, ou demande à l'assistant."))
                 }
                 // Sur tablette, les scénarios se rangent en vignettes côte à côte.
                 CardGrid(minimum: 330) {
@@ -41,16 +41,16 @@ struct AutomationsView: View {
                 journal(automations)
                 if let url = model.webURL("#/automatismes") {
                     Link(destination: url) {
-                        Label("Formules, jours Tempo et « sinon » : sur le site", systemImage: "safari")
+                        Label(tr("Formules, jours Tempo et « sinon » : sur le site"), systemImage: "safari")
                             .font(.footnote.weight(.semibold))
                     }
                     .foregroundStyle(NeoStyle.ink3)
                 }
             } else if !model.offline {
-                LoadingNote(text: "Lecture des scénarios…")
+                LoadingNote(text: tr("Lecture des scénarios…"))
             }
         }
-        .navigationTitle("Scénarios")
+        .navigationTitle(tr("Scénarios"))
         .refreshable { await load(quiet: true) }
         .task {
             await load(quiet: automations != nil)
@@ -61,15 +61,15 @@ struct AutomationsView: View {
                 Task { @MainActor in await load(quiet: true) }
             }
         }
-        .confirmationDialog(askRun.map { "Lancer « \($0.name) » maintenant ?" } ?? "",
+        .confirmationDialog(askRun.map { tr("Lancer « \($0.name) » maintenant ?") } ?? "",
                             isPresented: Binding(get: { askRun != nil }, set: { if !$0 { askRun = nil } }),
                             titleVisibility: .visible) {
             if let automation = askRun {
-                Button("Lancer maintenant") { run(automation) }
+                Button(tr("Lancer maintenant")) { run(automation) }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         } message: {
-            Text("Les actions sont exécutées tout de suite, sans attendre le déclencheur.")
+            Text(tr("Les actions sont exécutées tout de suite, sans attendre le déclencheur."))
         }
     }
 
@@ -110,7 +110,7 @@ struct AutomationsView: View {
         Haptics.tap()
         if let i = automations?.firstIndex(where: { $0.id == id }) { automations?[i].enabled = enabled }
         Task { @MainActor in
-            let ok = await model.act(enabled ? "« \(automation.name) » activé" : "« \(automation.name) » en pause") {
+            let ok = await model.act(enabled ? tr("« \(automation.name) » activé") : tr("« \(automation.name) » en pause")) {
                 try await model.api.setAutomation(id, enabled: enabled)
             }
             if !ok, let i = automations?.firstIndex(where: { $0.id == id }) { automations?[i].enabled = !enabled }
@@ -125,7 +125,7 @@ struct AutomationsView: View {
                 let result = try await model.api.runAutomation(id)
                 model.busy = false
                 let ok = result.status == "ok"
-                model.show("\(automation.name) : \(result.run?.detail ?? (ok ? "fait" : result.status))", isError: !ok)
+                model.show("\(automation.name) : \(result.run?.detail ?? (ok ? tr("fait") : result.status))", isError: !ok)
                 if ok { Haptics.success() } else { Haptics.error() }
                 await load(quiet: true)
                 await model.refresh()
@@ -140,10 +140,10 @@ struct AutomationsView: View {
 
     private var templates: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Modèles")
+            SectionTitle(tr("Modèles"))
             ForEach(AutomationTemplates.all) { template in
                 CardRow(symbol: template.symbol, tint: NeoStyle.ember, title: template.title, subtitle: template.text) {
-                    Button("Ajouter") { add(template) }
+                    Button(tr("Ajouter")) { add(template) }
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(NeoStyle.ember)
                         .disabled(model.busy || catalog == nil)
@@ -157,12 +157,12 @@ struct AutomationsView: View {
         do {
             draft = try AutomationTemplates.draft(template.id, catalog: catalog)
         } catch {
-            model.show("Aucun appareil à pile dans la maison", isError: true)
+            model.show(tr("Aucun appareil à pile dans la maison"), isError: true)
             Haptics.error()
             return
         }
         Task { @MainActor in
-            let ok = await model.act("« \(template.title) » ajouté : touche Modifier pour l'ajuster") {
+            let ok = await model.act(tr("« \(template.title) » ajouté : touche Modifier pour l'ajuster")) {
                 _ = try await model.api.createAutomation(draft)
             }
             if ok { await load(quiet: true) }
@@ -175,7 +175,7 @@ struct AutomationsView: View {
     private func journal(_ automations: [Automation]) -> some View {
         if !runs.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                SectionTitle("Journal", subtitle: "Les dernières exécutions")
+                SectionTitle(tr("Journal"), subtitle: tr("Les dernières exécutions"))
                 ForEach(runs.prefix(15)) { r in
                     let name = automations.first(where: { $0.id == r.automationId })?.name ?? r.automationId
                     CardRow(symbol: "clock.arrow.circlepath", tint: LevelStyle.color(r.status), title: name,
@@ -213,10 +213,10 @@ struct AutomationCard: View {
 
     static func statusLabel(_ status: String) -> String {
         switch status {
-        case "ok": return "Exécuté"
-        case "partial": return "En partie"
-        case "error": return "Échec"
-        case "skipped": return "Ignoré"
+        case "ok": return tr("Exécuté")
+        case "partial": return tr("En partie")
+        case "error": return tr("Échec")
+        case "skipped": return tr("Ignoré")
         default: return status
         }
     }
@@ -232,28 +232,28 @@ struct AutomationCard: View {
             .tint(NeoStyle.moss)
             .disabled(model.busy)
             VStack(alignment: .leading, spacing: 6) {
-                line("Quand", sentence.when.capitalizedFirst, NeoStyle.glacier)
-                ForEach(sentence.ifs, id: \.self) { line("Si", $0.capitalizedFirst, NeoStyle.amber) }
-                line("Alors", sentence.thens.joined(separator: ", puis ").capitalizedFirst, NeoStyle.moss)
+                line(tr("Quand"), sentence.when.capitalizedFirst, NeoStyle.glacier)
+                ForEach(sentence.ifs, id: \.self) { line(tr("Si"), $0.capitalizedFirst, NeoStyle.amber) }
+                line(tr("Alors"), sentence.thens.joined(separator: tr(", puis ")).capitalizedFirst, NeoStyle.moss)
                 if !sentence.elses.isEmpty {
-                    line("Sinon", sentence.elses.joined(separator: ", puis ").capitalizedFirst, NeoStyle.ink3)
+                    line(tr("Sinon"), sentence.elses.joined(separator: tr(", puis ")).capitalizedFirst, NeoStyle.ink3)
                 }
             }
             HStack {
-                Text(automation.lastRunAt.map { "Dernière fois \(Fmt.ago(Fmt.date(ms: $0)))" } ?? "Jamais déclenché")
+                Text(automation.lastRunAt.map { tr("Dernière fois \(Fmt.ago(Fmt.date(ms: $0)))") } ?? tr("Jamais déclenché"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
                 Spacer()
                 Button(action: onRun) {
-                    Label("Lancer", systemImage: "play.fill")
+                    Label(tr("Lancer"), systemImage: "play.fill")
                         .font(.caption.weight(.bold))
                 }
                 .foregroundStyle(NeoStyle.ember)
                 .disabled(model.busy)
-                .accessibilityHint("Exécute les actions maintenant")
+                .accessibilityHint(tr("Exécute les actions maintenant"))
                 if let onEdit {
                     Button(action: onEdit) {
-                        Label("Modifier", systemImage: "pencil")
+                        Label(tr("Modifier"), systemImage: "pencil")
                             .font(.caption.weight(.bold))
                     }
                     .foregroundStyle(NeoStyle.ink2)
@@ -271,7 +271,10 @@ struct AutomationCard: View {
             Text(key.uppercased())
                 .font(.caption2.weight(.heavy))
                 .foregroundStyle(color)
-                .frame(width: 46, alignment: .leading)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                // « ENTONCES » est plus long que « ALORS ».
+                .frame(width: L10n.lang == "es" ? 72 : 46, alignment: .leading)
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(NeoStyle.ink2)
@@ -292,10 +295,10 @@ struct ScenesView: View {
             if model.home == nil, !model.offline {
                 LoadingNote()
             } else if scenes.isEmpty {
-                EmptyNote(symbol: "wand.and.stars", title: "Aucune scène", text: "Les scènes se créent sur le site.")
+                EmptyNote(symbol: "wand.and.stars", title: tr("Aucune scène"), text: tr("Les scènes se créent sur le site."))
             }
             if model.home?.control?.enabled == false {
-                Text("Pilotage désactivé sur le serveur : les scènes ne peuvent pas être appliquées.")
+                Text(tr("Pilotage désactivé sur le serveur : les scènes ne peuvent pas être appliquées."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.amber)
             }
@@ -306,7 +309,7 @@ struct ScenesView: View {
                 } label: {
                     CardRow(symbol: scene.symbol, tint: Color(css: scene.color), title: scene.name, subtitle: scene.subtitle) {
                         if model.home?.lastScene?.id == scene.id {
-                            Pill(text: "Dernière", color: NeoStyle.moss)
+                            Pill(text: tr("Dernière"), color: NeoStyle.moss)
                         }
                         Image(systemName: "play.circle.fill")
                             .font(.title2)
@@ -316,27 +319,27 @@ struct ScenesView: View {
                 }
                 .buttonStyle(PressableStyle())
                 .disabled(model.busy || model.home?.control?.enabled == false)
-                .accessibilityHint("Demande confirmation puis applique la scène")
+                .accessibilityHint(tr("Demande confirmation puis applique la scène"))
             }
             if let url = model.webURL("#/automatismes") {
                 Link(destination: url) {
-                    Label("Créer ou modifier une scène sur le site", systemImage: "safari")
+                    Label(tr("Créer ou modifier une scène sur le site"), systemImage: "safari")
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(NeoStyle.ember)
             }
         }
-        .navigationTitle("Scènes")
+        .navigationTitle(tr("Scènes"))
         .refreshable { await model.refresh() }
-        .confirmationDialog(askScene.map { "Appliquer la scène « \($0.name) » ?" } ?? "",
+        .confirmationDialog(askScene.map { tr("Appliquer la scène « \($0.name) » ?") } ?? "",
                             isPresented: Binding(get: { askScene != nil }, set: { if !$0 { askScene = nil } }),
                             titleVisibility: .visible) {
             if let scene = askScene {
-                Button("Appliquer") {
+                Button(tr("Appliquer")) {
                     Task { @MainActor in await model.applyScene(scene) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         } message: {
             Text(askScene?.subtitle ?? "")
         }

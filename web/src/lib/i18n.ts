@@ -1,5 +1,5 @@
 /**
- * Langue de l'interface : français (la langue du code), anglais, allemand.
+ * Langue de l'interface : français (la langue du code), anglais, allemand, espagnol.
  *
  * Le texte français sert de clé : `tr("Chauffe la maison")` rend la traduction si elle existe, sinon le
  * français. Les valeurs variables passent en paramètres : `tr("il y a {n} min", { n })`.
@@ -10,17 +10,19 @@
  */
 import de from "../i18n/de.json" with { type: "json" };
 import en from "../i18n/en.json" with { type: "json" };
+import es from "../i18n/es.json" with { type: "json" };
 
-export type Lang = "fr" | "en" | "de";
+export type Lang = "fr" | "en" | "de" | "es";
 export const LANGS: Array<{ id: Lang; name: string }> = [
   { id: "fr", name: "Français" },
   { id: "en", name: "English" },
   { id: "de", name: "Deutsch" },
+  { id: "es", name: "Español" },
 ];
 const KEY = "neohome.lang";
-const LOCALES: Record<Lang, string> = { fr: "fr-FR", en: "en-GB", de: "de-DE" };
+const LOCALES: Record<Lang, string> = { fr: "fr-FR", en: "en-GB", de: "de-DE", es: "es-ES" };
 
-const isLang = (v: unknown): v is Lang => v === "fr" || v === "en" || v === "de";
+const isLang = (v: unknown): v is Lang => v === "fr" || v === "en" || v === "de" || v === "es";
 
 function initial(): Lang {
   try {
@@ -39,7 +41,7 @@ export const lang: Lang = initial();
 /** Code de langue complet pour Intl (dates, nombres). */
 export const locale = LOCALES[lang];
 
-const dict: Record<string, string> = lang === "en" ? en : lang === "de" ? de : {};
+const dict: Record<string, string> = { fr: {}, en, de, es }[lang];
 if (typeof document !== "undefined") document.documentElement.lang = lang;
 
 /** Choisit la langue et recharge la page pour l'appliquer partout. */

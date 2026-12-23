@@ -66,7 +66,7 @@
           </label>
         </div>
       {:else if c.type === "time"}
-        <div class="fields"><label class="field"><span>{tr("Entre")}</span><input class="input" type="time" bind:value={c.after} /></label><label class="field"><span>Et</span><input class="input" type="time" bind:value={c.before} /></label></div>
+        <div class="fields"><label class="field"><span>{tr("Entre")}</span><input class="input" type="time" bind:value={c.after} /></label><label class="field"><span>{tr("Et")}</span><input class="input" type="time" bind:value={c.before} /></label></div>
       {:else if c.type === "mode"}
         <div class="field"><span>{tr("La maison est en")}</span><div class="days">{#each Object.entries(HOUSE_MODES) as [m, l] (m)}<button class="day" aria-pressed={c.is.includes(m as HouseModeId)} onclick={() => (c.is = toggle(c.is, m as HouseModeId))}>{l}</button>{/each}</div></div>
       {:else if c.type === "tempo"}

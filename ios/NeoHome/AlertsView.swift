@@ -19,10 +19,10 @@ struct AlertsView: View {
                                 .font(.largeTitle)
                                 .foregroundStyle(NeoStyle.ink3)
                                 .accessibilityHidden(true)
-                            Text("Aucune alerte pour l'instant.")
+                            Text(tr("Aucune alerte pour l'instant."))
                                 .font(.headline)
                                 .foregroundStyle(NeoStyle.ink)
-                            Text("Les scénarios qui contiennent « M'alerter » écrivent ici.")
+                            Text(tr("Les scénarios qui contiennent « M'alerter » écrivent ici."))
                                 .font(.subheadline)
                                 .foregroundStyle(NeoStyle.ink2)
                                 .multilineTextAlignment(.center)
@@ -47,7 +47,7 @@ struct AlertsView: View {
             .padding(.bottom, 24)
         }
         .background(AuroraBackground().ignoresSafeArea())
-        .navigationTitle("Alertes")
+        .navigationTitle(tr("Alertes"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if !model.notifications.isEmpty {
@@ -58,15 +58,15 @@ struct AlertsView: View {
                         Image(systemName: "trash")
                     }
                     .disabled(model.busy)
-                    .accessibilityLabel("Effacer toutes les alertes")
+                    .accessibilityLabel(tr("Effacer toutes les alertes"))
                 }
             }
         }
         .confirmationDialog(clearTitle, isPresented: $confirmClear, titleVisibility: .visible) {
-            Button("Oui, tout effacer", role: .destructive) {
+            Button(tr("Oui, tout effacer"), role: .destructive) {
                 Task { @MainActor in await model.clearNotifications() }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         }
         .refreshable { await model.loadNotifications() }
         .task { await model.loadNotifications() }
@@ -74,7 +74,7 @@ struct AlertsView: View {
 
     private var clearTitle: String {
         let n = model.notifications.count
-        return n > 1 ? "Effacer les \(n) alertes ? C'est définitif." : "Effacer l'alerte ? C'est définitif."
+        return n > 1 ? tr("Effacer les \(n) alertes ? C'est définitif.") : tr("Effacer l'alerte ? C'est définitif.")
     }
 }
 
@@ -116,7 +116,7 @@ struct AlertRow: View {
                         Circle()
                             .fill(NeoStyle.ember)
                             .frame(width: 8, height: 8)
-                            .accessibilityLabel("Nouvelle")
+                            .accessibilityLabel(tr("Nouvelle"))
                     }
                 }
                 Text(alert.message)

@@ -8,7 +8,8 @@ const dir = join(__dirname, "..", "web", "src");
 const read = (f: string) => JSON.parse(readFileSync(join(dir, "i18n", f), "utf8"));
 const en: Record<string, string> = read("en.json");
 const de: Record<string, string> = read("de.json");
-const same: { en: string[]; de: string[] } = read("identiques.json");
+const es: Record<string, string> = read("es.json");
+const same: { en: string[]; de: string[]; es: string[] } = read("identiques.json");
 
 function files(d: string): string[] {
   return readdirSync(d).flatMap((n) => {
@@ -34,7 +35,7 @@ describe("traductions", () => {
   it("trouve les textes de l'interface", () => {
     expect(all.size).toBeGreaterThan(1000);
   });
-  for (const [lang, dict] of [["en", en], ["de", de]] as const) {
+  for (const [lang, dict] of [["en", en], ["de", de], ["es", es]] as const) {
     it(`tout est traduit en ${lang}`, () => {
       const ok = new Set(same[lang]);
       const missing = [...all].filter((k) => !(k in dict) && !ok.has(k));

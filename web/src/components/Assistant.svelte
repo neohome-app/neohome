@@ -132,7 +132,7 @@
       heard = (final + interim).trim();
     };
     rec.onerror = (e) => {
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") toast("Micro refusé : autorise-le pour ce site dans le navigateur.", "error", 6000);
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") toast(tr("Micro refusé : autorise-le pour ce site dans le navigateur."), "error", 6000);
       else if (e.error !== "no-speech" && e.error !== "aborted") toast(`Micro : ${e.error}`, "error");
     };
     rec.onend = () => {
@@ -211,7 +211,7 @@
         void loadAll();
       } else if (c.type === "gate") {
         await post(`/api/devices/${c.deviceId}/command`, { action: "pulse", value: true, confirm: true });
-        done = `✅ ${c.name} actionnée.`;
+        done = tr("✅ {name} actionnée.", { name: c.name });
         chat.msgs.push({ from: "bot", text: done });
         speak(done);
       } else if (c.type === "boiler-alert") {
@@ -241,7 +241,7 @@
     <span class="av"><Bot size={18} /></span>
     <div class="grow"><b>{name}</b><small>{tr("Comprend le français de tous les jours · rien sans ton accord")}</small></div>
     {#if canSpeak}
-      <button class="btn ghost small" onclick={() => setSpeak(!speakOn)} aria-pressed={speakOn} aria-label={speakOn ? "Ne plus lire les réponses" : "Lire les réponses à voix haute"} title={speakOn ? "Réponses lues à voix haute" : "Réponses en silence"}>
+      <button class="btn ghost small" onclick={() => setSpeak(!speakOn)} aria-pressed={speakOn} aria-label={speakOn ? tr("Ne plus lire les réponses") : tr("Lire les réponses à voix haute")} title={speakOn ? tr("Réponses lues à voix haute") : tr("Réponses en silence")}>
         {#if speakOn}<Volume2 size={18} />{:else}<VolumeX size={18} />{/if}
       </button>
     {/if}
@@ -257,15 +257,15 @@
             <a class="link" href={c.href} onclick={onclose}>{c.label} →</a>
           {:else}
             <div class="card" class:danger={touchOnly(c)}>
-              <b>{c.type === "automation" ? tr("Scénario proposé") : c.type === "boiler-alert" ? tr("Alerte chaudière") : c.type === "gate" ? "Porte de garage" : tr("Action")}</b>
-              <span>{c.type === "gate" ? `${c.name} : elle s'ouvre si elle est fermée, et se ferme si elle est ouverte. Vérifie que rien ne gêne.` : c.type === "automation" ? c.sentence : c.type === "boiler-alert" ? `Brûleur arrêté depuis plus de ${c.alert.hours.toLocaleString("fr-FR")} h${c.alert.onlyWhenDemand ? " (quand la maison demande de la chaleur)" : ""}` : c.title}</span>
+              <b>{c.type === "automation" ? tr("Scénario proposé") : c.type === "boiler-alert" ? tr("Alerte chaudière") : c.type === "gate" ? tr("Porte de garage") : tr("Action")}</b>
+              <span>{c.type === "gate" ? tr("{name} : elle s'ouvre si elle est fermée, et se ferme si elle est ouverte. Vérifie que rien ne gêne.", { name: c.name }) : c.type === "automation" ? c.sentence : c.type === "boiler-alert" ? tr("Brûleur arrêté depuis plus de {hours} h", { hours: c.alert.hours.toLocaleString(locale) }) + (c.alert.onlyWhenDemand ? tr(" (quand la maison demande de la chaleur)") : "") : c.title}</span>
               {#if m.done?.[i]}
                 <span class="faint">{m.done[i] === "ok" ? tr("Validé") : tr("Annulé")}</span>
               {:else}
                 <div class="btns">
                   <button class="btn small" class:primary={!touchOnly(c)} class:danger={touchOnly(c)} onclick={() => act(m, i, c)}>
                     <Check size={16} />
-                    {c.type === "automation" ? tr("Créer le scénario") : c.type === "boiler-alert" ? tr("Activer l'alerte") : c.type === "gate" ? "Actionner la porte" : c.confirm}
+                    {c.type === "automation" ? tr("Créer le scénario") : c.type === "boiler-alert" ? tr("Activer l'alerte") : c.type === "gate" ? tr("Actionner la porte") : c.confirm}
                   </button>
                   <button class="btn small ghost" onclick={() => refuse(m, i)}>{tr("Non")}</button>
                 </div>
@@ -280,13 +280,13 @@
         {/if}
       </div>
     {/each}
-    {#if listening}<div class="msg me"><p class="faint">{heard || "Je t'écoute…"}</p></div>{/if}
+    {#if listening}<div class="msg me"><p class="faint">{heard || tr("Je t'écoute…")}</p></div>{/if}
     {#if busy}<div class="msg bot"><p class="faint">…</p></div>{/if}
   </div>
 
   <form onsubmit={(e) => (e.preventDefault(), send())}>
     {#if canListen}
-      <button class="btn mic" class:on={listening} type="button" onclick={listen} aria-pressed={listening} aria-label={listening ? "Arrêter l'écoute" : "Parler à l'assistant"} title={secure ? "Parler" : "Le micro demande l'adresse https"}>
+      <button class="btn mic" class:on={listening} type="button" onclick={listen} aria-pressed={listening} aria-label={listening ? tr("Arrêter l'écoute") : tr("Parler à l'assistant")} title={secure ? tr("Parler") : tr("Le micro demande l'adresse https")}>
         {#if listening}<MicOff size={18} />{:else}<Mic size={18} />{/if}
       </button>
     {/if}

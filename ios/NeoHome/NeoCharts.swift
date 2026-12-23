@@ -103,7 +103,7 @@ struct RoomHistoryChart: View {
                 }
             }
             .frame(height: 220)
-            .accessibilityLabel("Historique de la température de la pièce")
+            .accessibilityLabel(tr("Historique de la température de la pièce"))
             .accessibilityValue(summary)
 
             ChartLegend(items: legendItems)
@@ -113,10 +113,10 @@ struct RoomHistoryChart: View {
     private var bandMarks: some ChartContent {
         ForEach(bands) { band in
             RectangleMark(
-                xStart: .value("Début", band.start),
-                xEnd: .value("Fin", band.end),
-                yStart: .value("Bas", domain.lowerBound),
-                yEnd: .value("Haut", domain.upperBound)
+                xStart: .value(tr("Début"), band.start),
+                xEnd: .value(tr("Fin"), band.end),
+                yStart: .value(tr("Bas"), domain.lowerBound),
+                yEnd: .value(tr("Haut"), domain.upperBound)
             )
             .foregroundStyle(NeoStyle.ember.opacity(0.13))
         }
@@ -124,7 +124,7 @@ struct RoomHistoryChart: View {
 
     private var outsideMarks: some ChartContent {
         ForEach(outside) { p in
-            LineMark(x: .value("Heure", p.date), y: .value("Dehors", p.value), series: .value("Série", "Dehors"))
+            LineMark(x: .value(tr("Heure"), p.date), y: .value(tr("Dehors"), p.value), series: .value(tr("Série"), tr("Dehors")))
                 .foregroundStyle(NeoStyle.ink3)
                 .lineStyle(StrokeStyle(lineWidth: 1.5))
                 .interpolationMethod(.monotone)
@@ -133,7 +133,7 @@ struct RoomHistoryChart: View {
 
     private var setpointMarks: some ChartContent {
         ForEach(setpoint) { p in
-            LineMark(x: .value("Heure", p.date), y: .value("Consigne", p.value), series: .value("Série", "Consigne"))
+            LineMark(x: .value(tr("Heure"), p.date), y: .value(tr("Consigne"), p.value), series: .value(tr("Série"), tr("Consigne")))
                 .foregroundStyle(NeoStyle.ember)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [6, 4]))
                 .interpolationMethod(.stepEnd)
@@ -142,7 +142,7 @@ struct RoomHistoryChart: View {
 
     private var temperatureMarks: some ChartContent {
         ForEach(temperature) { p in
-            LineMark(x: .value("Heure", p.date), y: .value("Température", p.value), series: .value("Série", "Température"))
+            LineMark(x: .value(tr("Heure"), p.date), y: .value(tr("Température"), p.value), series: .value(tr("Série"), tr("Température")))
                 .foregroundStyle(ChartStyle.thermalGradient(tempLow, tempHigh))
                 .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                 .interpolationMethod(.monotone)
@@ -150,16 +150,16 @@ struct RoomHistoryChart: View {
     }
 
     private var legendItems: [ChartLegend.Item] {
-        var items = [ChartLegend.Item(color: NeoStyle.thermal(temperature.last?.value), text: "Température", dashed: false)]
-        if !setpoint.isEmpty { items.append(ChartLegend.Item(color: NeoStyle.ember, text: "Consigne", dashed: true)) }
-        if !outside.isEmpty { items.append(ChartLegend.Item(color: NeoStyle.ink3, text: "Dehors", dashed: false)) }
-        if !bands.isEmpty { items.append(ChartLegend.Item(color: NeoStyle.ember.opacity(0.4), text: "Chaudière en chauffe", dashed: false)) }
+        var items = [ChartLegend.Item(color: NeoStyle.thermal(temperature.last?.value), text: tr("Température"), dashed: false)]
+        if !setpoint.isEmpty { items.append(ChartLegend.Item(color: NeoStyle.ember, text: tr("Consigne"), dashed: true)) }
+        if !outside.isEmpty { items.append(ChartLegend.Item(color: NeoStyle.ink3, text: tr("Dehors"), dashed: false)) }
+        if !bands.isEmpty { items.append(ChartLegend.Item(color: NeoStyle.ember.opacity(0.4), text: tr("Chaudière en chauffe"), dashed: false)) }
         return items
     }
 
     private var summary: String {
-        guard let first = temperature.first, let last = temperature.last else { return "Pas de mesure" }
-        return "De \(Fmt.temperature(first.value)) à \(Fmt.temperature(last.value)), entre \(Fmt.temperature(tempLow)) et \(Fmt.temperature(tempHigh))"
+        guard let first = temperature.first, let last = temperature.last else { return tr("Pas de mesure") }
+        return tr("De \(Fmt.temperature(first.value)) à \(Fmt.temperature(last.value)), entre \(Fmt.temperature(tempLow)) et \(Fmt.temperature(tempHigh))")
     }
 }
 
@@ -238,13 +238,13 @@ struct ValueLineChart: View {
             }
         }
         .frame(height: height)
-        .accessibilityLabel("Courbe")
+        .accessibilityLabel(tr("Courbe"))
         .accessibilityValue(summary)
     }
 
     private var areaMarks: some ChartContent {
         ForEach(points) { p in
-            AreaMark(x: .value("Heure", p.date), y: .value("Valeur", p.value))
+            AreaMark(x: .value(tr("Heure"), p.date), y: .value(tr("Valeur"), p.value))
                 .foregroundStyle(color.opacity(0.14))
                 .interpolationMethod(step ? .stepEnd : .monotone)
         }
@@ -252,7 +252,7 @@ struct ValueLineChart: View {
 
     private var lineMarks: some ChartContent {
         ForEach(points) { p in
-            LineMark(x: .value("Heure", p.date), y: .value("Valeur", p.value))
+            LineMark(x: .value(tr("Heure"), p.date), y: .value(tr("Valeur"), p.value))
                 .foregroundStyle(color)
                 .lineStyle(StrokeStyle(lineWidth: 2))
                 .interpolationMethod(step ? .stepEnd : .monotone)
@@ -267,8 +267,8 @@ struct ValueLineChart: View {
 
     private var summary: String {
         let values = points.map(\.value)
-        guard let lo = values.min(), let hi = values.max() else { return "Pas de mesure" }
-        return "Entre \(axisText(lo)) et \(axisText(hi))"
+        guard let lo = values.min(), let hi = values.max() else { return tr("Pas de mesure") }
+        return tr("Entre \(axisText(lo)) et \(axisText(hi))")
     }
 }
 
@@ -290,7 +290,7 @@ struct DayBarChart: View {
     var body: some View {
         Chart {
             ForEach(bars) { bar in
-                BarMark(x: .value("Jour", bar.label), y: .value("Valeur", bar.value))
+                BarMark(x: .value(tr("Jour"), bar.label), y: .value(tr("Valeur"), bar.value))
                     .foregroundStyle(color)
                     .cornerRadius(4)
             }
@@ -314,7 +314,7 @@ struct DayBarChart: View {
             }
         }
         .frame(height: height)
-        .accessibilityLabel("Graphique en barres")
+        .accessibilityLabel(tr("Graphique en barres"))
         .accessibilityValue(bars.map { "\($0.label) : \(Fmt.number($0.value, compact: true)) \(unit)" }.joined(separator: ", "))
     }
 }
@@ -336,7 +336,7 @@ struct DateBarChart: View {
     var body: some View {
         Chart {
             ForEach(points) { p in
-                BarMark(x: .value("Jour", p.date, unit: .day), y: .value("Valeur", p.value))
+                BarMark(x: .value(tr("Jour"), p.date, unit: .day), y: .value(tr("Valeur"), p.value))
                     .foregroundStyle(color)
             }
         }
@@ -359,7 +359,7 @@ struct DateBarChart: View {
             }
         }
         .frame(height: height)
-        .accessibilityLabel("Consommation jour par jour")
+        .accessibilityLabel(tr("Consommation jour par jour"))
     }
 }
 
@@ -417,20 +417,20 @@ struct BoilerHourChart: View {
             }
         }
         .frame(height: 190)
-        .accessibilityLabel("Puissance et allumages du brûleur sur la dernière heure")
-        .accessibilityValue("\(starts.count) allumage\(starts.count > 1 ? "s" : "")")
+        .accessibilityLabel(tr("Puissance et allumages du brûleur sur la dernière heure"))
+        .accessibilityValue(tr("\(starts.count) allumage\(starts.count > 1 ? "s" : "")"))
     }
 
     private var burnMarks: some ChartContent {
         ForEach(burns) { band in
-            RectangleMark(xStart: .value("Début", band.start), xEnd: .value("Fin", band.end), yStart: .value("Bas", 0.0), yEnd: .value("Haut", top))
+            RectangleMark(xStart: .value(tr("Début"), band.start), xEnd: .value(tr("Fin"), band.end), yStart: .value(tr("Bas"), 0.0), yEnd: .value(tr("Haut"), top))
                 .foregroundStyle(NeoStyle.ember.opacity(0.22))
         }
     }
 
     private var startMarks: some ChartContent {
         ForEach(starts) { s in
-            RuleMark(x: .value("Allumage", s.date))
+            RuleMark(x: .value(tr("Allumage"), s.date))
                 .foregroundStyle(NeoStyle.ember)
                 .lineStyle(StrokeStyle(lineWidth: 2))
         }
@@ -438,7 +438,7 @@ struct BoilerHourChart: View {
 
     private var powerMarks: some ChartContent {
         ForEach(power) { p in
-            LineMark(x: .value("Heure", p.date), y: .value("Puissance", p.value))
+            LineMark(x: .value(tr("Heure"), p.date), y: .value(tr("Puissance"), p.value))
                 .foregroundStyle(NeoStyle.ink2)
                 .lineStyle(StrokeStyle(lineWidth: 2))
                 .interpolationMethod(.stepEnd)
@@ -465,7 +465,7 @@ struct WeatherHoursChart: View {
         VStack(alignment: .leading, spacing: 10) {
             Chart {
                 ForEach(temps) { p in
-                    LineMark(x: .value("Heure", p.date), y: .value("Température", p.value))
+                    LineMark(x: .value(tr("Heure"), p.date), y: .value(tr("Température"), p.value))
                         .foregroundStyle(ChartStyle.thermalGradient(low, high))
                         .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round))
                         .interpolationMethod(.monotone)
@@ -493,15 +493,15 @@ struct WeatherHoursChart: View {
                 }
             }
             .frame(height: 170)
-            .accessibilityLabel("Température heure par heure")
-            .accessibilityValue("Entre \(Fmt.temperature(low)) et \(Fmt.temperature(high))")
+            .accessibilityLabel(tr("Température heure par heure"))
+            .accessibilityValue(tr("Entre \(Fmt.temperature(low)) et \(Fmt.temperature(high))"))
 
-            Text("Risque de pluie")
+            Text(tr("Risque de pluie"))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(NeoStyle.ink3)
             Chart {
                 ForEach(rain) { p in
-                    BarMark(x: .value("Heure", p.date, unit: .hour), y: .value("Risque", p.value))
+                    BarMark(x: .value(tr("Heure"), p.date, unit: .hour), y: .value(tr("Risque"), p.value))
                         .foregroundStyle(NeoStyle.glacier.opacity(0.7))
                 }
             }
@@ -516,7 +516,7 @@ struct WeatherHoursChart: View {
                 }
             }
             .frame(height: 60)
-            .accessibilityLabel("Risque de pluie heure par heure")
+            .accessibilityLabel(tr("Risque de pluie heure par heure"))
         }
     }
 }

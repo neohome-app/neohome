@@ -125,16 +125,16 @@ export function roomArt(name: string, icon?: string | null): string {
   const byIcon: Record<string, string> = { sofa: "salon", armchair: "salon", bed: "chambre", baby: "chambre", kitchen: "cuisine", bath: "bain", drop: "bain", door: "entree", lamp: "bureau", car: "garage", cellar: "cave", flame: "chaufferie", house: "maison" };
   if (icon && byIcon[icon]) return img(`piece-${byIcon[icon]}`);
   const n = name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-  if (/salon|sejour|living|tele/.test(n)) return img("piece-salon");
-  if (/cuisine|kitchen/.test(n)) return img("piece-cuisine");
-  if (/chambre|bed|dortoir|enfant/.test(n)) return img("piece-chambre");
-  if (/bain|douche|sdb|toilette|wc/.test(n)) return img("piece-bain");
-  if (/entree|couloir|hall|palier|escalier/.test(n)) return img("piece-entree");
-  if (/bureau|office/.test(n)) return img("piece-bureau");
-  if (/garage|atelier/.test(n)) return img("piece-garage");
-  if (/cave|cellier/.test(n)) return img("piece-cave");
-  if (/buanderie|lingerie|laverie/.test(n)) return img("piece-buanderie");
-  if (/chaufferie|technique|chaudiere/.test(n)) return img("piece-chaufferie");
+  if (/salon|sejour|living|tele|wohnzimmer|sala de estar/.test(n)) return img("piece-salon");
+  if (/cuisine|kitchen|kuche|cocina/.test(n)) return img("piece-cuisine");
+  if (/chambre|bed|dortoir|enfant|schlafzimmer|kinderzimmer|gastezimmer|dormitorio/.test(n)) return img("piece-chambre");
+  if (/bain|douche|sdb|toilette|wc|bath|shower|toilet|badezimmer|dusche|bano|aseo/.test(n)) return img("piece-bain");
+  if (/entree|couloir|hall|palier|escalier|entrance|landing|stairs|eingang|flur|diele|treppe|entrada|pasillo|escalera/.test(n)) return img("piece-entree");
+  if (/bureau|office|study|buro|arbeitszimmer|despacho|oficina/.test(n)) return img("piece-bureau");
+  if (/garage|atelier|workshop|werkstatt|garaje|taller/.test(n)) return img("piece-garage");
+  if (/cave|cellier|cellar|basement|keller|sotano|bodega|trastero/.test(n)) return img("piece-cave");
+  if (/buanderie|lingerie|laverie|laundry|utility|waschkuche|lavadero/.test(n)) return img("piece-buanderie");
+  if (/chaufferie|technique|chaudiere|boiler|heizraum|heizung|calderas/.test(n)) return img("piece-chaufferie");
   return img("piece-maison");
 }
 

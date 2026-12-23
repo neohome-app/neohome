@@ -101,7 +101,7 @@ struct RoomDetailView: View {
             .padding(.bottom, 24)
         }
         .background(AuroraBackground().ignoresSafeArea())
-        .navigationTitle(summary?.name ?? view?.name ?? "Pièce")
+        .navigationTitle(summary?.name ?? view?.name ?? tr("Pièce"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
             await model.loadRoom(roomId)
@@ -175,10 +175,10 @@ struct RoomDetailView: View {
                                 .foregroundStyle(NeoStyle.ember)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Voir plus")
+                                Text(tr("Voir plus"))
                                     .font(.body.weight(.semibold))
                                     .foregroundStyle(NeoStyle.ink)
-                                Text(device.isCover ? "Manœuvres, historique et détails" : "Historique et détails")
+                                Text(device.isCover ? tr("Manœuvres, historique et détails") : tr("Historique et détails"))
                                     .font(.caption)
                                     .foregroundStyle(NeoStyle.ink3)
                             }
@@ -291,7 +291,7 @@ struct RoomDetailView: View {
     @ViewBuilder
     private func headerInfo(_ room: RoomSummary?, showCount: Bool, fixed: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(room?.name ?? "Pièce")
+            Text(room?.name ?? tr("Pièce"))
                 .font(NeoStyle.display(.title2))
                 .foregroundStyle(NeoStyle.ink)
                 .modifier(BadgeFit(fixed: fixed))
@@ -307,7 +307,7 @@ struct RoomDetailView: View {
                 .font(.subheadline.weight(.semibold))
             }
             if let at = room?.temperatureAt {
-                Text("Mesuré \(Fmt.ago(Fmt.date(ms: at)))")
+                Text(tr("Mesuré \(Fmt.ago(Fmt.date(ms: at)))"))
                     .font(.caption)
                     .foregroundStyle(room?.stale == true ? NeoStyle.amber : NeoStyle.ink3)
                     .modifier(BadgeFit(fixed: fixed))
@@ -320,7 +320,7 @@ struct RoomDetailView: View {
     @ViewBuilder
     private func headerBadges(_ room: RoomSummary?, showCount: Bool, fixed: Bool) -> some View {
         if room?.heating == true {
-            Label("chauffe", systemImage: "flame.fill")
+            Label(tr("chauffe"), systemImage: "flame.fill")
                 .foregroundStyle(NeoStyle.ember)
                 .modifier(BadgeFit(fixed: fixed))
         }
@@ -329,10 +329,10 @@ struct RoomDetailView: View {
             Label(Fmt.percent(h), systemImage: "humidity.fill")
                 .foregroundStyle(NeoStyle.ink2)
                 .modifier(BadgeFit(fixed: fixed))
-                .accessibilityLabel("\(Fmt.percent(h)) d'humidité")
+                .accessibilityLabel(tr("\(Fmt.percent(h)) d'humidité"))
         }
         if let n = room?.devices, showCount {
-            Text(n > 1 ? "\(Int(n)) appareils" : "\(Int(n)) appareil")
+            Text(n > 1 ? tr("\(Int(n)) appareils") : tr("\(Int(n)) appareil"))
                 .foregroundStyle(NeoStyle.ink2)
                 .modifier(BadgeFit(fixed: fixed))
         }
@@ -346,7 +346,7 @@ struct RoomDetailView: View {
         let temps = model.heating?.temps
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Consigne")
+                Text(tr("Consigne"))
                     .font(NeoStyle.display(.headline))
                     .foregroundStyle(NeoStyle.ink)
                     .accessibilityAddTraits(.isHeader)
@@ -376,7 +376,7 @@ struct RoomDetailView: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             } else if view != nil {
-                Text("Pas de planning : consigne fixe.")
+                Text(tr("Pas de planning : consigne fixe."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .frame(maxWidth: .infinity)
@@ -417,12 +417,12 @@ struct RoomDetailView: View {
                     pending = nil
                     Task { @MainActor in await model.backToProgram(room: roomId) }
                 } label: {
-                    Label("Revenir au programme", systemImage: "arrow.uturn.backward")
+                    Label(tr("Revenir au programme"), systemImage: "arrow.uturn.backward")
                 }
                 .buttonStyle(NeoChipStyle(selected: false))
                 .disabled(model.busy)
                 if let until = view?.override?.until {
-                    Text("Réglage temporaire jusqu'\(untilText(until)).")
+                    Text(tr("Réglage temporaire \(Fmt.until(Fmt.date(ms: until)))."))
                         .font(.footnote)
                         .foregroundStyle(NeoStyle.ink2)
                 }
@@ -431,7 +431,7 @@ struct RoomDetailView: View {
             programPicker(view)
 
             if let error = view?.lastError, !error.isEmpty {
-                Label("Dernier envoi : \(error)", systemImage: "exclamationmark.triangle.fill")
+                Label(tr("Dernier envoi : \(error)"), systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(NeoStyle.amber)
                     .fixedSize(horizontal: false, vertical: true)
@@ -446,16 +446,16 @@ struct RoomDetailView: View {
         let current = shownSetpoint(target, summary: summary)
         let asked = model.pendingPresets[roomId]
         let frost = pending == nil && (asked.map { $0 == .frost } ?? (target?.frost == true))
-        let text = frost ? "Hors-gel" : Fmt.temperature(current, compact: true)
+        let text = frost ? tr("Hors-gel") : Fmt.temperature(current, compact: true)
         let caption: String
         if pending != nil {
-            caption = "envoi dans un instant…"
+            caption = tr("envoi dans un instant…")
         } else if asked != nil {
-            caption = "jusqu'au prochain créneau"
+            caption = tr("jusqu'au prochain créneau")
         } else if target?.source == "override" {
-            caption = "jusqu'au prochain créneau"
+            caption = tr("jusqu'au prochain créneau")
         } else {
-            caption = "consigne"
+            caption = tr("consigne")
         }
         return VStack(spacing: 2) {
             Text(text)
@@ -471,7 +471,7 @@ struct RoomDetailView: View {
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Consigne \(text)")
+        .accessibilityLabel(tr("Consigne \(text)"))
     }
 
     private func shownSetpoint(_ target: HeatingTarget?, summary: RoomSummary?) -> Double? {
@@ -504,8 +504,8 @@ struct RoomDetailView: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(model.busy || next == nil)
-        .accessibilityLabel(delta < 0 ? String("Baisser la consigne d'un demi-degré") : String("Monter la consigne d'un demi-degré"))
-        .accessibilityValue(next.map { "Nouvelle consigne \(Fmt.temperature($0, compact: true))" } ?? "")
+        .accessibilityLabel(delta < 0 ? String(tr("Baisser la consigne d'un demi-degré")) : String(tr("Monter la consigne d'un demi-degré")))
+        .accessibilityValue(next.map { tr("Nouvelle consigne \(Fmt.temperature($0, compact: true))") } ?? "")
     }
 
     /// −/+ 0,5 °C : on peut appuyer plusieurs fois, l'envoi part après une petite pause.
@@ -517,7 +517,7 @@ struct RoomDetailView: View {
         sendTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 900_000_000)
             if Task.isCancelled { return }
-            await model.applyOverride(room: room, .setpoint(value), message: "Consigne \(Fmt.temperature(value, compact: true)) jusqu'au prochain créneau")
+            await model.applyOverride(room: room, .setpoint(value), message: tr("Consigne \(Fmt.temperature(value, compact: true)) jusqu'au prochain créneau"))
             if !Task.isCancelled { pending = nil }
         }
     }
@@ -530,7 +530,7 @@ struct RoomDetailView: View {
             Button {
                 assign(nil, name: nil)
             } label: {
-                Label("Manuel (pas de planning)", systemImage: view?.programId == nil ? "checkmark" : "hand.raised")
+                Label(tr("Manuel (pas de planning)"), systemImage: view?.programId == nil ? "checkmark" : "hand.raised")
             }
             ForEach(programs) { program in
                 Button {
@@ -548,10 +548,10 @@ struct RoomDetailView: View {
                 Image(systemName: "calendar")
                     .foregroundStyle(NeoStyle.ink2)
                     .accessibilityHidden(true)
-                Text("Planning")
+                Text(tr("Planning"))
                     .foregroundStyle(NeoStyle.ink2)
                 Spacer()
-                Text(view?.programName ?? "Manuel")
+                Text(view?.programName ?? tr("Manuel"))
                     .fontWeight(.semibold)
                     .foregroundStyle(NeoStyle.ink)
                 Image(systemName: "chevron.up.chevron.down")
@@ -565,15 +565,15 @@ struct RoomDetailView: View {
             .background(RoundedRectangle(cornerRadius: NeoStyle.cornerM, style: .continuous).fill(NeoStyle.background2))
         }
         .disabled(model.busy || programs.isEmpty)
-        .accessibilityLabel("Planning de la pièce : \(view?.programName ?? "manuel")")
-        .accessibilityHint("Choisir le programme que suit la pièce")
+        .accessibilityLabel(tr("Planning de la pièce : \(view?.programName ?? tr("manuel"))"))
+        .accessibilityHint(tr("Choisir le programme que suit la pièce"))
     }
 
     private func assign(_ programId: String?, name: String?) {
         let room = roomId
         Haptics.tap()
         Task { @MainActor in
-            let message = name.map { "Planning « \($0) » appliqué" } ?? "Pièce en réglage manuel"
+            let message = name.map { tr("Planning « \($0) » appliqué") } ?? tr("Pièce en réglage manuel")
             await model.act(message) {
                 try await model.api.assignProgram(room: room, programId: programId)
                 model.roomViews[room] = try await model.api.roomView(room)
@@ -589,7 +589,7 @@ struct RoomDetailView: View {
                 withAnimation(.easeOut(duration: 0.2)) { historyOpen.toggle() }
             } label: {
                 HStack {
-                    Text("Historique")
+                    Text(tr("Historique"))
                         .font(NeoStyle.display(.headline))
                         .foregroundStyle(NeoStyle.ink)
                     Spacer()
@@ -603,10 +603,10 @@ struct RoomDetailView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityValue(historyOpen ? "ouvert" : "replié")
-            .accessibilityHint("Affiche ou replie la courbe de la pièce")
+            .accessibilityValue(historyOpen ? tr("ouvert") : tr("replié"))
+            .accessibilityHint(tr("Affiche ou replie la courbe de la pièce"))
             if historyOpen {
-                Picker("Période", selection: $range) {
+                Picker(tr("Période"), selection: $range) {
                     ForEach(HistoryRange.allCases) { r in
                         Text(r.label).tag(r)
                     }
@@ -614,7 +614,7 @@ struct RoomDetailView: View {
                 .pickerStyle(.segmented)
                 if let history = detail?.history {
                     if history.temperature.isEmpty {
-                        Text("Pas encore d'historique sur cette période.")
+                        Text(tr("Pas encore d'historique sur cette période."))
                             .font(.subheadline)
                             .foregroundStyle(NeoStyle.ink2)
                             .frame(maxWidth: .infinity)
@@ -638,7 +638,7 @@ struct RoomDetailView: View {
         let enabled = model.home?.control?.enabled != false
         return VStack(alignment: .leading, spacing: 10) {
             if !tiles.isEmpty {
-                SectionTitle("Actionneurs")
+                SectionTitle(tr("Actionneurs"))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 12)], spacing: 12) {
                     ForEach(tiles) { device in
                         DeviceTile(device: device, controlEnabled: enabled) {
@@ -648,7 +648,7 @@ struct RoomDetailView: View {
                 }
             }
             if !cameras.isEmpty {
-                SectionTitle(cameras.count > 1 ? "Caméras" : "Caméra")
+                SectionTitle(cameras.count > 1 ? tr("Caméras") : tr("Caméra"))
                 ForEach(cameras) { device in
                     CameraCard(device: device)
                 }
@@ -660,7 +660,7 @@ struct RoomDetailView: View {
 
     private func heatingSection(_ view: RoomHeatingView?, heaters: [NeoDevice]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Chauffage")
+            SectionTitle(tr("Chauffage"))
             if let sensor {
                 sensorCard(sensor, view: view)
             }
@@ -688,7 +688,7 @@ struct RoomDetailView: View {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 2) {
                     Label {
-                        Text("Ajouter une sonde")
+                        Text(tr("Ajouter une sonde"))
                             .font(NeoStyle.display(.headline))
                             .foregroundStyle(NeoStyle.ink)
                     } icon: {
@@ -696,7 +696,7 @@ struct RoomDetailView: View {
                             .foregroundStyle(NeoStyle.ember)
                     }
                     .accessibilityAddTraits(.isHeader)
-                    InfoButton("Les têtes mesurent la chaleur collée au radiateur. Un thermomètre posé dans la pièce mesure mieux : NeoHome corrige les radiateurs pour tenir ta température.")
+                    InfoButton(tr("Les têtes mesurent la chaleur collée au radiateur. Un thermomètre posé dans la pièce mesure mieux : NeoHome corrige les radiateurs pour tenir ta température."))
                     Spacer(minLength: 0)
                 }
                 sensorMenu(config)
@@ -720,7 +720,7 @@ struct RoomDetailView: View {
                 .padding(16)
             }
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle("Réglages de la sonde")
+            .navigationTitle(tr("Réglages de la sonde"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -735,31 +735,31 @@ struct RoomDetailView: View {
     private func sensorSettingsCard(_ sensor: SensorConfig) -> some View {
         let settings = sensor.settings
         return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Sonde de la pièce", subtitle: settings.referenceSensor == nil
-                ? "Les têtes mesurent la chaleur collée au radiateur : la pièce finit souvent plus froide que voulu. Choisis un thermomètre de la pièce pour corriger."
+            SectionTitle(tr("Sonde de la pièce"), subtitle: settings.referenceSensor == nil
+                ? tr("Les têtes mesurent la chaleur collée au radiateur : la pièce finit souvent plus froide que voulu. Choisis un thermomètre de la pièce pour corriger.")
                 : nil)
             sensorMenu(sensor)
             if settings.referenceSensor != nil {
                 Toggle(isOn: Binding(get: { settings.correction }, set: { value in
                     saveSensor(SensorSettings(referenceSensor: settings.referenceSensor, correction: value, windowDetection: settings.windowDetection),
-                               message: value ? "Les têtes seront corrigées" : "Correction arrêtée")
+                               message: value ? tr("Les têtes seront corrigées") : tr("Correction arrêtée"))
                 })) {
                     HStack(spacing: 2) {
-                        Text("Corriger les têtes avec cette sonde")
+                        Text(tr("Corriger les têtes avec cette sonde"))
                             .foregroundStyle(NeoStyle.ink)
-                        InfoButton("NeoHome ajoute l'écart entre la tête et la pièce à la consigne envoyée, au plus toutes les 20 min pour ménager les piles.")
+                        InfoButton(tr("NeoHome ajoute l'écart entre la tête et la pièce à la consigne envoyée, au plus toutes les 20 min pour ménager les piles."))
                     }
                 }
                 .tint(NeoStyle.moss)
                 .disabled(model.busy)
                 Toggle(isOn: Binding(get: { settings.windowDetection }, set: { value in
                     saveSensor(SensorSettings(referenceSensor: settings.referenceSensor, correction: settings.correction, windowDetection: value),
-                               message: value ? "Détection de fenêtre ouverte activée" : "Détection de fenêtre ouverte arrêtée")
+                               message: value ? tr("Détection de fenêtre ouverte activée") : tr("Détection de fenêtre ouverte arrêtée"))
                 })) {
                     HStack(spacing: 2) {
-                        Text("Détecter une fenêtre ouverte")
+                        Text(tr("Détecter une fenêtre ouverte"))
                             .foregroundStyle(NeoStyle.ink)
-                        InfoButton("Si la pièce perd 1 °C en 10 min, les têtes passent en hors-gel 15 min, puis reprennent seules.")
+                        InfoButton(tr("Si la pièce perd 1 °C en 10 min, les têtes passent en hors-gel 15 min, puis reprennent seules."))
                     }
                 }
                 .tint(NeoStyle.moss)
@@ -773,23 +773,23 @@ struct RoomDetailView: View {
         let here = config.candidates.filter { $0.here == true }
         let elsewhere = config.candidates.filter { $0.here != true }
         let current = config.settings.referenceSensor
-        let currentName = config.candidates.first(where: { $0.ref == current })?.title ?? (current == nil ? "Aucune" : "Sonde choisie")
+        let currentName = config.candidates.first(where: { $0.ref == current })?.title ?? (current == nil ? tr("Aucune") : tr("Sonde choisie"))
         return Menu {
             Button {
                 saveSensor(SensorSettings(referenceSensor: nil, correction: false, windowDetection: false),
-                           message: "Plus de sonde : les têtes se fient à leur propre mesure")
+                           message: tr("Plus de sonde : les têtes se fient à leur propre mesure"))
             } label: {
-                Text("Aucune")
+                Text(tr("Aucune"))
             }
             if !here.isEmpty {
-                Section("Dans cette pièce") {
+                Section(tr("Dans cette pièce")) {
                     ForEach(here) { candidate in
                         Button(candidate.title) { pick(candidate, config: config) }
                     }
                 }
             }
             if !elsewhere.isEmpty {
-                Section("Ailleurs") {
+                Section(tr("Ailleurs")) {
                     ForEach(elsewhere) { candidate in
                         Button(candidate.title) { pick(candidate, config: config) }
                     }
@@ -816,14 +816,14 @@ struct RoomDetailView: View {
             .background(RoundedRectangle(cornerRadius: NeoStyle.cornerM, style: .continuous).fill(NeoStyle.background2))
         }
         .disabled(model.busy)
-        .accessibilityLabel("Sonde de la pièce : \(currentName)")
+        .accessibilityLabel(tr("Sonde de la pièce : \(currentName)"))
     }
 
     private func pick(_ candidate: SensorCandidate, config: SensorConfig) {
         let old = config.settings
         let fresh = old.referenceSensor == nil
         saveSensor(SensorSettings(referenceSensor: candidate.ref, correction: old.correction || fresh, windowDetection: old.windowDetection || fresh),
-                   message: "Sonde choisie : \(candidate.name)")
+                   message: tr("Sonde choisie : \(candidate.name)"))
     }
 
     private func saveSensor(_ settings: SensorSettings, message: String) {
@@ -839,8 +839,8 @@ struct RoomDetailView: View {
     // MARK: Aides
 
     private func presetLabel(_ preset: Preset, temps: PresetTemps?) -> String {
-        guard let temps else { return "\(preset.label) jusqu'au prochain créneau" }
-        return "\(preset.label), \(Fmt.temperature(temps.value(preset), compact: true)), jusqu'au prochain créneau"
+        guard let temps else { return tr("\(preset.label) jusqu'au prochain créneau") }
+        return tr("\(preset.label), \(Fmt.temperature(temps.value(preset), compact: true)), jusqu'au prochain créneau")
     }
 
     private func isActive(_ preset: Preset, view: RoomHeatingView?) -> Bool {
@@ -855,13 +855,6 @@ struct RoomDetailView: View {
         if let preset = target.preset.flatMap({ Preset(rawValue: $0) }) { return NeoStyle.presetColor(preset) }
         return NeoStyle.ember
     }
-
-    /// « à 17:30 » → « jusqu'à 17:30 » ; « demain à 06:30 » → « jusqu'à demain 06:30 ».
-    private func untilText(_ ms: Double) -> String {
-        let when = Fmt.when(Fmt.date(ms: ms))
-        if when.hasPrefix("à ") { return when }
-        return "à " + when.replacingOccurrences(of: " à ", with: " ")
-    }
 }
 
 /// Sonde de la pièce : ce que la correction des têtes fait en ce moment.
@@ -870,7 +863,7 @@ struct SensorStatusCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Sonde de la pièce", systemImage: "thermometer.medium")
+            Label(tr("Sonde de la pièce"), systemImage: "thermometer.medium")
                 .font(NeoStyle.display(.headline))
                 .foregroundStyle(NeoStyle.ink)
                 .accessibilityAddTraits(.isHeader)
@@ -893,28 +886,28 @@ struct SensorStatusCard: View {
 
     private var lines: [String] {
         var out: [String] = []
-        let name = calibration.sensor?.name ?? "Sonde"
+        let name = calibration.sensor?.name ?? tr("Sonde")
         if let room = calibration.room {
-            out.append("\(name) : pièce à \(Fmt.temperature(room.value)) (moyenne sur 30 min).")
+            out.append(tr("\(name) : pièce à \(Fmt.temperature(room.value)) (moyenne sur 30 min)."))
         } else {
-            out.append("\(name) : pas encore de mesure récente.")
+            out.append(tr("\(name) : pas encore de mesure récente."))
         }
         guard calibration.correction == true else {
-            out.append("Correction des têtes arrêtée.")
+            out.append(tr("Correction des têtes arrêtée."))
             return out
         }
         if calibration.wanted == nil {
-            out.append("Pas de chauffe en ce moment : rien à corriger.")
+            out.append(tr("Pas de chauffe en ce moment : rien à corriger."))
             return out
         }
         for valve in (calibration.valves ?? []) where valve.corrected == true {
             let head = valve.temperature.map { Fmt.temperature($0) } ?? "–"
             let value = valve.sent ?? valve.next
-            let verb = valve.sent != nil ? "envoyée" : "à envoyer"
-            out.append("\(valve.name ?? "Tête") à \(head) → consigne \(verb) \(Fmt.temperature(value, compact: true)) pour \(Fmt.temperature(calibration.wanted, compact: true)) voulus.")
+            let verb = valve.sent != nil ? tr("envoyée") : tr("à envoyer")
+            out.append(tr("\(valve.name ?? tr("Tête")) à \(head) → consigne \(verb) \(Fmt.temperature(value, compact: true)) pour \(Fmt.temperature(calibration.wanted, compact: true)) voulus."))
         }
         for valve in (calibration.valves ?? []) where valve.skipped == "external" {
-            out.append("\(valve.name ?? "Tête") a son propre capteur dans la pièce : pas de correction.")
+            out.append(tr("\(valve.name ?? tr("Tête")) a son propre capteur dans la pièce : pas de correction."))
         }
         return out
     }
@@ -922,19 +915,19 @@ struct SensorStatusCard: View {
     private var warning: String? {
         if let window = calibration.window {
             if window.phase == "open" {
-                var text = "Fenêtre ouverte ? "
+                var text = tr("Fenêtre ouverte ? ")
                 if let from = window.from, let to = window.to {
-                    text += "La pièce est passée de \(Fmt.temperature(from)) à \(Fmt.temperature(to)). "
+                    text += tr("La pièce est passée de \(Fmt.temperature(from)) à \(Fmt.temperature(to)). ")
                 }
                 if let until = window.until ?? window.since {
-                    text += "Chauffage en pause jusqu'à \(Fmt.time(Fmt.date(ms: until)))."
+                    text += tr("Chauffage en pause jusqu'à \(Fmt.time(Fmt.date(ms: until))).")
                 }
                 return text
             }
-            return "Chauffage repris après la fenêtre ouverte."
+            return tr("Chauffage repris après la fenêtre ouverte.")
         }
         if calibration.correction == true, let fallback = calibration.fallback, !fallback.isEmpty {
-            return "Correction en pause : \(fallback). Les têtes reçoivent la consigne normale."
+            return tr("Correction en pause : \(fallback). Les têtes reçoivent la consigne normale.")
         }
         return nil
     }
@@ -966,17 +959,17 @@ enum PresenceMath {
 
     /// La luminosité pour qui ne pense pas en lux.
     static func lightWord(_ lux: Double) -> (word: String, symbol: String) {
-        if lux < 10 { return ("Nuit", "moon.fill") }
-        if lux < 50 { return ("Pénombre", "sun.min.fill") }
-        if lux < 300 { return ("Éclairé", "sun.max.fill") }
-        return ("Grand jour", "sun.max.fill")
+        if lux < 10 { return (tr("Nuit"), "moon.fill") }
+        if lux < 50 { return (tr("Pénombre"), "sun.min.fill") }
+        if lux < 300 { return (tr("Éclairé"), "sun.max.fill") }
+        return (tr("Grand jour"), "sun.max.fill")
     }
 
     /// Confort de l'humidité : sec sous 40 %, humide au-dessus de 60 %.
     static func humidityWord(_ humidity: Double) -> String {
-        if humidity < 40 { return "Sec" }
-        if humidity > 60 { return "Humide" }
-        return "Confortable"
+        if humidity < 40 { return tr("Sec") }
+        if humidity > 60 { return tr("Humide") }
+        return tr("Confortable")
     }
 
     /// Dernier passage dans un historique de présence (valeur vraie ou supérieure à zéro).
@@ -1007,7 +1000,7 @@ struct SensorCard: View {
             }
             tiles
             if lastAt > 0 {
-                Text("Mesuré \(Fmt.ago(Fmt.date(ms: lastAt)))")
+                Text(tr("Mesuré \(Fmt.ago(Fmt.date(ms: lastAt)))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -1044,7 +1037,7 @@ struct SensorCard: View {
     }
 
     private func presence(_ present: Bool) -> some View {
-        let detail: String = present ? "à l'instant" : (lastSeen.map { "dernier passage " + Fmt.ago($0) } ?? "aucun passage depuis 24 h")
+        let detail: String = present ? tr("à l'instant") : (lastSeen.map { tr("dernier passage ") + Fmt.ago($0) } ?? tr("aucun passage depuis 24 h"))
         return HStack(spacing: 12) {
             ZStack {
                 Circle()
@@ -1061,7 +1054,7 @@ struct SensorCard: View {
             .frame(width: 34, height: 34)
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(present ? "Présence détectée" : "Personne")
+                Text(present ? tr("Présence détectée") : tr("Personne"))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(present ? NeoStyle.moss : NeoStyle.ink)
                 Text(detail)
@@ -1086,7 +1079,7 @@ struct SensorCard: View {
         if temperature != nil || humidity != nil || lux != nil || battery != nil {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
                 if let temperature {
-                    tile(symbol: "thermometer.medium", value: Fmt.number(temperature), unit: "°C", label: "Température", low: false, tint: NeoStyle.thermal(temperature))
+                    tile(symbol: "thermometer.medium", value: Fmt.number(temperature), unit: "°C", label: tr("Température"), low: false, tint: NeoStyle.thermal(temperature))
                 }
                 if let humidity {
                     tile(symbol: "drop.fill", value: String(format: "%.0f", humidity.rounded()), unit: "%", label: PresenceMath.humidityWord(humidity), low: false, tint: NeoStyle.glacier)
@@ -1096,7 +1089,7 @@ struct SensorCard: View {
                     tile(symbol: light.symbol, value: String(format: "%.0f", lux.rounded()), unit: "lux", label: light.word, low: false, tint: lux < 10 ? Color(hex: 0x7C83D6) : NeoStyle.amber)
                 }
                 if let battery {
-                    tile(symbol: battery <= 20 ? "battery.25" : "battery.100", value: String(format: "%.0f", battery.rounded()), unit: "%", label: "Pile", low: battery <= 20, tint: battery <= 20 ? NeoStyle.alert : NeoStyle.moss)
+                    tile(symbol: battery <= 20 ? "battery.25" : "battery.100", value: String(format: "%.0f", battery.rounded()), unit: "%", label: tr("Pile"), low: battery <= 20, tint: battery <= 20 ? NeoStyle.alert : NeoStyle.moss)
                 }
             }
         }
@@ -1178,9 +1171,9 @@ struct PlugCard: View {
             PlugGlyph(ring: ring, glow: lit)
                 .frame(width: 170, height: 170)
                 .accessibilityElement()
-                .accessibilityLabel(on == false ? "Prise coupée" : "Prise allumée")
+                .accessibilityLabel(on == false ? tr("Prise coupée") : tr("Prise allumée"))
             live(watts: watts, on: on)
-            Pill(text: on == nil ? "État inconnu" : (on == true ? "Allumée" : "Coupée"),
+            Pill(text: on == nil ? tr("État inconnu") : (on == true ? tr("Allumée") : tr("Coupée")),
                  color: on == true ? NeoStyle.amber : NeoStyle.ink3)
             stats(watts: watts, kwh: kwh)
             powerButtons(on: on)
@@ -1200,9 +1193,9 @@ struct PlugCard: View {
             if let at = averageAt, Date().timeIntervalSince(at) < 60 { return }
             Task { @MainActor in await loadAverage() }
         }
-        .confirmationDialog("Couper l'alimentation de \(device.name) ?", isPresented: $confirmOff, titleVisibility: .visible) {
-            Button("Oui, couper", role: .destructive) { power(false) }
-            Button("Annuler", role: .cancel) {}
+        .confirmationDialog(tr("Couper l'alimentation de \(device.name) ?"), isPresented: $confirmOff, titleVisibility: .visible) {
+            Button(tr("Oui, couper"), role: .destructive) { power(false) }
+            Button(tr("Annuler"), role: .cancel) {}
         }
     }
 
@@ -1242,7 +1235,7 @@ struct PlugCard: View {
             }
             HStack(spacing: 6) {
                 LiveDot(active: on != false && watts != nil)
-                Text("consommation en direct")
+                Text(tr("consommation en direct"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -1257,9 +1250,9 @@ struct PlugCard: View {
         let yearText = yearly.map { "≈ " + Fmt.euros($0) } ?? "…"
         let kwhText = kwh.map { PlugMath.decimal($0, digits: 2) + Fmt.nbsp + "kWh" } ?? "–"
         return HStack(spacing: 6) {
-            statTile("Moy. 24 h", avgText)
-            statTile("Sur un an", yearText)
-            statTile("Compteur", kwhText)
+            statTile(tr("Moy. 24 h"), avgText)
+            statTile(tr("Sur un an"), yearText)
+            statTile(tr("Compteur"), kwhText)
         }
     }
 
@@ -1292,7 +1285,7 @@ struct PlugCard: View {
             }
             .buttonStyle(PlugPowerStyle(active: on == true, tint: NeoStyle.moss))
             .disabled(on == true || !controlEnabled)
-            .accessibilityLabel("Allumer \(device.name)")
+            .accessibilityLabel(tr("Allumer \(device.name)"))
 
             Button {
                 // Couper ne demande une confirmation que si l'appareil est réglé ainsi.
@@ -1306,7 +1299,7 @@ struct PlugCard: View {
             }
             .buttonStyle(PlugPowerStyle(active: on == false, tint: NeoStyle.alert))
             .disabled(on == false || !controlEnabled)
-            .accessibilityLabel("Couper \(device.name)")
+            .accessibilityLabel(tr("Couper \(device.name)"))
         }
         .frame(maxWidth: 260)
     }
@@ -1314,13 +1307,13 @@ struct PlugCard: View {
     private var footnote: String {
         var text: String
         if let average {
-            let span = average.hours < 23 ? "sur \(Int(average.hours.rounded())) h" : "des dernières 24 h"
-            text = "Coût : moyenne \(span) × \(Fmt.number(price * 100)) c€/kWh"
+            let span = average.hours < 23 ? tr("sur \(Int(average.hours.rounded())) h") : tr("des dernières 24 h")
+            text = tr("Coût : moyenne \(span) × \(Fmt.number(price * 100)) c€/kWh")
         } else {
-            text = "Coût calculé sur la puissance du moment"
+            text = tr("Coût calculé sur la puissance du moment")
         }
         if let last = device.readingsAt?.values.max(), last > 0 {
-            text += " · mesuré \(Fmt.ago(Fmt.date(ms: last)))"
+            text += tr(" · mesuré \(Fmt.ago(Fmt.date(ms: last)))")
         }
         return text
     }
@@ -1505,7 +1498,7 @@ enum PlugMath {
     /// Nombre à la française, jusqu'à `digits` décimales (« 158,1 », « 42,37 »).
     static func decimal(_ value: Double, digits: Int) -> String {
         let formatter = NumberFormatter()
-        formatter.locale = Locale(identifier: "fr_FR")
+        formatter.locale = L10n.locale
         formatter.numberStyle = .decimal
         formatter.minimumFractionDigits = 0
         formatter.maximumFractionDigits = digits
@@ -1549,7 +1542,7 @@ struct RoomSensorCard: View {
                             .minimumScaleFactor(0.5)
                             .contentTransition(.numericText())
                         if let lastAt {
-                            Text("mesuré \(Fmt.ago(Fmt.date(ms: lastAt)))")
+                            Text(tr("mesuré \(Fmt.ago(Fmt.date(ms: lastAt)))"))
                                 .font(.caption)
                                 .foregroundStyle(NeoStyle.ink3)
                         }
@@ -1572,19 +1565,19 @@ struct RoomSensorCard: View {
     }
 
     private var title: String {
-        calibration?.sensor?.name ?? device?.name ?? "Sonde"
+        calibration?.sensor?.name ?? device?.name ?? tr("Sonde")
     }
 
     private var subtitle: String {
-        if let label = calibration?.sensor?.label, label != "Température" {
-            return "Sonde de la pièce · \(label)"
+        if let label = calibration?.sensor?.label, label != tr("Température") {
+            return tr("Sonde de la pièce · \(label)")
         }
-        return "Sonde de la pièce"
+        return tr("Sonde de la pièce")
     }
 
     private var statusLine: String? {
-        if calibration?.window?.phase == "open" { return "Fenêtre ouverte : radiateurs en pause" }
-        if settings.correction, let fallback = calibration?.fallback, !fallback.isEmpty { return "Pilotage en pause" }
+        if calibration?.window?.phase == "open" { return tr("Fenêtre ouverte : radiateurs en pause") }
+        if settings.correction, let fallback = calibration?.fallback, !fallback.isEmpty { return tr("Pilotage en pause") }
         return nil
     }
 
@@ -1625,14 +1618,14 @@ struct RoomSensorCard: View {
                     .background(Circle().fill(NeoStyle.panel2))
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Réglages de la sonde")
+            .accessibilityLabel(tr("Réglages de la sonde"))
         }
     }
 
     private func batteryChip(_ battery: Double) -> some View {
         let low = battery < DeviceText.batteryAlert
         let symbol = low ? "battery.25" : (battery < 60 ? "battery.50" : "battery.100")
-        return Label("Pile \(Fmt.percent(battery))", systemImage: symbol)
+        return Label(tr("Pile \(Fmt.percent(battery))"), systemImage: symbol)
             .font(.caption.weight(.bold))
             .foregroundStyle(low ? Color.white : NeoStyle.ink2)
             .padding(.horizontal, 9)
@@ -1649,7 +1642,7 @@ struct RoomSensorCard: View {
                     .font(.headline)
                     .monospacedDigit()
                     .foregroundStyle(NeoStyle.ink)
-                Text("Humidité · \(SensorMath.comfort(humidity))")
+                Text(tr("Humidité · \(SensorMath.comfort(humidity))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -1730,11 +1723,11 @@ enum SensorMath {
 
     /// Confort de l'humidité : très sec < 30, un peu sec < 40, confortable ≤ 60, un peu humide ≤ 70, humide.
     static func comfort(_ humidity: Double) -> String {
-        if humidity < 30 { return "très sec" }
-        if humidity < 40 { return "un peu sec" }
-        if humidity <= 60 { return "confortable" }
-        if humidity <= 70 { return "un peu humide" }
-        return "humide"
+        if humidity < 30 { return tr("très sec") }
+        if humidity < 40 { return tr("un peu sec") }
+        if humidity <= 60 { return tr("confortable") }
+        if humidity <= 70 { return tr("un peu humide") }
+        return tr("humide")
     }
 
     /// Goutte dans un repère 40 × 52 (« M20 2 C20 2 4 22 4 33 a16 16 0 0 0 32 0 C36 22 20 2 20 2 Z »).
@@ -1788,9 +1781,9 @@ struct GateCard: View {
             }
             .buttonStyle(PressableStyle())
             .disabled(!controlEnabled || device.isDead || sending)
-            .accessibilityLabel("\(device.name) : actionner")
-            .accessibilityHint("Un appui ouvre ou ferme, un autre l'arrête en route")
-            Text(sent ? "Impulsion envoyée" : "Un appui ouvre ou ferme, un autre l'arrête en route")
+            .accessibilityLabel(tr("\(device.name) : actionner"))
+            .accessibilityHint(tr("Un appui ouvre ou ferme, un autre l'arrête en route"))
+            Text(sent ? tr("Impulsion envoyée") : tr("Un appui ouvre ou ferme, un autre l'arrête en route"))
                 .font(.caption)
                 .foregroundStyle(NeoStyle.ink3)
                 .multilineTextAlignment(.center)
@@ -1909,26 +1902,26 @@ struct CoverState: Equatable {
     /// En grand : « Fermé », « Ouvert », « 40 % ».
     var headline: String {
         guard let p = position else { return "–" }
-        return p == 0 ? "Fermé" : p == 100 ? "Ouvert" : "\(p) %"
+        return p == 0 ? tr("Fermé") : p == 100 ? tr("Ouvert") : "\(p) %"
     }
 
     /// Dessous : « En montée… », « En descente jusqu'à 40 %… », « Entrouvert ».
     var label: String {
         var goal = ""
-        if let t = target, t > 0, t < 100, t != position { goal = " jusqu'à \(t) %" }
+        if let t = target, t > 0, t < 100, t != position { goal = tr(" jusqu'à \(t) %") }
         switch motion {
-        case .up: return "En montée\(goal)…"
-        case .down: return "En descente\(goal)…"
+        case .up: return tr("En montée\(goal)…")
+        case .down: return tr("En descente\(goal)…")
         case .still:
-            guard let p = position else { return "Position inconnue" }
-            return p == 0 ? "Volet baissé" : p == 100 ? "Volet levé" : "Entrouvert"
+            guard let p = position else { return tr("Position inconnue") }
+            return p == 0 ? tr("Volet baissé") : p == 100 ? tr("Volet levé") : tr("Entrouvert")
         }
     }
 
     /// Pour une vignette : « Fermé », « Ouvert à 40 % ». Le mouvement, c'est le dessin animé qui le montre.
     var summary: String {
-        guard let p = position else { return "Volet" }
-        return p == 0 ? "Fermé" : p == 100 ? "Ouvert" : "Ouvert à \(p) %"
+        guard let p = position else { return tr("Volet") }
+        return p == 0 ? tr("Fermé") : p == 100 ? tr("Ouvert") : tr("Ouvert à \(p) %")
     }
 
     /// Où le dessin doit aller : la destination d'un ordre en cours, sinon la position relevée.
@@ -2009,14 +2002,14 @@ struct CoverCard: View {
 
             HStack(spacing: 10) {
                 // Pendant qu'il bouge, le sens inverse reste possible (demi-tour).
-                key("Monter", symbol: "chevron.up", disabled: off || (s.position == 100 && s.motion != .down)) { await move(to: 100) }
-                key("Stop", symbol: "stop.fill", disabled: off || device.controls?.cover?.stop == false) { await stop() }
-                key("Descendre", symbol: "chevron.down", disabled: off || (s.position == 0 && s.motion != .up)) { await move(to: 0) }
+                key(tr("Monter"), symbol: "chevron.up", disabled: off || (s.position == 100 && s.motion != .down)) { await move(to: 100) }
+                key(tr("Stop"), symbol: "stop.fill", disabled: off || device.controls?.cover?.stop == false) { await stop() }
+                key(tr("Descendre"), symbol: "chevron.down", disabled: off || (s.position == 0 && s.motion != .up)) { await move(to: 0) }
             }
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text("Ouverture")
+                    Text(tr("Ouverture"))
                         .font(.footnote)
                         .foregroundStyle(NeoStyle.ink3)
                     Spacer()
@@ -2039,10 +2032,10 @@ struct CoverCard: View {
                 )
                 .tint(NeoStyle.amber)
                 .disabled(off)
-                .accessibilityLabel("Ouverture de \(device.name)")
+                .accessibilityLabel(tr("Ouverture de \(device.name)"))
                 .accessibilityValue("\(Int(shown)) %")
             }
-            Text("0 % : volet fermé · 100 % : grand ouvert")
+            Text(tr("0 % : volet fermé · 100 % : grand ouvert"))
                 .font(.caption2)
                 .foregroundStyle(NeoStyle.ink3)
         }

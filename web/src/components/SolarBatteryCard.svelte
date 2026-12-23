@@ -64,7 +64,7 @@
             <span class="s">{(b.batteryW ?? 0) > 0 ? tr("en charge") : (b.batteryW ?? 0) < 0 ? tr("se décharge") : tr("au repos")}</span>
           </div>
         </div>
-        <p class="faint small">{b.product ?? "Zendure"} · {b.packs?.length ?? 0} module{(b.packs?.length ?? 0) > 1 ? "s" : ""}{typeof b.packTempMaxC === "number" ? tr(" · {v} °C au plus chaud", { v: b.packTempMaxC.toLocaleString(locale) }) : ""}{b.lastOk ? tr(" · relevé {lastOk}", { lastOk: ago(b.lastOk) }) : ""}</p>
+        <p class="faint small">{b.product ?? "Zendure"} · {tr("{n} module{v}", { n: b.packs?.length ?? 0, v: (b.packs?.length ?? 0) > 1 ? "s" : "" })}{typeof b.packTempMaxC === "number" ? tr(" · {v} °C au plus chaud", { v: b.packTempMaxC.toLocaleString(locale) }) : ""}{b.lastOk ? tr(" · relevé {lastOk}", { lastOk: ago(b.lastOk) }) : ""}</p>
       {/if}
     {/each}
   {/if}

@@ -79,16 +79,16 @@ enum DeviceArt {
         if let icon, let r = byIcon[icon] { return "art-piece-\(r)" }
         let n = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
         let rules: [(String, [String])] = [
-            ("salon", ["salon", "sejour", "living", "tele"]),
-            ("cuisine", ["cuisine", "kitchen"]),
-            ("chambre", ["chambre", "bed", "dortoir", "enfant"]),
-            ("bain", ["bain", "douche", "sdb", "toilette", "wc"]),
-            ("entree", ["entree", "couloir", "hall", "palier", "escalier"]),
-            ("bureau", ["bureau", "office"]),
-            ("garage", ["garage", "atelier"]),
-            ("cave", ["cave", "cellier"]),
-            ("buanderie", ["buanderie", "lingerie", "laverie"]),
-            ("chaufferie", ["chaufferie", "technique", "chaudiere"]),
+            ("salon", ["salon", "sejour", "living", "tele", "wohnzimmer", "sala de estar"]),
+            ("cuisine", ["cuisine", "kitchen", "kuche", "cocina"]),
+            ("chambre", ["chambre", "bed", "dortoir", "enfant", "schlafzimmer", "kinderzimmer", "gastezimmer", "dormitorio"]),
+            ("bain", ["bain", "douche", "sdb", "toilette", "wc", "bath", "shower", "toilet", "badezimmer", "dusche", "bano", "aseo"]),
+            ("entree", ["entree", "couloir", "hall", "palier", "escalier", "entrance", "landing", "stairs", "eingang", "flur", "diele", "treppe", "entrada", "pasillo", "escalera"]),
+            ("bureau", ["bureau", "office", "study", "buro", "arbeitszimmer", "despacho", "oficina"]),
+            ("garage", ["garage", "atelier", "workshop", "werkstatt", "garaje", "taller"]),
+            ("cave", ["cave", "cellier", "cellar", "basement", "keller", "sotano", "bodega", "trastero"]),
+            ("buanderie", ["buanderie", "lingerie", "laverie", "laundry", "utility", "waschkuche", "lavadero"]),
+            ("chaufferie", ["chaufferie", "technique", "chaudiere", "boiler", "heizraum", "heizung", "calderas"]),
         ]
         for (art, words) in rules where words.contains(where: { n.contains($0) }) {
             return "art-piece-\(art)"
@@ -197,14 +197,14 @@ struct DeviceTile: View {
                     Toggle("", isOn: Binding(get: { on }, set: { v in Task { @MainActor in await power(v) } }))
                         .labelsHidden()
                         .tint(Color(hex: 0xFFB347))
-                        .accessibilityLabel(on ? "Éteindre \(device.name)" : "Allumer \(device.name)")
+                        .accessibilityLabel(on ? tr("Éteindre \(device.name)") : tr("Allumer \(device.name)"))
                 }
             }
             if device.isGate && controlEnabled && !device.isDead {
                 Button {
                     Task { @MainActor in await pulse() }
                 } label: {
-                    Label(sent ? "Impulsion envoyée" : "Actionner", systemImage: "power")
+                    Label(sent ? tr("Impulsion envoyée") : tr("Actionner"), systemImage: "power")
                         .font(.subheadline.weight(.bold))
                         .frame(maxWidth: .infinity, minHeight: 40)
                         .foregroundStyle(sent ? Color(hex: 0x3A2206) : NeoStyle.ink)
@@ -215,19 +215,19 @@ struct DeviceTile: View {
             } else if device.isCover && controlEnabled && !device.isDead {
                 // 1.26 : le volet se manœuvre depuis sa vignette ; le réglage fin est sur son écran.
                 HStack(spacing: 8) {
-                    coverKey("chevron.up", "Monter") { _ = await model.moveCover(device: device.id, to: 100) }
+                    coverKey("chevron.up", tr("Monter")) { _ = await model.moveCover(device: device.id, to: 100) }
                     if device.controls?.cover?.stop != false {
-                        coverKey("stop.fill", "Stop") { _ = await model.moveCover(device: device.id, stop: true) }
+                        coverKey("stop.fill", tr("Stop")) { _ = await model.moveCover(device: device.id, stop: true) }
                     }
-                    coverKey("chevron.down", "Descendre") { _ = await model.moveCover(device: device.id, to: 0) }
+                    coverKey("chevron.down", tr("Descendre")) { _ = await model.moveCover(device: device.id, to: 0) }
                 }
             } else if device.isSensor, device.number("temperature") != nil || device.number("humidity") != nil {
                 HStack {
                     if let t = device.number("temperature") {
-                        reading(Fmt.degrees(t), "température")
+                        reading(Fmt.degrees(t), tr("température"))
                     }
                     if let h = device.number("humidity") {
-                        reading("\(Int(h.rounded())) %", "humidité")
+                        reading("\(Int(h.rounded())) %", tr("humidité"))
                     }
                 }
             } else if device.kind == "light", on, let b = device.number("brightness"), b > 0 {
@@ -259,7 +259,7 @@ struct DeviceTile: View {
             onOpen()
         }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Ouvrir le réglage complet") { onOpen() }
+        .accessibilityAction(named: tr("Ouvrir le réglage complet")) { onOpen() }
     }
 
     private static func tint(_ s: ArtState) -> [Color] {
@@ -285,29 +285,29 @@ struct DeviceTile: View {
     }
 
     private func status(on: Bool) -> String {
-        if device.isDead { return "Ne répond pas" }
+        if device.isDead { return tr("Ne répond pas") }
         switch device.kind {
         case "light":
-            if on, let b = device.number("brightness"), b > 0, b <= 100 { return "Allumée · \(Int(b.rounded())) %" }
-            return on ? "Allumée" : "Éteinte"
+            if on, let b = device.number("brightness"), b > 0, b <= 100 { return tr("Allumée · \(Int(b.rounded())) %") }
+            return on ? tr("Allumée") : tr("Éteinte")
         case "plug", "switch", "boiler-plug":
-            if on, let w = device.number("powerW"), w >= 1 { return "Allumée · \(Int(w.rounded())) W" }
-            return on ? "Allumée" : "Coupée"
+            if on, let w = device.number("powerW"), w >= 1 { return tr("Allumée · \(Int(w.rounded())) W") }
+            return on ? tr("Allumée") : tr("Coupée")
         case "cover":
             // La position (« Ouvert à 40 % ») ; le mouvement, c'est le dessin qui le montre.
             return CoverState(device).summary
-        case "gate": return "Un appui ouvre ou ferme"
-        case "contact": return device.flag("contact") == true ? "Ouvert" : device.flag("contact") == false ? "Fermé" : "État inconnu"
-        case "leak": return device.flag("leak") == true ? "Fuite détectée" : "Au sec"
-        case "smoke": return device.flag("smoke") == true ? "Fumée détectée" : "Rien à signaler"
-        case "motion": return DeviceArt.present(device) ? "Quelqu'un" : "Personne"
-        case "boiler": return device.flag("burnerOn") == true ? "Brûleur allumé" : "En veille"
-        case "camera": return device.flag("camPrivate") == true ? "Masquée" : "Filme"
+        case "gate": return tr("Un appui ouvre ou ferme")
+        case "contact": return device.flag("contact") == true ? tr("Ouvert") : device.flag("contact") == false ? tr("Fermé") : tr("État inconnu")
+        case "leak": return device.flag("leak") == true ? tr("Fuite détectée") : tr("Au sec")
+        case "smoke": return device.flag("smoke") == true ? tr("Fumée détectée") : tr("Rien à signaler")
+        case "motion": return DeviceArt.present(device) ? tr("Quelqu'un") : tr("Personne")
+        case "boiler": return device.flag("burnerOn") == true ? tr("Brûleur allumé") : tr("En veille")
+        case "camera": return device.flag("camPrivate") == true ? tr("Masquée") : tr("Filme")
         case "trv", "thermostat":
             var parts: [String] = []
             if let t = device.number("temperature") { parts.append(Fmt.degrees(t)) }
-            if let v = device.number("valvePosition") { parts.append("vanne \(Int(v.rounded())) %") }
-            if let b = device.number("battery") { parts.append("pile \(Int(b.rounded())) %") }
+            if let v = device.number("valvePosition") { parts.append(tr("vanne \(Int(v.rounded())) %")) }
+            if let b = device.number("battery") { parts.append(tr("pile \(Int(b.rounded())) %")) }
             return parts.joined(separator: " · ")
         default: return device.model ?? ""
         }

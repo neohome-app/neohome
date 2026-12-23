@@ -24,6 +24,8 @@
           <rect width="10" height="20" fill="#0055a4" /><rect x="10" width="10" height="20" fill="#fff" /><rect x="20" width="10" height="20" fill="#ef4135" />
         {:else if l.id === "de"}
           <rect width="30" height="6.67" fill="#000" /><rect y="6.67" width="30" height="6.67" fill="#dd0000" /><rect y="13.33" width="30" height="6.67" fill="#ffce00" />
+        {:else if l.id === "es"}
+          <rect width="30" height="20" fill="#aa151b" /><rect y="5" width="30" height="10" fill="#f1bf00" />
         {:else}
           <rect width="30" height="20" fill="#012169" />
           <path d="M0 0L30 20M30 0L0 20" stroke="#fff" stroke-width="4" />

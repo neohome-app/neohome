@@ -74,7 +74,7 @@
   {/if}
 
   {#if law}
-    <p class="lead">{tr("Pour tenir")} <b>{n(law.comfort)} °C</b> au {law.room.toLowerCase()} :</p>
+    <p class="lead">{tr("Pour tenir")} <b>{n(law.comfort)} °C</b> {tr("({room}) :", { room: tr(law.room) })}</p>
     <table>
       <thead><tr><th>{tr("Dehors")}</th><th>{tr("Brûleur")}</th><th>{tr("Allumages")}</th><th>{tr("Par jour")}</th></tr></thead>
       <tbody>

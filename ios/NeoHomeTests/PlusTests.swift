@@ -1257,3 +1257,55 @@ struct LevelsAndCardsTests {
         #expect(layout?["rooms"] as? [String] == ["amis", "salon"])
     }
 }
+
+@Suite("1.33 — Mise à jour de NeoHome")
+@MainActor
+struct SystemUpdateTests {
+    private func info(_ json: String) throws -> SystemUpdateInfo {
+        try JSONDecoder().decode(SystemUpdateInfo.self, from: Data(json.utf8))
+    }
+
+    @Test("GET /api/update : disponible, sous Docker, en cours")
+    func decoding() throws {
+        let ready = try info(#"{"current":"0.1.0+202612211840.dbb9889","channel":"test","arch":"armhf","latest":"0.1.0+202612221823.b44d0f7","updateAvailable":true,"status":{"phase":"ok","at":1},"canApply":true,"mode":"manual","autoHour":4}"#)
+        #expect(ready.isReady)
+        #expect(SystemUpdateInfo.short(ready.current) == "dbb9889")
+        let docker = try info(#"{"current":"0.1.0","channel":"stable","arch":"arm64","latest":null,"updateAvailable":false,"error":"dépôt injoignable","status":{"phase":"idle"},"canApply":false,"mode":"manual","autoHour":4}"#)
+        #expect(!docker.isReady)
+        #expect(SystemUpdateInfo.short(docker.current) == "0.1.0")
+        let running = try info(#"{"current":"0.1.0+1.a","latest":"0.1.0+2.b","updateAvailable":true,"status":{"phase":"updating","step":"install"},"canApply":true}"#)
+        #expect(running.inProgress)
+        #expect(!running.isReady)
+    }
+
+    @Test("Étapes : le silence du redémarrage en est une, et la barre ne recule pas")
+    func stages() throws {
+        let install = try info(#"{"current":"a","updateAvailable":true,"status":{"phase":"updating","step":"install"}}"#)
+        let done = try info(#"{"current":"b","updateAvailable":false,"status":{"phase":"ok"}}"#)
+        #expect(UpdateStage.current(install, reached: nil) == .install)
+        #expect(UpdateStage.current(nil, reached: .install) == .restart)
+        #expect(UpdateStage.current(install, reached: .restart) == .restart)
+        #expect(UpdateStage.current(done, reached: .check) == nil)
+    }
+
+    @Test("Suivi jusqu'au bout, silence compris")
+    func following() async throws {
+        let api = DemoAPI(guest: false)
+        let updater = SystemUpdater()
+        await updater.refresh(api)
+        #expect(updater.info?.isReady == true)
+        api.demoUpdateStart = Date().addingTimeInterval(-13.5)
+        #expect(await updater.follow(api, every: 0.2, tries: 60) == .done)
+        #expect(updater.info?.updateAvailable == false)
+        #expect(updater.stage == nil)
+    }
+
+    @Test("NeoHome qui ne revient pas : on le dit, sans annoncer une réussite")
+    func silent() async throws {
+        let api = DemoAPI(guest: false)
+        let updater = SystemUpdater()
+        await updater.refresh(api)
+        api.demoUpdateStart = Date().addingTimeInterval(-10.5)
+        #expect(await updater.follow(api, every: 0.05, tries: 3) == .unknown)
+    }
+}

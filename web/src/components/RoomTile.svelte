@@ -26,7 +26,7 @@
   // La présence a son voyant en haut de la carte, le chauffage sa pastille : pas deux fois.
   const glyphs = $derived(glance.filter((g) => !g.toggle && g.icon !== "presence" && g.icon !== "heat"));
   const lit = $derived(glance.some((g) => switchable(g) && g.on === true));
-  const headline = $derived(litSummary(glance) ?? `${room.devices} appareil${room.devices > 1 ? "s" : ""}`);
+  const headline = $derived(litSummary(glance) ?? tr("{n} appareil{v}", { n: room.devices, v: room.devices > 1 ? "s" : "" }));
   const tint = $derived(t !== null ? thermal(t) : lit ? "var(--glow)" : "var(--ink-3)");
 
   const devs = $derived(app.devices.filter((d) => d.room === room.id));

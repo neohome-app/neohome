@@ -17,15 +17,15 @@ extension DemoAPI {
         let bedroomWeekend = slots([("08:30", "comfort"), ("10:00", "eco"), ("20:30", "comfort"), ("23:00", "night")])
         let frost = slots([("00:00", "frost")])
         return [
-            HeatingProgram(id: "semaine-type", name: "Semaine type", days: [
+            HeatingProgram(id: "semaine-type", name: tr("Semaine type"), days: [
                 "1": week, "2": week, "3": week, "4": week, "5": friday,
                 "6": slots([("08:00", "comfort"), ("23:00", "night")]),
                 "7": slots([("08:00", "comfort"), ("22:30", "night")]),
             ]),
-            HeatingProgram(id: "chambre", name: "Chambre", days: [
+            HeatingProgram(id: "chambre", name: tr("Chambre"), days: [
                 "1": bedroom, "2": bedroom, "3": bedroom, "4": bedroom, "5": bedroom, "6": bedroomWeekend, "7": bedroomWeekend,
             ]),
-            HeatingProgram(id: "maison-vide", name: "Maison vide", days: [
+            HeatingProgram(id: "maison-vide", name: tr("Maison vide"), days: [
                 "1": frost, "2": frost, "3": frost, "4": frost, "5": frost, "6": frost, "7": frost,
             ]),
         ]
@@ -33,10 +33,10 @@ extension DemoAPI {
 
     static func makeScenes() -> [NeoScene] {
         [
-            NeoScene(id: "confort", name: "Confort", icon: "sun", color: "#F4892F", description: "Toute la maison à 19 °C", actions: [.object(["target": .object(["type": .string("all")])])]),
-            NeoScene(id: "eco", name: "Éco", icon: "leaf", color: "#30A46C", description: "Toute la maison à 16 °C", actions: [.object(["target": .object(["type": .string("all")])])]),
-            NeoScene(id: "absence", name: "Absence", icon: "suitcase", color: "#3A82F7", description: "Pièces principales à 10 °C, chambres de l'étage en hors-gel", actions: []),
-            NeoScene(id: "horsgel", name: "Hors-gel", icon: "snowflake", color: "#5AA9E6", description: "Toute la maison en hors-gel", actions: []),
+            NeoScene(id: "confort", name: tr("Confort"), icon: "sun", color: "#F4892F", description: tr("Toute la maison à 19 °C"), actions: [.object(["target": .object(["type": .string("all")])])]),
+            NeoScene(id: "eco", name: tr("Éco"), icon: "leaf", color: "#30A46C", description: tr("Toute la maison à 16 °C"), actions: [.object(["target": .object(["type": .string("all")])])]),
+            NeoScene(id: "absence", name: tr("Absence"), icon: "suitcase", color: "#3A82F7", description: tr("Pièces principales à 10 °C, chambres de l'étage en hors-gel"), actions: []),
+            NeoScene(id: "horsgel", name: tr("Hors-gel"), icon: "snowflake", color: "#5AA9E6", description: tr("Toute la maison en hors-gel"), actions: []),
         ]
     }
 
@@ -44,43 +44,43 @@ extension DemoAPI {
         let nowMs = Double(Fmt.ms(now))
         demoDevices = makeDevices(nowMs: nowMs)
         demoAutomations = [
-            Automation(id: "chaudiere-defaut", name: "Alerte si la chaudière rate ses allumages", description: nil, enabled: true,
+            Automation(id: "chaudiere-defaut", name: tr("Alerte si la chaudière rate ses allumages"), description: nil, enabled: true,
                        trigger: .object(["type": .string("state"), "deviceId": .string("boiler"), "key": .string("health"), "to": .array([.string("ignition-failures")])]),
                        extraTriggers: [], conditions: [], match: "all",
-                       actions: [.object(["type": .string("notify"), "message": .string("Chaudière : {boilerHeadline}.")])],
+                       actions: [.object(["type": .string("notify"), "message": .string(tr("Chaudière : {boilerHeadline}."))])],
                        elseActions: [], cooldownMinutes: 120, lastRunAt: nil, lastStatus: nil),
-            Automation(id: "gel-chaudiere", name: "Gel dehors : rallumer la chaudière", description: nil, enabled: true,
+            Automation(id: "gel-chaudiere", name: tr("Gel dehors : rallumer la chaudière"), description: nil, enabled: true,
                        trigger: .object(["type": .string("threshold"), "deviceId": .string("outside"), "key": .string("temperature"), "op": .string("below"), "value": .number(5), "hysteresis": .number(1)]),
                        extraTriggers: [],
                        conditions: [.object(["type": .string("value"), "deviceId": .string("plug-chaudiere"), "key": .string("on"), "op": .string("="), "value": .bool(false)])],
                        match: "all",
                        actions: [.object(["type": .string("power"), "deviceId": .string("plug-chaudiere"), "value": .bool(true)]),
-                                 .object(["type": .string("notify"), "message": .string("Il fait {value} °C dehors : prise de la chaudière rallumée.")])],
+                                 .object(["type": .string("notify"), "message": .string(tr("Il fait {value} °C dehors : prise de la chaudière rallumée."))])],
                        elseActions: [], cooldownMinutes: 60, lastRunAt: nowMs - 2 * 86_400_000, lastStatus: "ok"),
-            Automation(id: "confort-matin", name: "Confort le matin", description: nil, enabled: false,
+            Automation(id: "confort-matin", name: tr("Confort le matin"), description: nil, enabled: false,
                        trigger: .object(["type": .string("time"), "at": .string("06:30"), "days": .array([.number(1), .number(2), .number(3), .number(4), .number(5)])]),
                        extraTriggers: [], conditions: [], match: "all",
                        actions: [.object(["type": .string("scene"), "sceneId": .string("confort")])],
                        elseActions: [], cooldownMinutes: 5, lastRunAt: nil, lastStatus: nil),
-            Automation(id: "piles", name: "Piles à surveiller", description: nil, enabled: true,
+            Automation(id: "piles", name: tr("Piles à surveiller"), description: nil, enabled: true,
                        trigger: .object(["type": .string("time"), "at": .string("18:00"), "days": .array([.number(5)])]),
                        extraTriggers: [],
                        conditions: [.object(["type": .string("expr"), "expr": .string("min({trv-entree.battery}, {trv-salon.battery}) < 20")])],
                        match: "all",
-                       actions: [.object(["type": .string("notify"), "message": .string("Une pile est sous 20 %.")])],
+                       actions: [.object(["type": .string("notify"), "message": .string(tr("Une pile est sous 20 %."))])],
                        elseActions: [], cooldownMinutes: 60, lastRunAt: nowMs - 5 * 86_400_000, lastStatus: "ok"),
         ]
         demoRuns = [
-            AutomationRun(id: 3, automationId: "gel-chaudiere", at: nowMs - 2 * 86_400_000, trigger: "Météo extérieure : 4,2 °C", status: "ok", detail: "prise rallumée, alerte envoyée"),
-            AutomationRun(id: 2, automationId: "piles", at: nowMs - 5 * 86_400_000, trigger: "vendredi à 18 h", status: "ok", detail: "alerte envoyée"),
-            AutomationRun(id: 1, automationId: "piles", at: nowMs - 12 * 86_400_000, trigger: "vendredi à 18 h", status: "skipped", detail: "condition fausse"),
+            AutomationRun(id: 3, automationId: "gel-chaudiere", at: nowMs - 2 * 86_400_000, trigger: tr("Météo extérieure : 4,2 °C"), status: "ok", detail: tr("prise rallumée, alerte envoyée")),
+            AutomationRun(id: 2, automationId: "piles", at: nowMs - 5 * 86_400_000, trigger: tr("vendredi à 18 h"), status: "ok", detail: tr("alerte envoyée")),
+            AutomationRun(id: 1, automationId: "piles", at: nowMs - 12 * 86_400_000, trigger: tr("vendredi à 18 h"), status: "skipped", detail: tr("condition fausse")),
         ]
         demoAccounts = [
             AccountView(id: "demo-admin", name: "Jade", email: "jade@exemple.fr", role: "admin", scope: "admin", status: "active",
                         createdAt: nowMs - 40 * 86_400_000, lastLoginAt: nowMs - 600_000, validFrom: nil, validTo: nil, rooms: [], bounds: Bounds(min: 17, max: 21), linkExpiresAt: nil),
             AccountView(id: "demo-alex", name: "Alex", email: "alex@exemple.fr", role: "member", scope: "member", status: "active",
                         createdAt: nowMs - 30 * 86_400_000, lastLoginAt: nowMs - 2 * 86_400_000, validFrom: nil, validTo: nil, rooms: [], bounds: Bounds(min: 17, max: 21), linkExpiresAt: nil),
-            AccountView(id: "demo-martin", name: "Famille Martin", email: "martin@exemple.fr", role: "guest", scope: "guest", status: "invited",
+            AccountView(id: "demo-martin", name: tr("Famille Martin"), email: "martin@exemple.fr", role: "guest", scope: "guest", status: "invited",
                         createdAt: nowMs - 3_600_000, lastLoginAt: nil, validFrom: nowMs + 86_400_000, validTo: nowMs + 4 * 86_400_000,
                         rooms: ["salon", "chambre-bleue", "chambre-verte"], bounds: Bounds(min: 17, max: 21), linkExpiresAt: nowMs + 71 * 3_600_000),
         ]
@@ -90,12 +90,12 @@ extension DemoAPI {
 
     private func trvEntities(_ readings: [String: JSONValue], at: Double) -> [DeviceEntity] {
         [
-            DeviceEntity(key: "temperature", label: "Température", category: "primary", enabled: true, writable: false, type: "number", unit: "°C", value: readings["temperature"], time: at),
-            DeviceEntity(key: "setpoint", label: "Consigne", category: "control", enabled: true, writable: true, type: "number", unit: "°C", min: 8, max: 28, value: readings["setpoint"], time: at),
-            DeviceEntity(key: "mode", label: "Mode", category: "control", enabled: true, writable: true, type: "number",
-                         states: ["0": "Arrêt", "1": "Confort", "11": "Éco", "15": "Boost"], value: readings["mode"], time: at),
-            DeviceEntity(key: "valvePosition", label: "Ouverture de la vanne", category: "sensor", enabled: true, writable: false, type: "number", unit: "%", value: readings["valvePosition"], time: at),
-            DeviceEntity(key: "battery", label: "Batterie", category: "diagnostic", enabled: true, writable: false, type: "number", unit: "%", value: readings["battery"], time: at),
+            DeviceEntity(key: "temperature", label: tr("Température"), category: "primary", enabled: true, writable: false, type: "number", unit: "°C", value: readings["temperature"], time: at),
+            DeviceEntity(key: "setpoint", label: tr("Consigne"), category: "control", enabled: true, writable: true, type: "number", unit: "°C", min: 8, max: 28, value: readings["setpoint"], time: at),
+            DeviceEntity(key: "mode", label: tr("Mode"), category: "control", enabled: true, writable: true, type: "number",
+                         states: ["0": tr("Arrêt"), "1": tr("Confort"), "11": tr("Éco"), "15": tr("Boost")], value: readings["mode"], time: at),
+            DeviceEntity(key: "valvePosition", label: tr("Ouverture de la vanne"), category: "sensor", enabled: true, writable: false, type: "number", unit: "%", value: readings["valvePosition"], time: at),
+            DeviceEntity(key: "battery", label: tr("Batterie"), category: "diagnostic", enabled: true, writable: false, type: "number", unit: "%", value: readings["battery"], time: at),
         ]
     }
 
@@ -114,64 +114,64 @@ extension DemoAPI {
                 "battery": .number(battery),
             ]
             list.append(NeoDevice(
-                id: "trv-\(room.id)", name: "Radiateur \(room.name.lowercased())", kind: "trv", room: room.id, integration: "zwave",
+                id: "trv-\(room.id)", name: tr("Radiateur \(midSentence(room.name))"), kind: "trv", room: room.id, integration: "zwave",
                 nodeId: node, model: "Eurotronic Spirit", critical: false, status: "Alive", lastSeen: at,
                 readings: readings, readingsAt: ["temperature": at, "setpoint": at, "battery": at],
-                controls: DeviceControls(setpoint: SetpointControl(min: 8, max: 28, step: 0.5), modes: ["heat", "eco", "boost", "off"], power: nil),
+                controls: DeviceControls(setpoint: SetpointControl(min: 8, max: 28, step: 0.5), modes: ["heat", "eco", tr("boost"), "off"], power: nil),
                 profile: DeviceProfile(id: "spirit", label: "Eurotronic Spirit", modeLabels: nil,
-                                       notes: ["Mesure la température près du radiateur : une sonde de pièce la corrige."], externalSensor: false),
+                                       notes: [tr("Mesure la température près du radiateur : une sonde de pièce la corrige.")], externalSensor: false),
                 entities: trvEntities(readings, at: at)))
             node += 1
         }
         let thermo: [String: JSONValue] = ["temperature": .number(19.8), "humidity": .number(48), "battery": .number(92)]
         list.append(NeoDevice(
-            id: "th-salon", name: "Thermomètre salon", kind: "sensor", room: "salon", integration: "zigbee", nodeId: nil,
+            id: "th-salon", name: tr("Thermomètre salon"), kind: "sensor", room: "salon", integration: "zigbee", nodeId: nil,
             model: "Aqara T1", critical: false, status: "online", lastSeen: nowMs - 90_000,
             readings: thermo, readingsAt: ["temperature": nowMs - 90_000, "humidity": nowMs - 90_000, "battery": nowMs - 3_600_000],
             entities: [
-                DeviceEntity(key: "temperature", label: "Température", category: "primary", enabled: true, writable: false, type: "number", unit: "°C", value: thermo["temperature"], time: nowMs - 90_000),
-                DeviceEntity(key: "humidity", label: "Humidité", category: "primary", enabled: true, writable: false, type: "number", unit: "%", value: thermo["humidity"], time: nowMs - 90_000),
-                DeviceEntity(key: "battery", label: "Batterie", category: "diagnostic", enabled: true, writable: false, type: "number", unit: "%", value: thermo["battery"], time: nowMs - 3_600_000),
+                DeviceEntity(key: "temperature", label: tr("Température"), category: "primary", enabled: true, writable: false, type: "number", unit: "°C", value: thermo["temperature"], time: nowMs - 90_000),
+                DeviceEntity(key: "humidity", label: tr("Humidité"), category: "primary", enabled: true, writable: false, type: "number", unit: "%", value: thermo["humidity"], time: nowMs - 90_000),
+                DeviceEntity(key: "battery", label: tr("Batterie"), category: "diagnostic", enabled: true, writable: false, type: "number", unit: "%", value: thermo["battery"], time: nowMs - 3_600_000),
             ]))
         let plug: [String: JSONValue] = ["on": .bool(true), "powerW": .number(207), "voltage": .number(231.4), "energyKWh": .number(158.1)]
         list.append(NeoDevice(
-            id: "plug-chaudiere", name: "Prise chaudière", kind: "boiler-plug", room: "sous-sol", integration: "zwave", nodeId: 11,
+            id: "plug-chaudiere", name: tr("Prise chaudière"), kind: "boiler-plug", room: "sous-sol", integration: "zwave", nodeId: 11,
             model: "Shelly Wave Plug S", critical: true, status: "Alive", lastSeen: nowMs - 30_000,
             readings: plug, readingsAt: ["powerW": nowMs - 30_000],
             controls: DeviceControls(setpoint: nil, modes: nil, power: true),
             entities: [
-                DeviceEntity(key: "on", label: "Marche / arrêt", category: "control", enabled: true, writable: true, type: "boolean", value: plug["on"], time: nowMs - 30_000),
-                DeviceEntity(key: "powerW", label: "Puissance", category: "primary", enabled: true, writable: false, type: "number", unit: "W", value: plug["powerW"], time: nowMs - 30_000),
-                DeviceEntity(key: "voltage", label: "Tension", category: "sensor", enabled: true, writable: false, type: "number", unit: "V", value: plug["voltage"], time: nowMs - 30_000),
-                DeviceEntity(key: "energyKWh", label: "Énergie cumulée", category: "sensor", enabled: true, writable: false, type: "number", unit: "kWh", value: plug["energyKWh"], time: nowMs - 30_000),
+                DeviceEntity(key: "on", label: tr("Marche / arrêt"), category: "control", enabled: true, writable: true, type: "boolean", value: plug["on"], time: nowMs - 30_000),
+                DeviceEntity(key: "powerW", label: tr("Puissance"), category: "primary", enabled: true, writable: false, type: "number", unit: "W", value: plug["powerW"], time: nowMs - 30_000),
+                DeviceEntity(key: "voltage", label: tr("Tension"), category: "sensor", enabled: true, writable: false, type: "number", unit: "V", value: plug["voltage"], time: nowMs - 30_000),
+                DeviceEntity(key: "energyKWh", label: tr("Énergie cumulée"), category: "sensor", enabled: true, writable: false, type: "number", unit: "kWh", value: plug["energyKWh"], time: nowMs - 30_000),
             ]))
         // 1.3 : une prise dans le salon, pour la carte prise de la fiche d'une pièce.
         let lamp: [String: JSONValue] = ["on": .bool(true), "powerW": .number(86.4), "voltage": .number(230.8), "energyKWh": .number(42.37)]
         list.append(NeoDevice(
-            id: "plug-salon", name: "Prise télé", kind: "plug", room: "salon", integration: "zwave", nodeId: 12,
+            id: "plug-salon", name: tr("Prise télé"), kind: "plug", room: "salon", integration: "zwave", nodeId: 12,
             model: "Fibaro Wall Plug", critical: false, status: "Alive", lastSeen: nowMs - 20_000,
             readings: lamp, readingsAt: ["on": nowMs - 20_000, "powerW": nowMs - 20_000, "energyKWh": nowMs - 60_000],
             controls: DeviceControls(setpoint: nil, modes: nil, power: true),
             entities: [
-                DeviceEntity(key: "on", label: "Marche / arrêt", category: "control", enabled: true, writable: true, type: "boolean", value: lamp["on"], time: nowMs - 20_000),
-                DeviceEntity(key: "powerW", label: "Puissance", category: "primary", enabled: true, writable: false, type: "number", unit: "W", value: lamp["powerW"], time: nowMs - 20_000),
-                DeviceEntity(key: "voltage", label: "Tension", category: "sensor", enabled: true, writable: false, type: "number", unit: "V", value: lamp["voltage"], time: nowMs - 20_000),
-                DeviceEntity(key: "energyKWh", label: "Énergie cumulée", category: "sensor", enabled: true, writable: false, type: "number", unit: "kWh", value: lamp["energyKWh"], time: nowMs - 60_000),
+                DeviceEntity(key: "on", label: tr("Marche / arrêt"), category: "control", enabled: true, writable: true, type: "boolean", value: lamp["on"], time: nowMs - 20_000),
+                DeviceEntity(key: "powerW", label: tr("Puissance"), category: "primary", enabled: true, writable: false, type: "number", unit: "W", value: lamp["powerW"], time: nowMs - 20_000),
+                DeviceEntity(key: "voltage", label: tr("Tension"), category: "sensor", enabled: true, writable: false, type: "number", unit: "V", value: lamp["voltage"], time: nowMs - 20_000),
+                DeviceEntity(key: "energyKWh", label: tr("Énergie cumulée"), category: "sensor", enabled: true, writable: false, type: "number", unit: "kWh", value: lamp["energyKWh"], time: nowMs - 60_000),
             ]))
         // 1.26 : un volet roulant dans le salon, entrouvert, pour la carte volet.
         let blind: [String: JSONValue] = ["position": .number(40), "positionTarget": .number(40), "moving": .string("stopped")]
         list.append(NeoDevice(
-            id: "volet-salon", name: "Volet salon", kind: "cover", room: "salon", integration: "wifi", nodeId: nil,
+            id: "volet-salon", name: tr("Volet salon"), kind: "cover", room: "salon", integration: "wifi", nodeId: nil,
             model: "Bubendorff · Rolling shutter", critical: false, status: "Alive", lastSeen: nowMs - 40_000,
             readings: blind, readingsAt: ["position": nowMs - 40_000, "positionTarget": nowMs - 600_000, "moving": nowMs - 40_000],
             controls: DeviceControls(setpoint: nil, modes: nil, power: nil, cover: CoverCaps(stop: true)),
             entities: [
-                DeviceEntity(key: "position", label: "Ouverture", category: "primary", enabled: true, writable: true, type: "number", unit: "%", value: blind["position"], time: nowMs - 40_000),
+                DeviceEntity(key: "position", label: tr("Ouverture"), category: "primary", enabled: true, writable: true, type: "number", unit: "%", value: blind["position"], time: nowMs - 40_000),
             ],
             // La baie du salon : une porte-fenêtre, dessinée haute.
             cover: CoverInfo(shape: "door", heightPct: 100, shapeSet: true, travelS: 42, live: true, motion: nil)))
         list.append(NeoDevice(
-            id: "repeater-etage", name: "Répéteur étage", kind: "repeater", room: "chambre-bleue", integration: "zwave", nodeId: 9,
+            id: "repeater-etage", name: tr("Répéteur étage"), kind: "repeater", room: "chambre-bleue", integration: "zwave", nodeId: 9,
             model: "Aeotec Range Extender 7", critical: false, status: "Alive", lastSeen: nowMs - 300_000, readings: [:], entities: []))
         return list
     }
@@ -237,7 +237,7 @@ extension DemoAPI {
     }
 
     func assignProgram(room: String, programId: String?) async throws {
-        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
+        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
         rooms[i].programId = programId
         rooms[i].programmed = programId != nil
     }
@@ -261,26 +261,26 @@ extension DemoAPI {
     }
 
     func sensorConfig(room: String) async throws -> SensorConfig {
-        guard let r = rooms.first(where: { $0.id == room }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
+        guard let r = rooms.first(where: { $0.id == room }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
         let now = Double(Fmt.ms(Date()))
         let salon = rooms.first(where: { $0.id == "salon" })
-        let candidates = [SensorCandidate(deviceId: "th-salon", key: "temperature", name: "Thermomètre salon", label: "Température",
-                                          room: "salon", roomName: "Salon", value: salon?.temperature ?? 19.8, at: now - 90_000, here: room == "salon")]
+        let candidates = [SensorCandidate(deviceId: "th-salon", key: "temperature", name: tr("Thermomètre salon"), label: tr("Température"),
+                                          room: "salon", roomName: tr("Salon"), value: salon?.temperature ?? 19.8, at: now - 90_000, here: room == "salon")]
         let ref = r.sensorName != nil ? SensorRef(deviceId: "th-salon", key: "temperature") : nil
         return SensorConfig(settings: SensorSettings(referenceSensor: ref, correction: ref != nil && r.correction, windowDetection: ref != nil && r.windowDetection),
                             candidates: candidates)
     }
 
     func saveSensor(room: String, _ settings: SensorSettings) async throws -> RoomHeatingView {
-        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
-        rooms[i].sensorName = settings.referenceSensor == nil ? nil : "Thermomètre salon"
+        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
+        rooms[i].sensorName = settings.referenceSensor == nil ? nil : tr("Thermomètre salon")
         rooms[i].correction = settings.correction
         rooms[i].windowDetection = settings.windowDetection
         return view(for: rooms[i])
     }
 
     func roomDetail(_ roomId: String, range: HistoryRange) async throws -> RoomDetail {
-        guard let room = rooms.first(where: { $0.id == roomId }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
+        guard let room = rooms.first(where: { $0.id == roomId }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
         return RoomDetail(room: summary(for: room), devices: demoDevices.filter { $0.room == roomId }, history: roomHistory(room, range: range))
     }
 
@@ -345,9 +345,9 @@ extension DemoAPI {
     }
 
     func command(device: String, _ command: DeviceCommand) async throws {
-        guard let i = demoDevices.firstIndex(where: { $0.id == device }) else { throw APIError.server(status: 404, message: "Appareil inconnu") }
+        guard let i = demoDevices.firstIndex(where: { $0.id == device }) else { throw APIError.server(status: 404, message: tr("Appareil inconnu")) }
         if command.action == "power", command.value.bool == false, demoDevices[i].critical == true, command.confirm != true {
-            throw APIError.server(status: 428, message: "Couper \(demoDevices[i].name) arrête tout le chauffage. Confirme pour continuer.")
+            throw APIError.server(status: 428, message: tr("Couper \(demoDevices[i].name) arrête tout le chauffage. Confirme pour continuer."))
         }
         var readings = demoDevices[i].readings ?? [:]
         switch command.action {
@@ -423,9 +423,9 @@ extension DemoAPI {
             return BoilerDay(day: DemoAPI.dayString(day), cycles: back == 0 ? 38 : Double(41 - back * 2), burnHours: back == 0 ? 5.2 : 6.1 - Double(back) * 0.3)
         }
         return BoilerReport(
-            phase: "burn", burnerOn: true, powered: true, health: "ok", headline: "Brûleur allumé",
-            detail: "Flamme depuis 9 min. Des cycles de 8 à 9 minutes : un rythme normal pour une chaudière fioul.",
-            verdict: "Elle chauffe normalement : 4 allumages dans la dernière heure.",
+            phase: "burn", burnerOn: true, powered: true, health: "ok", headline: tr("Brûleur allumé"),
+            detail: tr("Flamme depuis 9 min. Des cycles de 8 à 9 minutes : un rythme normal pour une chaudière fioul."),
+            verdict: tr("Elle chauffe normalement : 4 allumages dans la dernière heure."),
             watts: 207, plugOn: true, since: starts.last, lastStartAt: starts.last,
             today: BoilerToday(cycles: 38, burnMinutes: 312, avgCycleMinutes: 8.2, failedIgnitions: 0),
             lastHour: BoilerHourDetail(cycles: 4, burnMinutes: 31, dutyPct: 52, starts: starts, segments: segments),
@@ -441,7 +441,7 @@ extension DemoAPI {
     func relief() async throws -> ReliefStatus {
         let heads = demoDevices.filter { $0.kind == "trv" }
         return ReliefStatus(deviceId: demoReliefDevice, phase: "idle", active: nil, parked: nil, boilerOn: true,
-                            text: demoReliefDevice == nil ? "Aucun radiateur désigné." : "En veille : une vanne est ouverte.",
+                            text: demoReliefDevice == nil ? tr("Aucun radiateur désigné.") : tr("En veille : une vanne est ouverte."),
                             candidates: heads.map { ReliefCandidate(id: $0.id, name: $0.name, room: nil, battery: nil) })
     }
 
@@ -544,7 +544,7 @@ extension DemoAPI {
         }
         let frost = daily.filter { $0.tmin < 0 }.map { WeatherDayValue(date: $0.date, tmin: $0.tmin, gust: nil) }
         return WeatherReport(
-            fetchedAt: now - 20 * 60_000, model: "Météo-France (AROME / ARPEGE), puis modèle global",
+            fetchedAt: now - 20 * 60_000, model: tr("Météo-France (AROME / ARPEGE), puis modèle global"),
             current: WeatherCurrent(temp: 6.7, apparent: 4.7, humidity: 82, code: 3, isDay: true, wind: 14, gust: 31),
             hourly: hourly, daily: daily,
             outlook: WeatherOutlook(frostDays: frost, coldest: WeatherDayValue(date: daily[3].date, tmin: -3.1, gust: nil), snowCm: 1.4,
@@ -554,16 +554,16 @@ extension DemoAPI {
     func health() async throws -> HealthReport {
         let now = Double(Fmt.ms(Date()))
         return HealthReport(
-            at: now - 30_000, level: "warn", issues: 1, summary: "Une pile à changer",
+            at: now - 30_000, level: "warn", issues: 1, summary: tr("Une pile à changer"),
             items: [
-                HealthItem(id: "battery-trv-entree", group: "appareils", level: "warn", title: "Radiateur entrée : pile à 18 %",
-                           detail: "Elle tiendra encore une à deux semaines.", action: "Prévois 2 piles AA pour le prochain passage.", href: "#/appareils/trv-entree"),
-                HealthItem(id: "zwave", group: "liaisons", level: "ok", title: "Lien avec Z-Wave JS : OK", detail: "NeoHome reçoit les valeurs des appareils en direct.", action: nil, href: nil),
-                HealthItem(id: "linky", group: "liaisons", level: "ok", title: "Compteur Linky relié", detail: "Dernier relevé ce matin à 8 h 12.", action: nil, href: nil),
-                HealthItem(id: "backup", group: "systeme", level: "ok", title: "Dernière sauvegarde : cette nuit", detail: "5 sauvegardes gardées sur le Pi.", action: nil, href: nil),
-                HealthItem(id: "disk", group: "systeme", level: "ok", title: "Espace libre : 21,8 Go sur 29,1 Go", detail: "Largement de quoi voir venir.", action: nil, href: nil),
+                HealthItem(id: "battery-trv-entree", group: "appareils", level: "warn", title: tr("Radiateur entrée : pile à 18 %"),
+                           detail: tr("Elle tiendra encore une à deux semaines."), action: tr("Prévois 2 piles AA pour le prochain passage."), href: "#/appareils/trv-entree"),
+                HealthItem(id: "zwave", group: "liaisons", level: "ok", title: tr("Lien avec Z-Wave JS : OK"), detail: tr("NeoHome reçoit les valeurs des appareils en direct."), action: nil, href: nil),
+                HealthItem(id: "linky", group: "liaisons", level: "ok", title: tr("Compteur Linky relié"), detail: tr("Dernier relevé ce matin à 8 h 12."), action: nil, href: nil),
+                HealthItem(id: "backup", group: "systeme", level: "ok", title: tr("Dernière sauvegarde : cette nuit"), detail: tr("5 sauvegardes gardées sur le Pi."), action: nil, href: nil),
+                HealthItem(id: "disk", group: "systeme", level: "ok", title: tr("Espace libre : 21,8 Go sur 29,1 Go"), detail: tr("Largement de quoi voir venir."), action: nil, href: nil),
             ],
-            batteries: [HealthBattery(deviceId: "trv-entree", name: "Radiateur entrée", room: "Entrée", what: "Batterie", value: 18, rechargeable: false, urgent: false)],
+            batteries: [HealthBattery(deviceId: "trv-entree", name: tr("Radiateur entrée"), room: tr("Entrée"), what: "Batterie", value: 18, rechargeable: false, urgent: false)],
             system: HealthSystem(version: "0.1.0", sha: "6b89e82", startedAt: now - 3 * 86_400_000, uptimeMs: 3 * 86_400_000, dbBytes: 48_000_000, lastBackupAt: now - 9 * 3_600_000))
     }
 
@@ -573,17 +573,17 @@ extension DemoAPI {
         let now = Double(Fmt.ms(Date()))
         let m = 60_000.0
         var items: [ActivityItem] = [
-            ActivityItem(at: now - 9 * m, kind: "heating", status: "ok", title: "Salon : consigne 21 °C envoyée", why: "Dérogation de Jade jusqu'au prochain créneau", link: "#/pieces/salon"),
-            ActivityItem(at: now - 25 * m, kind: "alert", status: "info", title: "Fenêtre ouverte ? Chambre bleue", why: "La pièce a perdu 1,2 °C en 10 min : chauffage en pause 15 min", link: "#/pieces/chambre-bleue"),
-            ActivityItem(at: now - 95 * m, kind: "command", status: "ok", title: "Radiateur cuisine : consigne 20 °C", why: "Planning « Semaine type » : Confort", link: "#/appareils/trv-cuisine"),
-            ActivityItem(at: now - 96 * m, kind: "command", status: "ok", title: "Radiateur salon : consigne 21,5 °C", why: "Planning « Semaine type » : Confort (corrigé par la sonde du salon)", link: "#/appareils/trv-salon"),
-            ActivityItem(at: now - 180 * m, kind: "command", status: "error", title: "Radiateur entrée : consigne 17 °C", why: "La tête n'a pas répondu, nouvel essai dans 5 min", link: "#/appareils/trv-entree"),
-            ActivityItem(at: now - 185 * m, kind: "command", status: "ok", title: "Radiateur entrée : consigne 17 °C", why: "Deuxième essai réussi", link: "#/appareils/trv-entree"),
-            ActivityItem(at: now - 6 * 60 * m, kind: "mode", status: "ok", title: "Maison en Présent", why: "Jade, depuis l'iPhone", link: nil),
-            ActivityItem(at: now - 20 * 60 * m, kind: "account", status: "info", title: "Invitation de Famille Martin", why: "Jade a invité martin@exemple.fr (Invité), lien à transmettre à la main", link: nil),
-            ActivityItem(at: now - 26 * 60 * m, kind: "alert", status: "error", title: "Chaudière", why: "Elle a redémarré après une coupure de courant", link: "#/energie"),
-            ActivityItem(at: now - 2 * 24 * 60 * m, kind: "automation", status: "ok", title: "Scénario « Gel dehors : rallumer la chaudière » exécuté", why: "Météo extérieure : 4,2 °C — prise rallumée, alerte envoyée", link: "#/automatismes/gel-chaudiere"),
-            ActivityItem(at: now - 5 * 24 * 60 * m, kind: "automation", status: "ok", title: "Scénario « Piles à surveiller » exécuté", why: "vendredi à 18 h — alerte envoyée", link: "#/automatismes/piles"),
+            ActivityItem(at: now - 9 * m, kind: "heating", status: "ok", title: tr("Salon : consigne 21 °C envoyée"), why: tr("Dérogation de Jade jusqu'au prochain créneau"), link: "#/pieces/salon"),
+            ActivityItem(at: now - 25 * m, kind: "alert", status: "info", title: tr("Fenêtre ouverte ? Chambre bleue"), why: tr("La pièce a perdu 1,2 °C en 10 min : chauffage en pause 15 min"), link: "#/pieces/chambre-bleue"),
+            ActivityItem(at: now - 95 * m, kind: "command", status: "ok", title: tr("Radiateur cuisine : consigne 20 °C"), why: tr("Planning « Semaine type » : Confort"), link: "#/appareils/trv-cuisine"),
+            ActivityItem(at: now - 96 * m, kind: "command", status: "ok", title: tr("Radiateur salon : consigne 21,5 °C"), why: tr("Planning « Semaine type » : Confort (corrigé par la sonde du salon)"), link: "#/appareils/trv-salon"),
+            ActivityItem(at: now - 180 * m, kind: "command", status: "error", title: tr("Radiateur entrée : consigne 17 °C"), why: tr("La tête n'a pas répondu, nouvel essai dans 5 min"), link: "#/appareils/trv-entree"),
+            ActivityItem(at: now - 185 * m, kind: "command", status: "ok", title: tr("Radiateur entrée : consigne 17 °C"), why: tr("Deuxième essai réussi"), link: "#/appareils/trv-entree"),
+            ActivityItem(at: now - 6 * 60 * m, kind: "mode", status: "ok", title: tr("Maison en Présent"), why: tr("Jade, depuis l'iPhone"), link: nil),
+            ActivityItem(at: now - 20 * 60 * m, kind: "account", status: "info", title: tr("Invitation de Famille Martin"), why: tr("Jade a invité martin@exemple.fr (Invité), lien à transmettre à la main"), link: nil),
+            ActivityItem(at: now - 26 * 60 * m, kind: "alert", status: "error", title: tr("Chaudière"), why: tr("Elle a redémarré après une coupure de courant"), link: "#/energie"),
+            ActivityItem(at: now - 2 * 24 * 60 * m, kind: "automation", status: "ok", title: tr("Scénario « Gel dehors : rallumer la chaudière » exécuté"), why: tr("Météo extérieure : 4,2 °C — prise rallumée, alerte envoyée"), link: "#/automatismes/gel-chaudiere"),
+            ActivityItem(at: now - 5 * 24 * 60 * m, kind: "automation", status: "ok", title: tr("Scénario « Piles à surveiller » exécuté"), why: tr("vendredi à 18 h — alerte envoyée"), link: "#/automatismes/piles"),
         ]
         items.removeAll { $0.at < now - Double(days) * 86_400_000 }
         return items
@@ -601,12 +601,12 @@ extension DemoAPI {
 
     func automationCatalog() async throws -> AutomationCatalog {
         var sources: [CatalogSource] = [
-            CatalogSource(deviceId: "outside", name: "Météo extérieure", room: "Dehors", kind: "sensor",
-                          keys: [CatalogKey(key: "temperature", label: "Température extérieure", unit: "°C", type: "number", states: nil)], actions: nil),
-            CatalogSource(deviceId: "boiler", name: "Chaudière (brûleur)", room: "Chaufferie", kind: "other",
-                          keys: [CatalogKey(key: "burnerOn", label: "Brûleur en marche", unit: nil, type: "boolean", states: nil),
-                                 CatalogKey(key: "health", label: "État", unit: nil, type: "string",
-                                            states: ["ok": "Normal", "short-cycling": "Cycles courts", "no-heat": "Ne démarre plus", "ignition-failures": "Allumages ratés", "off": "Hors tension"])],
+            CatalogSource(deviceId: "outside", name: tr("Météo extérieure"), room: tr("Dehors"), kind: "sensor",
+                          keys: [CatalogKey(key: "temperature", label: tr("Température extérieure"), unit: "°C", type: "number", states: nil)], actions: nil),
+            CatalogSource(deviceId: "boiler", name: tr("Chaudière (brûleur)"), room: tr("Chaufferie"), kind: "other",
+                          keys: [CatalogKey(key: "burnerOn", label: tr("Brûleur en marche"), unit: nil, type: "boolean", states: nil),
+                                 CatalogKey(key: "health", label: tr("État"), unit: nil, type: "string",
+                                            states: ["ok": tr("Normal"), "short-cycling": tr("Cycles courts"), "no-heat": tr("Ne démarre plus"), "ignition-failures": tr("Allumages ratés"), "off": tr("Hors tension")])],
                           actions: nil),
         ]
         for d in demoDevices {
@@ -619,14 +619,14 @@ extension DemoAPI {
     }
 
     func setAutomation(_ id: String, enabled: Bool) async throws {
-        guard let i = demoAutomations.firstIndex(where: { $0.id == id }) else { throw APIError.server(status: 404, message: "Scénario inconnu") }
+        guard let i = demoAutomations.firstIndex(where: { $0.id == id }) else { throw APIError.server(status: 404, message: tr("Scénario inconnu")) }
         demoAutomations[i].enabled = enabled
     }
 
     func runAutomation(_ id: String) async throws -> RunResult {
-        guard let i = demoAutomations.firstIndex(where: { $0.id == id }) else { throw APIError.server(status: 404, message: "Scénario inconnu") }
+        guard let i = demoAutomations.firstIndex(where: { $0.id == id }) else { throw APIError.server(status: 404, message: tr("Scénario inconnu")) }
         let now = Double(Fmt.ms(Date()))
-        let run = AutomationRun(id: Double(demoRuns.count + 1), automationId: id, at: now, trigger: "lancé à la main", status: "ok", detail: "actions exécutées")
+        let run = AutomationRun(id: Double(demoRuns.count + 1), automationId: id, at: now, trigger: tr("lancé à la main"), status: "ok", detail: tr("actions exécutées"))
         demoRuns.insert(run, at: 0)
         demoAutomations[i].lastRunAt = now
         demoAutomations[i].lastStatus = "ok"
@@ -634,7 +634,7 @@ extension DemoAPI {
     }
 
     private func automation(_ id: String, from draft: JSONValue, lastRunAt: Double? = nil, lastStatus: String? = nil) -> Automation {
-        Automation(id: id, name: draft["name"]?.string ?? "Nouveau scénario", description: draft["description"]?.string,
+        Automation(id: id, name: draft["name"]?.string ?? tr("Nouveau scénario"), description: draft["description"]?.string,
                    enabled: draft["enabled"]?.bool ?? true,
                    trigger: draft["trigger"] ?? .null, extraTriggers: draft["extraTriggers"]?.array ?? [], conditions: draft["conditions"]?.array ?? [],
                    match: draft["match"]?.string ?? "all", actions: draft["actions"]?.array ?? [], elseActions: draft["elseActions"]?.array ?? [],
@@ -648,7 +648,7 @@ extension DemoAPI {
     }
 
     func updateAutomation(_ id: String, _ draft: JSONValue) async throws {
-        guard let i = demoAutomations.firstIndex(where: { $0.id == id }) else { throw APIError.server(status: 404, message: "Scénario inconnu") }
+        guard let i = demoAutomations.firstIndex(where: { $0.id == id }) else { throw APIError.server(status: 404, message: tr("Scénario inconnu")) }
         demoAutomations[i] = automation(id, from: draft, lastRunAt: demoAutomations[i].lastRunAt, lastStatus: demoAutomations[i].lastStatus)
     }
 
@@ -657,9 +657,9 @@ extension DemoAPI {
     }
 
     func applyScene(_ id: String) async throws -> SceneApplyResult {
-        guard let scene = demoScenes.first(where: { $0.id == id }) else { throw APIError.server(status: 404, message: "Scène inconnue") }
+        guard let scene = demoScenes.first(where: { $0.id == id }) else { throw APIError.server(status: 404, message: tr("Scène inconnue")) }
         lastScene = LastScene(id: scene.id, at: Double(Fmt.ms(Date())))
-        let applied = rooms.map { JSONValue.object(["device": .string("trv-\($0.id)"), "name": .string("Radiateur \($0.name.lowercased())")]) }
+        let applied = rooms.map { JSONValue.object(["device": .string("trv-\($0.id)"), "name": .string(tr("Radiateur \(midSentence($0.name))"))]) }
         return SceneApplyResult(applied: applied, skipped: [], failed: [])
     }
 
@@ -683,13 +683,13 @@ extension DemoAPI {
                                 expiresAt: now + 24 * 3_600_000, mail: nil, join: true, appReady: true)
         }
         return InviteResult(user: account, link: "https://maison.exemple.fr/#/invitation?jeton=demo-\(Int(now) % 100_000)",
-                            expiresAt: now + 72 * 3_600_000, mail: MailResult(sent: false, error: "L'envoi d'e-mails n'est pas réglé"))
+                            expiresAt: now + 72 * 3_600_000, mail: MailResult(sent: false, error: tr("L'envoi d'e-mails n'est pas réglé")))
     }
 
     func resendInvite(_ id: String) async throws -> InviteResult {
         let now = Double(Fmt.ms(Date()))
         return InviteResult(user: demoAccounts.first(where: { $0.id == id }), link: "https://maison.exemple.fr/#/invitation?jeton=demo-renvoi",
-                            expiresAt: now + 72 * 3_600_000, mail: MailResult(sent: false, error: "L'envoi d'e-mails n'est pas réglé"))
+                            expiresAt: now + 72 * 3_600_000, mail: MailResult(sent: false, error: tr("L'envoi d'e-mails n'est pas réglé")))
     }
 
     func revoke(_ id: String) async throws {
@@ -704,39 +704,40 @@ extension DemoAPI {
 
     func ask(_ request: AssistantRequest) async throws -> AssistantReply {
         let q = request.text.lowercased()
-        if q.contains("tous les") || q.contains("matin") {
+        func has(_ words: String...) -> Bool { words.contains(where: { q.contains($0) }) }
+        if has("tous les", "matin", "every", "morning", "jeden", "morgen", "todos los", "todas las") {
             let draft = JSONValue.object([
-                "name": .string("Tous les jours à 7 h"),
+                "name": .string(tr("Tous les jours à 7 h")),
                 "trigger": .object(["type": .string("time"), "at": .string("07:00"), "days": .array([1, 2, 3, 4, 5, 6, 7].map { JSONValue.number(Double($0)) })]),
                 "conditions": .array([]),
                 "actions": .array([.object(["type": .string("heat"), "deviceId": .string("trv-salon"), "mode": .string("heat"), "setpoint": .number(20)])]),
                 "cooldownMinutes": .number(5),
             ])
-            return AssistantReply(text: "Voici le scénario que je te propose : tous les jours à 7 h, Salon à 20 °C. Ça te va ?",
-                                  cards: [AssistantCard(type: "automation", title: "Tous les jours à 7 h", sentence: "Tous les jours à 7 h → Salon à 20 °C", draft: draft)])
+            return AssistantReply(text: tr("Voici le scénario que je te propose : tous les jours à 7 h, Salon à 20 °C. Ça te va ?"),
+                                  cards: [AssistantCard(type: "automation", title: tr("Tous les jours à 7 h"), sentence: tr("Tous les jours à 7 h → Salon à 20 °C"), draft: draft)])
         }
-        if q.contains("brûleur") || q.contains("préviens") {
-            return AssistantReply(text: "Je te préviendrai si le brûleur n'a pas démarré depuis 2 h, quand une pièce demande de la chaleur.",
-                                  cards: [AssistantCard(type: "boiler-alert", title: "Alerte chaudière", alert: BoilerAlert(enabled: true, hours: 2, onlyWhenDemand: true, noPower: true))])
+        if has("brûleur", "préviens", "burner", "tell me", "warn", "brenner", "sag mir", "quemador", "avísame") {
+            return AssistantReply(text: tr("Je te préviendrai si le brûleur n'a pas démarré depuis 2 h, quand une pièce demande de la chaleur."),
+                                  cards: [AssistantCard(type: "boiler-alert", title: tr("Alerte chaudière"), alert: BoilerAlert(enabled: true, hours: 2, onlyWhenDemand: true, noPower: true))])
         }
-        if q.contains("chaudière") {
-            return AssistantReply(text: "Elle fonctionne : 4 allumages dans la dernière heure. Brûleur actif en ce moment (207 W), courant sur la prise : oui. Aujourd'hui : 38 allumages, 5 h 12 de flamme.",
-                                  cards: [AssistantCard(type: "link", label: "Voir la chaudière", href: "#/energie")])
+        if has("chaudière", "boiler", "heizkessel", "heizung", "caldera") {
+            return AssistantReply(text: tr("Elle fonctionne : 4 allumages dans la dernière heure. Brûleur actif en ce moment (207 W), courant sur la prise : oui. Aujourd'hui : 38 allumages, 5 h 12 de flamme."),
+                                  cards: [AssistantCard(type: "link", label: tr("Voir la chaudière"), href: "#/energie")])
         }
-        if q.contains("mets") || q.contains("degré") {
-            return AssistantReply(text: "Je fais ça : Salon à 20 °C ?",
-                                  cards: [AssistantCard(type: "actions", title: "Salon à 20 °C", confirm: "Faire maintenant", danger: false,
+        if has("mets", "degré", "set ", "degree", "stell", "grad", "pon ", "grado") {
+            return AssistantReply(text: tr("Je fais ça : Salon à 20 °C ?"),
+                                  cards: [AssistantCard(type: "actions", title: tr("Salon à 20 °C"), confirm: tr("Faire maintenant"), danger: false,
                                                         actions: [.object(["type": .string("heat"), "deviceId": .string("trv-salon"), "mode": .string("heat"), "setpoint": .number(20)])])])
         }
-        if q.contains("température") || q.contains("salon") {
-            return AssistantReply(text: "Salon : 19,8 °C (consigne 21 °C, ça chauffe). Dehors : 6,7 °C.")
+        if has("température", "salon", "temperature", "living", "temperatur", "wohnzimmer", "temperatura", "salón") {
+            return AssistantReply(text: tr("Salon : 19,8 °C (consigne 21 °C, ça chauffe). Dehors : 6,7 °C."))
         }
-        return AssistantReply(text: "Je n'ai pas compris. Essaie une phrase simple, par exemple :",
-                              suggestions: ["La chaudière fonctionne ?", "Mets la cuisine à 20 degrés"])
+        return AssistantReply(text: tr("Je n'ai pas compris. Essaie une phrase simple, par exemple :"),
+                              suggestions: [tr("La chaudière fonctionne ?"), tr("Mets la cuisine à 20 degrés")])
     }
 
     func runActions(_ actions: [JSONValue]) async throws -> AssistantRunResult {
-        AssistantRunResult(done: actions.map { _ in "Radiateur salon : mode heat, 20 °C" }, errors: [])
+        AssistantRunResult(done: actions.map { _ in tr("Radiateur salon : mode heat, 20 °C") }, errors: [])
     }
 
     var webBase: URL { URL(string: ServerAddress.defaultAddress)! }

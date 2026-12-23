@@ -19,7 +19,7 @@ struct EnergyView: View {
                         BoilerCard(boiler: boiler, now: home.now.map { Fmt.date(ms: $0) } ?? Date())
                     }
                     .buttonStyle(PressableStyle())
-                    .accessibilityHint("Ouvre la page de la chaudière")
+                    .accessibilityHint(tr("Ouvre la page de la chaudière"))
                 }
                 // 1.23 : la réserve de fioul seulement pour une maison chauffée par une chaudière suivie
                 // (ou qui a déjà noté des relevés) ; jamais sur une maison dont on ne connaît pas le chauffage.
@@ -33,7 +33,7 @@ struct EnergyView: View {
                 }
             }
         }
-        .navigationTitle("Énergie")
+        .navigationTitle(tr("Énergie"))
         .refreshable { await load() }
         .task { await load() }
     }
@@ -71,14 +71,14 @@ struct EnergyView: View {
             linkyStats(s)
             if let daily = s.daily, !daily.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionTitle("Jour par jour", subtitle: "2 derniers mois")
+                    SectionTitle(tr("Jour par jour"), subtitle: tr("2 derniers mois"))
                     DateBarChart(points: daily, color: Color(hex: 0xF5B700), unit: "kWh")
                 }
                 .neoCard()
             }
             if let curve = s.curve, !curve.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionTitle("Courbe de charge", subtitle: "Par demi-heure, 7 derniers jours")
+                    SectionTitle(tr("Courbe de charge"), subtitle: tr("Par demi-heure, 7 derniers jours"))
                     ValueLineChart(points: curve, unit: "W", color: Color(hex: 0xF5B700), step: true, withDay: true, height: 200)
                 }
                 .neoCard()
@@ -86,16 +86,16 @@ struct EnergyView: View {
             linkyFooter(s)
         } else if linky != nil || linkyMessage != nil {
             VStack(alignment: .leading, spacing: 10) {
-                Label("Électricité", systemImage: "bolt.fill")
+                Label(tr("Électricité"), systemImage: "bolt.fill")
                     .font(NeoStyle.display(.headline))
                     .foregroundStyle(NeoStyle.ink)
-                Text(linkyMessage ?? "Le compteur Linky n'est pas encore relié. Ça se fait une fois depuis l'app web (Électricité) : numéro de compteur et autorisation Enedis.")
+                Text(linkyMessage ?? tr("Le compteur Linky n'est pas encore relié. Ça se fait une fois depuis l'app web (Électricité) : numéro de compteur et autorisation Enedis."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let url = model.webURL("#/electricite") {
                     Link(destination: url) {
-                        Label("Relier sur le site", systemImage: "safari")
+                        Label(tr("Relier sur le site"), systemImage: "safari")
                             .font(.subheadline.weight(.semibold))
                     }
                     .foregroundStyle(NeoStyle.ember)
@@ -103,7 +103,7 @@ struct EnergyView: View {
             }
             .neoCard()
         } else if !loaded && !model.offline {
-            LoadingNote(text: "Lecture du compteur…")
+            LoadingNote(text: tr("Lecture du compteur…"))
         }
     }
 
@@ -111,17 +111,17 @@ struct EnergyView: View {
         let peak = s.maxPower?.last?.v
         let trend = s.trendPercent
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Électricité")
+            SectionTitle(tr("Électricité"))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                StatTile(label: s.lastDay.map { DayLabel.long($0.day) } ?? "Veille",
+                StatTile(label: s.lastDay.map { DayLabel.long($0.day) } ?? tr("Veille"),
                          value: Fmt.kwh(s.lastDay?.kWh),
-                         detail: peak.map { "pic à \(Fmt.number($0 / 1000)) kVA" },
+                         detail: peak.map { tr("pic à \(Fmt.number($0 / 1000)) kVA") },
                          color: Color(hex: 0xF5B700))
-                StatTile(label: "Ce mois-ci", value: Fmt.kwh(s.monthKWh),
-                         detail: trend.map { "\($0 > 0 ? "+" : "")\($0) % sur un an" })
-                StatTile(label: "Depuis janvier", value: Fmt.kwh(s.yearKWh))
+                StatTile(label: tr("Ce mois-ci"), value: Fmt.kwh(s.monthKWh),
+                         detail: trend.map { tr("\($0 > 0 ? "+" : "")\($0) % sur un an") })
+                StatTile(label: tr("Depuis janvier"), value: Fmt.kwh(s.yearKWh))
                 if let index = s.index {
-                    StatTile(label: "Index compteur", value: indexText(index), detail: indexDetail(index))
+                    StatTile(label: tr("Index compteur"), value: indexText(index), detail: indexDetail(index))
                 }
             }
         }
@@ -136,18 +136,18 @@ struct EnergyView: View {
     private func indexDetail(_ index: LinkyIndex) -> String? {
         let parts = index.value.filter { $0.key != "Total" && !$0.key.lowercased().contains("saison") }
             .sorted { $0.key < $1.key }
-            .map { "\($0.key.lowercased()) \(Fmt.grouped($0.value.wh / 1000))" }
+            .map { "\(midSentence(L10n.shared.server($0.key))) \(Fmt.grouped($0.value.wh / 1000))" }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     private func linkyFooter(_ s: LinkySummary) -> some View {
-        var text = "Compteur \(s.prm ?? "–")"
-        if let since = s.since { text += " · historique depuis le \(DayLabel.long(since))" }
-        text += " · données de la veille, publiées par Enedis vers 8 h"
+        var text = tr("Compteur \(s.prm ?? "–")")
+        if let since = s.since { text += tr(" · historique depuis le \(DayLabel.long(since))") }
+        text += tr(" · données de la veille, publiées par Enedis vers 8 h")
         if let error = s.status?.lastError, !error.isEmpty {
-            text += " · dernière relève en échec : \(error)"
+            text += tr(" · dernière relève en échec : \(error)")
         } else if let ok = s.status?.lastOk {
-            text += " · relevé \(Fmt.ago(Fmt.date(ms: ok)))"
+            text += tr(" · relevé \(Fmt.ago(Fmt.date(ms: ok)))")
         }
         return Text(text)
             .font(.caption)
@@ -162,7 +162,7 @@ struct TariffCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Quel contrat te coûte le moins ?", subtitle: "Sur ta consommation réelle")
+            SectionTitle(tr("Quel contrat te coûte le moins ?"), subtitle: tr("Sur ta consommation réelle"))
             if simulation.ready, let options = simulation.now {
                 let best = options.best
                 ForEach(["base", "hc", "tempo"], id: \.self) { key in
@@ -174,23 +174,23 @@ struct TariffCard: View {
                                 if key == best {
                                     Image(systemName: "trophy.fill")
                                         .foregroundStyle(NeoStyle.amber)
-                                        .accessibilityLabel("Le moins cher")
+                                        .accessibilityLabel(tr("Le moins cher"))
                                 }
                                 Text(TariffOptions.name(key))
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(NeoStyle.ink)
                             }
-                            Text("\(Fmt.euros(option.energyCost)) d'énergie + \(Fmt.euros(option.subscription)) d'abonnement")
+                            Text(tr("\(Fmt.euros(option.energyCost)) d'énergie + \(Fmt.euros(option.subscription)) d'abonnement"))
                                 .font(.caption)
                                 .foregroundStyle(NeoStyle.ink3)
                             if key != "base" {
-                                Text("\(diff < 0 ? "−" : "+")\(Fmt.euros(abs(diff))) par rapport à Base")
+                                Text(tr("\(diff < 0 ? "−" : "+")\(Fmt.euros(abs(diff))) par rapport à Base"))
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(diff < 0 ? NeoStyle.moss : NeoStyle.alert)
                             }
                         }
                         Spacer()
-                        Text(Fmt.euros(option.total) + " / an")
+                        Text(Fmt.euros(option.total) + tr(" / an"))
                             .font(NeoStyle.display(.headline))
                             .foregroundStyle(key == best ? NeoStyle.moss : NeoStyle.ink)
                     }
@@ -206,7 +206,7 @@ struct TariffCard: View {
                     .foregroundStyle(NeoStyle.ink3)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(simulation.reason ?? "Pas encore assez de relevés pour comparer.")
+                Text(simulation.reason ?? tr("Pas encore assez de relevés pour comparer."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -218,13 +218,13 @@ struct TariffCard: View {
     private var basisText: String {
         var parts: [String] = []
         if let b = simulation.basis {
-            parts.append("Calcul sur \(Int(b.days ?? 0)) jours relevés (\(Fmt.kwh(b.kWh)) par an)")
+            parts.append(tr("Calcul sur \(Int(b.days ?? 0)) jours relevés (\(Fmt.kwh(b.kWh)) par an)"))
         }
         if let hc = simulation.shares?.hc {
-            parts.append("\(Int((hc * 100).rounded())) % de ta consommation tombe en heures creuses")
+            parts.append(tr("\(Int((hc * 100).rounded())) % de ta consommation tombe en heures creuses"))
         }
         if let days = simulation.tempoDays {
-            parts.append("Jours Tempo : \(Int(days["1"] ?? 0)) bleus, \(Int(days["2"] ?? 0)) blancs, \(Int(days["3"] ?? 0)) rouges")
+            parts.append(tr("Jours Tempo : \(Int(days["1"] ?? 0)) bleus, \(Int(days["2"] ?? 0)) blancs, \(Int(days["3"] ?? 0)) rouges"))
         }
         return parts.joined(separator: ". ") + "."
     }

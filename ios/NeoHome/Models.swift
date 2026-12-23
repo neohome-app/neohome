@@ -28,10 +28,10 @@ struct AuthUser: Codable, Equatable {
 
     var roleLabel: String {
         switch role {
-        case "admin": return "Administrateur"
-        case "member": return "Famille"
-        case "guest": return "Invité"
-        case "tablet": return "Tablette"
+        case "admin": return tr("Administrateur")
+        case "member": return tr("Famille")
+        case "guest": return tr("Invité")
+        case "tablet": return tr("Tablette")
         default: return role
         }
     }
@@ -274,10 +274,10 @@ enum Preset: String, CaseIterable, Codable, Identifiable {
 
     var label: String {
         switch self {
-        case .comfort: return "Confort"
-        case .eco: return "Éco"
-        case .night: return "Nuit"
-        case .frost: return "Hors-gel"
+        case .comfort: return tr("Confort")
+        case .eco: return tr("Éco")
+        case .night: return tr("Nuit")
+        case .frost: return tr("Hors-gel")
         }
     }
 
@@ -331,9 +331,9 @@ enum HouseModeKind: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .home: return "Présent"
-        case .away: return "Absent"
-        case .frost: return "Hors-gel"
+        case .home: return tr("Présent")
+        case .away: return tr("Absent")
+        case .frost: return tr("Hors-gel")
         }
     }
 

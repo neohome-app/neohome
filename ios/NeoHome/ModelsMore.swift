@@ -120,28 +120,28 @@ struct BoilerReport: Decodable {
 enum BoilerText {
     static func health(_ health: String?) -> String {
         switch health {
-        case "ok": return "Normal"
-        case "short-cycling": return "Cycles courts"
-        case "no-heat": return "Ne démarre plus"
-        case "ignition-failures": return "Allumages ratés"
-        case "off": return "Sans courant"
-        default: return "Pas de mesure"
+        case "ok": return tr("Normal")
+        case "short-cycling": return tr("Cycles courts")
+        case "no-heat": return tr("Ne démarre plus")
+        case "ignition-failures": return tr("Allumages ratés")
+        case "off": return tr("Sans courant")
+        default: return tr("Pas de mesure")
         }
     }
 
     static func phase(_ phase: String) -> String {
         switch phase {
-        case "off": return "Sans courant"
-        case "standby": return "Brûleur inactif"
-        case "ignition": return "Allumage"
-        case "burn": return "Brûleur actif"
+        case "off": return tr("Sans courant")
+        case "standby": return tr("Brûleur inactif")
+        case "ignition": return tr("Allumage")
+        case "burn": return tr("Brûleur actif")
         default: return phase
         }
     }
 
     /// 535 → « 8 h 55 », 42 → « 42 min » (minutes() du web).
     static func duration(minutes: Double) -> String {
-        if minutes < 60 { return "\(Int(minutes.rounded())) min" }
+        if minutes < 60 { return tr("\(Int(minutes.rounded())) min") }
         let total = Int(minutes.rounded())
         return String(format: "%d h %02d", total / 60, total % 60)
     }
@@ -221,9 +221,9 @@ struct TariffOptions: Decodable {
 
     static func name(_ key: String) -> String {
         switch key {
-        case "hc": return "Heures creuses"
-        case "tempo": return "Tempo"
-        default: return "Base"
+        case "hc": return tr("Heures creuses")
+        case "tempo": return tr("Tempo")
+        default: return tr("Base")
         }
     }
 }
@@ -377,8 +377,8 @@ enum DayLabel {
     static func weekday(_ day: String) -> String {
         guard let d = date(day) else { return day }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = "EEEE d"
+        f.locale = L10n.locale
+        f.dateFormat = tr("EEEE d")
         return f.string(from: d)
     }
 
@@ -386,8 +386,8 @@ enum DayLabel {
     static func short(_ day: String) -> String {
         guard let d = date(day) else { return day }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = "EEE d"
+        f.locale = L10n.locale
+        f.dateFormat = tr("EEE d")
         return f.string(from: d)
     }
 
@@ -395,15 +395,15 @@ enum DayLabel {
     static func long(_ day: String) -> String {
         guard let d = date(day) else { return day }
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = "EEEE d MMMM"
+        f.locale = L10n.locale
+        f.dateFormat = tr("EEEE d MMMM")
         return f.string(from: d)
     }
 
     /// « Aujourd'hui », « Demain », puis « samedi 31 ».
     static func relative(_ day: String, index: Int) -> String {
-        if index == 0 { return "Aujourd'hui" }
-        if index == 1 { return "Demain" }
+        if index == 0 { return tr("Aujourd'hui") }
+        if index == 1 { return tr("Demain") }
         return weekday(day).capitalizedFirst
     }
 }
@@ -481,11 +481,11 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .all: return "Tout"
-        case .command: return "Réglages"
-        case .automation: return "Scénarios"
-        case .alert: return "Alertes"
-        case .account: return "Comptes"
+        case .all: return tr("Tout")
+        case .command: return tr("Réglages")
+        case .automation: return tr("Scénarios")
+        case .alert: return tr("Alertes")
+        case .account: return tr("Comptes")
         }
     }
 
@@ -508,9 +508,9 @@ enum ActivityGrouping {
     /// Regroupe par jour (« jeudi 29 octobre »), dans l'ordre reçu (le plus récent d'abord).
     static func days(_ items: [ActivityItem], timeZone: TimeZone = .current) -> [Day] {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
+        f.locale = L10n.locale
         f.timeZone = timeZone
-        f.dateFormat = "EEEE d MMMM"
+        f.dateFormat = tr("EEEE d MMMM")
         var out: [Day] = []
         for item in items {
             let title = f.string(from: Fmt.date(ms: item.at)).capitalizedFirst
@@ -608,7 +608,7 @@ struct NeoScene: Decodable, Identifiable {
     var duplicatesHouseMode: Bool {
         let n = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fr_FR"))
             .trimmingCharacters(in: .whitespaces)
-        return n.hasPrefix("absen") || n.range(of: #"^hors[- ]?gel"#, options: .regularExpression) != nil
+        return ["absen", "away", "abwesen", "ausen"].contains(where: n.hasPrefix) || n.range(of: #"^(hors[- ]?gel|frost|antihielo)"#, options: .regularExpression) != nil
     }
 
     /// Icône SF Symbols pour les icônes du web (lucide).
@@ -630,7 +630,7 @@ struct NeoScene: Decodable, Identifiable {
     var subtitle: String {
         if let description, !description.isEmpty { return description }
         let n = actions?.count ?? 0
-        return "\(n) réglage\(n > 1 ? "s" : "")"
+        return tr("\(n) réglage\(n > 1 ? "s" : "")")
     }
 }
 
@@ -647,11 +647,11 @@ struct SceneApplyResult: Decodable {
     /// « Éco : 5 appareils réglés, 1 en échec »
     func message(_ name: String) -> String {
         let a = applied.count
-        var text = "\(name) : \(a) appareil\(a > 1 ? "s" : "") réglé\(a > 1 ? "s" : "")"
+        var text = tr("\(name) : \(a) appareil\(a > 1 ? "s" : "") réglé\(a > 1 ? "s" : "")")
         let f = failed?.count ?? 0
         let s = skipped?.count ?? 0
-        if f > 0 { text += ", \(f) en échec" }
-        if s > 0 { text += ", \(s) sauté\(s > 1 ? "s" : "")" }
+        if f > 0 { text += tr(", \(f) en échec") }
+        if s > 0 { text += tr(", \(s) sauté\(s > 1 ? "s" : "")") }
         return text
     }
 }
@@ -676,20 +676,20 @@ struct AccountView: Decodable, Identifiable {
 
     var roleLabel: String {
         switch role {
-        case "admin": return "Administrateur"
-        case "member": return "Famille"
-        case "guest": return "Invité"
-        case "tablet": return "Tablette"
+        case "admin": return tr("Administrateur")
+        case "member": return tr("Famille")
+        case "guest": return tr("Invité")
+        case "tablet": return tr("Tablette")
         default: return role
         }
     }
 
     var statusLabel: String {
         switch status {
-        case "invited": return "Invité"
-        case "active": return "Actif"
-        case "expired": return "Expiré"
-        case "revoked": return "Révoqué"
+        case "invited": return tr("Invité")
+        case "active": return tr("Actif")
+        case "expired": return tr("Expiré")
+        case "revoked": return tr("Révoqué")
         default: return status
         }
     }

@@ -115,12 +115,12 @@ export interface Ambiance {
   light: string;
 }
 export const AMBIANCES: Ambiance[] = [
-  { id: "bleu-nuit", label: "Bleu nuit", aura: ["50 100 220", "110 80 220", "40 140 220"], alpha: [0.45, 0.32, 0.3], glow: "#8ec5ff", dark: "#07090f", light: "#eaf0fa" },
-  { id: "bleu-glacier", label: "Bleu glacier", aura: ["70 170 230", "120 200 255", "40 120 200"], alpha: [0.42, 0.3, 0.3], glow: "#a8e4ff", dark: "#060b10", light: "#e8f3fa" },
-  { id: "aurore-verte", label: "Aurore verte", aura: ["40 160 110", "30 120 140", "60 170 120"], alpha: [0.45, 0.35, 0.3], glow: "#7de8b4", dark: "#060c0a", light: "#e9f5f0" },
-  { id: "violet", label: "Violet", aura: ["140 60 220", "220 70 160", "110 60 220"], alpha: [0.45, 0.32, 0.3], glow: "#d0a8ff", dark: "#0a0710", light: "#f2ecfa" },
-  { id: "ambre", label: "Ambre", aura: ["220 120 40", "200 70 50", "230 150 60"], alpha: [0.42, 0.3, 0.3], glow: "#ffc27a", dark: "#0e0906", light: "#faf1e8" },
-  { id: "graphite", label: "Graphite", aura: ["140 150 165", "110 120 135", "150 160 175"], alpha: [0.28, 0.22, 0.2], glow: "#e6ebf2", dark: "#08090b", light: "#eef0f3" },
+  { id: "bleu-nuit", label: tr("Bleu nuit"), aura: ["50 100 220", "110 80 220", "40 140 220"], alpha: [0.45, 0.32, 0.3], glow: "#8ec5ff", dark: "#07090f", light: "#eaf0fa" },
+  { id: "bleu-glacier", label: tr("Bleu glacier"), aura: ["70 170 230", "120 200 255", "40 120 200"], alpha: [0.42, 0.3, 0.3], glow: "#a8e4ff", dark: "#060b10", light: "#e8f3fa" },
+  { id: "aurore-verte", label: tr("Aurore verte"), aura: ["40 160 110", "30 120 140", "60 170 120"], alpha: [0.45, 0.35, 0.3], glow: "#7de8b4", dark: "#060c0a", light: "#e9f5f0" },
+  { id: "violet", label: tr("Violet"), aura: ["140 60 220", "220 70 160", "110 60 220"], alpha: [0.45, 0.32, 0.3], glow: "#d0a8ff", dark: "#0a0710", light: "#f2ecfa" },
+  { id: "ambre", label: tr("Ambre"), aura: ["220 120 40", "200 70 50", "230 150 60"], alpha: [0.42, 0.3, 0.3], glow: "#ffc27a", dark: "#0e0906", light: "#faf1e8" },
+  { id: "graphite", label: tr("Graphite"), aura: ["140 150 165", "110 120 135", "150 160 175"], alpha: [0.28, 0.22, 0.2], glow: "#e6ebf2", dark: "#08090b", light: "#eef0f3" },
 ];
 export const DEFAULT_AMBIANCE = "bleu-nuit";
 export const ambianceById = (id: string) => AMBIANCES.find((a) => a.id === id) ?? AMBIANCES[0]!;

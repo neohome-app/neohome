@@ -1,9 +1,13 @@
 import Foundation
 
-/// Mise en forme à la française, sans dépendre de la langue du téléphone.
+/// Mise en forme des nombres et des dates, dans la langue de l'appli (L10n).
 enum Fmt {
     /// Espace insécable entre le nombre et « °C » (jamais coupés en fin de ligne).
     static let nbsp = "\u{00A0}"
+
+    static let decimalSeparator = L10n.lang == "en" ? "." : ","
+    /// Entre les milliers : espace fine insécable en français.
+    static let groupingSeparator = L10n.lang == "en" ? "," : ["de", "es"].contains(L10n.lang) ? "." : "\u{202F}"
 
     /// 17.5 → « 17,5 », 17 → « 17,0 » (ou « 17 » si `compact`).
     static func number(_ value: Double, compact: Bool = false) -> String {
@@ -12,7 +16,7 @@ enum Fmt {
         if compact, clean == clean.rounded() {
             return String(format: "%.0f", clean)
         }
-        return String(format: "%.1f", clean).replacingOccurrences(of: ".", with: ",")
+        return String(format: "%.1f", clean).replacingOccurrences(of: ".", with: decimalSeparator)
     }
 
     /// « 17,5 °C », ou « – » sans valeur.
@@ -43,7 +47,7 @@ enum Fmt {
 
     private static func formatter(_ format: String, timeZone: TimeZone) -> DateFormatter {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
+        f.locale = L10n.locale
         f.timeZone = timeZone
         f.dateFormat = format
         return f
@@ -59,37 +63,37 @@ enum Fmt {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let hour = time(date, timeZone: timeZone)
-        if calendar.isDate(date, inSameDayAs: now) { return "à \(hour)" }
+        if calendar.isDate(date, inSameDayAs: now) { return tr("à \(hour)") }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
-            return "demain à \(hour)"
+            return tr("demain à \(hour)")
         }
         let weekday = formatter("EEEE", timeZone: timeZone).string(from: date)
-        return "\(weekday) à \(hour)"
+        return tr("\(weekday) à \(hour)")
     }
 
     /// « jeudi 29 octobre à 17:30 »
     static func longDate(_ date: Date, timeZone: TimeZone = .current) -> String {
-        formatter("EEEE d MMMM 'à' HH:mm", timeZone: timeZone).string(from: date)
+        formatter(tr("EEEE d MMMM 'à' HH:mm"), timeZone: timeZone).string(from: date)
     }
 
     /// « jeu. 29 oct., 17:30 »
     static func shortDateTime(_ date: Date, timeZone: TimeZone = .current) -> String {
-        formatter("EEE d MMM, HH:mm", timeZone: timeZone).string(from: date)
+        formatter(tr("EEE d MMM, HH:mm"), timeZone: timeZone).string(from: date)
     }
 
     /// « jeu. 17h » (axes des graphiques sur plusieurs jours)
     static func dayHour(_ date: Date, timeZone: TimeZone = .current) -> String {
-        formatter("EEE HH'h'", timeZone: timeZone).string(from: date)
+        formatter(tr("EEE HH'h'"), timeZone: timeZone).string(from: date)
     }
 
     /// « 29 oct. »
     static func dayMonth(_ date: Date, timeZone: TimeZone = .current) -> String {
-        formatter("d MMM", timeZone: timeZone).string(from: date)
+        formatter(tr("d MMM"), timeZone: timeZone).string(from: date)
     }
 
     /// « 29 oct., 17:30 » (dates des comptes et invitations)
     static func dateTime(_ date: Date, timeZone: TimeZone = .current) -> String {
-        formatter("d MMM, HH:mm", timeZone: timeZone).string(from: date)
+        formatter(tr("d MMM, HH:mm"), timeZone: timeZone).string(from: date)
     }
 
     /// « 8,3 kWh », « 275 kWh » (sans décimale au-delà de 100)
@@ -111,7 +115,7 @@ enum Fmt {
         let digits = String(abs(n))
         var out = ""
         for (i, c) in digits.reversed().enumerated() {
-            if i > 0 && i % 3 == 0 { out.append("\u{202F}") }
+            if i > 0 && i % 3 == 0 { out.append(contentsOf: groupingSeparator.reversed()) }
             out.append(c)
         }
         return (n < 0 ? "-" : "") + String(out.reversed())
@@ -119,28 +123,46 @@ enum Fmt {
 
     /// « à l'instant », « il y a 5 min », « il y a 2 h », « hier »…
     static func ago(_ date: Date?, now: Date = Date()) -> String {
-        guard let date else { return "jamais" }
+        guard let date else { return tr("jamais") }
         let s = max(0, now.timeIntervalSince(date))
-        if s < 45 { return "à l'instant" }
-        if s < 90 { return "il y a 1 min" }
-        if s < 3600 { return "il y a \(Int((s / 60).rounded())) min" }
-        if s < 86400 { return "il y a \(Int(s / 3600)) h" }
+        if s < 45 { return tr("à l'instant") }
+        if s < 90 { return tr("il y a 1 min") }
+        if s < 3600 { return tr("il y a \(Int((s / 60).rounded())) min") }
+        if s < 86400 { return tr("il y a \(Int(s / 3600)) h") }
         let days = Int((s / 86400).rounded())
-        return days <= 1 ? "hier" : "il y a \(days) jours"
+        return days <= 1 ? tr("hier") : tr("il y a \(days) jours")
+    }
+
+    /// « depuis 9 min », « depuis hier »
+    static func since(_ date: Date, now: Date = Date()) -> String {
+        if L10n.lang == "fr" { return "depuis " + ago(date, now: now).replacingOccurrences(of: "il y a ", with: "") }
+        return tr("depuis \(countdown(now.timeIntervalSince(date)))")
+    }
+
+    /// « à 17:30 » → « jusqu'à 17:30 » ; « demain à 06:30 » → « jusqu'à demain 06:30 ».
+    static func until(_ date: Date, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        let when = when(date, now: now, timeZone: timeZone)
+        if L10n.lang == "fr" { return "jusqu'" + (when.hasPrefix("à ") ? when : "à " + when.replacingOccurrences(of: " à ", with: " ")) }
+        let calendar = Calendar(identifier: .gregorian)
+        let hour = time(date, timeZone: timeZone)
+        if calendar.isDate(date, inSameDayAs: now) { return tr("jusqu'à \(hour)") }
+        let day = calendar.isDate(date, inSameDayAs: now.addingTimeInterval(86400)) ? tr("demain") : formatter("EEEE", timeZone: timeZone).string(from: date)
+        let moment = "\(day) \(hour)"
+        return tr("jusqu'à \(moment)")
     }
 
     /// Temps restant, en clair : « 1 j 13 h », « 5 h 12 min », « 12 min » (comme `countdown()` du web).
     static func countdown(_ seconds: TimeInterval) -> String {
         let minutes = Int((seconds / 60).rounded(.up))
-        if minutes <= 1 { return "moins d'une minute" }
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes <= 1 { return tr("moins d'une minute") }
+        if minutes < 60 { return tr("\(minutes) min") }
         let hours = minutes / 60
         if hours < 24 {
             let rest = minutes % 60
-            return rest == 0 ? "\(hours) h" : "\(hours) h \(rest < 10 ? "0" : "")\(rest) min"
+            return rest == 0 ? "\(hours) h" : tr("\(hours) h \(rest < 10 ? "0" : "")\(rest) min")
         }
         let days = hours / 24
-        return hours % 24 == 0 ? "\(days) j" : "\(days) j \(hours % 24) h"
+        return hours % 24 == 0 ? tr("\(days) j") : tr("\(days) j \(hours % 24) h")
     }
 }
 
@@ -178,27 +200,27 @@ enum Thermal {
 
     /// Repère simple pour l'accessibilité et les tests : froid, frais, doux, chaud, très chaud.
     static func bucket(_ temperature: Double?) -> String {
-        guard let t = temperature else { return "inconnue" }
-        if t < 9 { return "froid" }
-        if t < 16 { return "frais" }
-        if t < 20 { return "doux" }
-        if t < 23 { return "chaud" }
-        return "très chaud"
+        guard let t = temperature else { return tr("inconnue") }
+        if t < 9 { return tr("froid") }
+        if t < 16 { return tr("frais") }
+        if t < 20 { return tr("doux") }
+        if t < 23 { return tr("chaud") }
+        return tr("très chaud")
     }
 }
 
 /// Libellés météo (codes WMO), comme web/src/lib/weather.ts.
 enum Weather {
     static let labels: [Int: String] = [
-        0: "Ciel dégagé", 1: "Plutôt dégagé", 2: "Partiellement nuageux", 3: "Couvert", 45: "Brouillard", 48: "Brouillard givrant",
-        51: "Bruine légère", 53: "Bruine", 55: "Bruine dense", 56: "Bruine verglaçante", 57: "Bruine verglaçante",
-        61: "Pluie faible", 63: "Pluie", 65: "Forte pluie", 66: "Pluie verglaçante", 67: "Pluie verglaçante",
-        71: "Neige faible", 73: "Neige", 75: "Forte neige", 77: "Grains de neige", 80: "Averses", 81: "Averses", 82: "Fortes averses",
-        85: "Averses de neige", 86: "Fortes averses de neige", 95: "Orage", 96: "Orage et grêle", 99: "Orage et grêle",
+        0: tr("Ciel dégagé"), 1: tr("Plutôt dégagé"), 2: tr("Partiellement nuageux"), 3: tr("Couvert"), 45: tr("Brouillard"), 48: tr("Brouillard givrant"),
+        51: tr("Bruine légère"), 53: tr("Bruine"), 55: tr("Bruine dense"), 56: tr("Bruine verglaçante"), 57: tr("Bruine verglaçante"),
+        61: tr("Pluie faible"), 63: tr("Pluie"), 65: tr("Forte pluie"), 66: tr("Pluie verglaçante"), 67: tr("Pluie verglaçante"),
+        71: tr("Neige faible"), 73: tr("Neige"), 75: tr("Forte neige"), 77: tr("Grains de neige"), 80: tr("Averses"), 81: tr("Averses"), 82: tr("Fortes averses"),
+        85: tr("Averses de neige"), 86: tr("Fortes averses de neige"), 95: tr("Orage"), 96: tr("Orage et grêle"), 99: tr("Orage et grêle"),
     ]
 
     static func label(_ code: Int?) -> String {
-        guard let code else { return "pas de météo" }
+        guard let code else { return tr("pas de météo") }
         return labels[code] ?? "–"
     }
 
@@ -222,9 +244,9 @@ enum Weather {
 enum HeatingText {
     /// « 17 °C puis Confort à 17:30 », « Hors-gel puis Confort demain à 06:30 ».
     static func summary(_ target: HeatingTarget, now: Date = Date(), timeZone: TimeZone = .current) -> String {
-        var text = target.frost ? "Hors-gel" : Fmt.temperature(target.setpoint, compact: true)
+        var text = target.frost ? tr("Hors-gel") : Fmt.temperature(target.setpoint, compact: true)
         if let next = target.next {
-            text += " puis \(Preset.label(for: next.preset)) \(Fmt.when(Fmt.date(ms: next.at), now: now, timeZone: timeZone))"
+            text += tr(" puis \(Preset.label(for: next.preset)) \(Fmt.when(Fmt.date(ms: next.at), now: now, timeZone: timeZone))")
         }
         return text
     }
@@ -232,9 +254,9 @@ enum HeatingText {
     /// D'où vient la consigne : « Réglage temporaire », « Maison en Absent », « Confort »…
     static func source(_ target: HeatingTarget) -> String {
         switch target.source {
-        case "override": return "Réglage temporaire"
-        case "mode": return target.preset == "eco" ? "Maison en Absent" : "Maison en Hors-gel"
-        case "arrival": return "Arrivée"
+        case "override": return tr("Réglage temporaire")
+        case "mode": return target.preset == "eco" ? tr("Maison en Absent") : tr("Maison en Hors-gel")
+        case "arrival": return tr("Arrivée")
         default: return Preset.label(for: target.preset)
         }
     }
@@ -242,16 +264,16 @@ enum HeatingText {
     /// Phrase d'état du mode de la maison, comme la carte « Maison » du web.
     static func houseMode(_ mode: HouseModeState, now: Date = Date(), timeZone: TimeZone = .current) -> String {
         if let arrival = mode.arrival {
-            var text = "\(mode.kind.label) jusqu'à l'arrivée \(Fmt.when(Fmt.date(ms: arrival), now: now, timeZone: timeZone))."
+            var text = tr("\(mode.kind.label) jusqu'à l'arrivée \(Fmt.when(Fmt.date(ms: arrival), now: now, timeZone: timeZone)).")
             if let preheat = mode.preheatAt {
-                text += " Préchauffage \(Fmt.when(Fmt.date(ms: preheat), now: now, timeZone: timeZone))."
+                text += tr(" Préchauffage \(Fmt.when(Fmt.date(ms: preheat), now: now, timeZone: timeZone)).")
             }
             return text
         }
         switch mode.kind {
-        case .home: return "Chaque pièce suit son planning ; les pièces sans planning gardent leur réglage."
-        case .away: return "Toutes les pièces chauffées sont en Éco."
-        case .frost: return "Toute la maison est en hors-gel."
+        case .home: return tr("Chaque pièce suit son planning ; les pièces sans planning gardent leur réglage.")
+        case .away: return tr("Toutes les pièces chauffées sont en Éco.")
+        case .frost: return tr("Toute la maison est en hors-gel.")
         }
     }
 }

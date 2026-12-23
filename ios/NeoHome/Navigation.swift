@@ -83,28 +83,28 @@ struct MainTabView: View {
                 HomeView()
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
-            .tabItem { Label("Maison", systemImage: "house.fill") }
+            .tabItem { Label(tr("Maison"), systemImage: "house.fill") }
             .tag(AppTabs.home)
 
             NavigationStack(path: $roomsPath) {
                 RoomsView()
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
-            .tabItem { Label("Pièces", systemImage: "square.grid.2x2.fill") }
+            .tabItem { Label(tr("Pièces"), systemImage: "square.grid.2x2.fill") }
             .tag(AppTabs.rooms)
 
             NavigationStack(path: $energyPath) {
                 EnergyView()
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
-            .tabItem { Label("Énergie", systemImage: "bolt.fill") }
+            .tabItem { Label(tr("Énergie"), systemImage: "bolt.fill") }
             .tag(AppTabs.energy)
 
             NavigationStack(path: $morePath) {
                 MoreView()
                     .navigationDestination(for: Route.self) { RouteView(route: $0) }
             }
-            .tabItem { Label("Plus", systemImage: "ellipsis.circle.fill") }
+            .tabItem { Label(tr("Plus"), systemImage: "ellipsis.circle.fill") }
             .badge(model.unreadCount)
             .tag(AppTabs.more)
         }
@@ -114,42 +114,64 @@ struct MainTabView: View {
 /// Onglet « Plus » : tout ce que l'app web propose d'autre.
 struct MoreView: View {
     @Environment(AppModel.self) private var model
+    /// Une mise à jour de NeoHome attend un toucher (administrateur) : dit à côté de « Réglages ».
+    @State private var updateReady = false
 
     var body: some View {
         List {
-            Section("Chauffage") {
-                row(.planning, "Planning", "calendar")
-                row(.boiler, "Chaudière", "flame.fill")
-                row(.fuel, "Réserve de fioul", "drop.fill")
+            Section(tr("Chauffage")) {
+                row(.planning, tr("Planning"), "calendar")
+                row(.boiler, tr("Chaudière"), "flame.fill")
+                row(.fuel, tr("Réserve de fioul"), "drop.fill")
             }
-            Section("Maison") {
-                row(.devices, "Appareils", "powerplug.fill")
-                row(.addDevice, "Ajouter un appareil", "plus.circle.fill")
-                row(.automations, "Scénarios", "sparkles")
-                row(.scenes, "Scènes", "wand.and.stars")
-                row(.assistant, "Assistant", "bubble.left.and.bubble.right.fill")
-                row(.tvPhotos, "Photos de la télé", "photo.on.rectangle.angled")
+            Section(tr("Maison")) {
+                row(.devices, tr("Appareils"), "powerplug.fill")
+                row(.addDevice, tr("Ajouter un appareil"), "plus.circle.fill")
+                row(.automations, tr("Scénarios"), "sparkles")
+                row(.scenes, tr("Scènes"), "wand.and.stars")
+                row(.assistant, tr("Assistant"), "bubble.left.and.bubble.right.fill")
+                row(.tvPhotos, tr("Photos de la télé"), "photo.on.rectangle.angled")
             }
-            Section("Infos") {
+            Section(tr("Infos")) {
                 alertsRow
-                row(.activity, "Activité", "clock.arrow.circlepath")
-                row(.weather, "Météo", "cloud.sun.fill")
-                row(.health, "Santé", "heart.text.square.fill")
+                row(.activity, tr("Activité"), "clock.arrow.circlepath")
+                row(.weather, tr("Météo"), "cloud.sun.fill")
+                row(.health, tr("Santé"), "heart.text.square.fill")
             }
             Section {
-                row(.settings, "Réglages", "gearshape.fill")
+                settingsRow
             }
         }
         .scrollContentBackground(.hidden)
         .background(AuroraBackground().ignoresSafeArea())
-        .navigationTitle("Plus")
+        .navigationTitle(tr("Plus"))
+        .task(id: model.api.webBase) {
+            guard model.isAdmin, !model.isDemo else { return }
+            updateReady = false
+            if let info = try? await model.api.systemUpdate() { updateReady = info.isReady && !info.isAutomatic }
+        }
+    }
+
+    private var settingsRow: some View {
+        NavigationLink(value: Route.settings) {
+            HStack {
+                Label {
+                    Text(tr("Réglages")).foregroundStyle(NeoStyle.ink)
+                } icon: {
+                    Image(systemName: "gearshape.fill").foregroundStyle(NeoStyle.ember)
+                }
+                Spacer()
+                if updateReady { Pill(text: tr("Mise à jour"), color: NeoStyle.ember) }
+            }
+        }
+        .listRowBackground(NeoStyle.panel)
     }
 
     private var alertsRow: some View {
         NavigationLink(value: Route.alerts) {
             HStack {
                 Label {
-                    Text("Alertes").foregroundStyle(NeoStyle.ink)
+                    Text(tr("Alertes")).foregroundStyle(NeoStyle.ink)
                 } icon: {
                     Image(systemName: "bell.fill").foregroundStyle(NeoStyle.ember)
                 }
@@ -161,7 +183,7 @@ struct MoreView: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 2)
                         .background(Capsule().fill(NeoStyle.ember))
-                        .accessibilityLabel("\(model.unreadCount) non lues")
+                        .accessibilityLabel(tr("\(model.unreadCount) non lues"))
                 }
             }
         }

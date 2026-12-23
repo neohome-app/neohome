@@ -16,14 +16,14 @@ struct DevicesView: View {
         NeoScreen {
             if model.devices.isEmpty {
                 if loaded {
-                    EmptyNote(symbol: "square.grid.2x2", title: "Aucun appareil", text: "Les appareils s'ajoutent depuis l'app web (Réseau).")
+                    EmptyNote(symbol: "square.grid.2x2", title: tr("Aucun appareil"), text: tr("Les appareils s'ajoutent depuis l'app web (Réseau)."))
                 } else if !model.offline {
-                    LoadingNote(text: "Lecture des appareils…")
+                    LoadingNote(text: tr("Lecture des appareils…"))
                 }
             } else {
                 let groups = grouped()
                 if groups.isEmpty {
-                    EmptyNote(symbol: "magnifyingglass", title: "Aucun appareil ne correspond")
+                    EmptyNote(symbol: "magnifyingglass", title: tr("Aucun appareil ne correspond"))
                 }
                 ForEach(groups) { group in
                     VStack(alignment: .leading, spacing: 8) {
@@ -43,16 +43,16 @@ struct DevicesView: View {
                 }
             }
         }
-        .navigationTitle("Appareils")
+        .navigationTitle(tr("Appareils"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink(value: Route.addDevice) {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("Ajouter un appareil")
+                .accessibilityLabel(tr("Ajouter un appareil"))
             }
         }
-        .searchable(text: $query, prompt: "Appareil, pièce, modèle")
+        .searchable(text: $query, prompt: tr("Appareil, pièce, modèle"))
         .refreshable { await model.loadDevices(quiet: true) }
         .task {
             await model.loadDevices(quiet: !model.devices.isEmpty)
@@ -87,7 +87,7 @@ struct DeviceRow: View {
     var body: some View {
         CardRow(symbol: DeviceText.symbol(device.kind), tint: device.isDead ? NeoStyle.alert : NeoStyle.ink2, title: device.name, subtitle: subtitle) {
             VStack(alignment: .trailing, spacing: 4) {
-                Pill(text: device.isDead ? "Ne répond pas" : (device.status == nil ? "—" : "En ligne"),
+                Pill(text: device.isDead ? tr("Ne répond pas") : (device.status == nil ? "—" : tr("En ligne")),
                      color: device.isDead ? NeoStyle.alert : (device.status == nil ? NeoStyle.ink3 : NeoStyle.moss))
                 ForEach(device.batteries.filter { $0.value < DeviceText.batteryAlert }, id: \.label) { b in
                     Label("\(Int(b.value)) %", systemImage: "battery.25")
@@ -155,19 +155,19 @@ struct DeviceDetailView: View {
                 infos(device)
                 if model.isAdmin {
                     NavigationLink(value: Route.deviceAdvanced(device.id)) {
-                        CardRow(symbol: "wrench.and.screwdriver", tint: NeoStyle.ink2, title: "Avancé",
-                                subtitle: "Tous les paramètres lus sur l'appareil") {
+                        CardRow(symbol: "wrench.and.screwdriver", tint: NeoStyle.ink2, title: tr("Avancé"),
+                                subtitle: tr("Tous les paramètres lus sur l'appareil")) {
                             Chevron()
                         }
                     }
                     .buttonStyle(PressableStyle())
-                    .accessibilityHint("Pour aller plus loin : identité, liaison radio, valeurs brutes")
+                    .accessibilityHint(tr("Pour aller plus loin : identité, liaison radio, valeurs brutes"))
                 }
             } else if !model.offline {
                 LoadingNote()
             }
         }
-        .navigationTitle(device?.name ?? "Appareil")
+        .navigationTitle(device?.name ?? tr("Appareil"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable {
             await model.loadDevices(quiet: true)
@@ -185,10 +185,10 @@ struct DeviceDetailView: View {
             await loadHistory()
         }
         .confirmationDialog(confirmText, isPresented: $confirmPower, titleVisibility: .visible) {
-            Button("Confirmer la coupure", role: .destructive) {
+            Button(tr("Confirmer la coupure"), role: .destructive) {
                 Task { @MainActor in await power(false, confirm: true) }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         }
     }
 
@@ -218,15 +218,15 @@ struct DeviceDetailView: View {
                 HStack(spacing: 6) {
                     Pill(text: device.statusLabel, color: device.isDead ? NeoStyle.alert : (device.status == nil ? NeoStyle.ink3 : NeoStyle.moss))
                     ForEach(device.batteries, id: \.label) { b in
-                        Pill(text: "\(b.label == "Batterie" ? "Pile" : "Capteur") \(Int(b.value)) %",
+                        Pill(text: "\(b.label == tr("Batterie") ? tr("Pile") : tr("Capteur")) \(Int(b.value)) %",
                              color: b.value < DeviceText.batteryAlert ? NeoStyle.alert : NeoStyle.ink2)
                     }
                     if device.flag("sensorConnected") == false {
-                        Pill(text: "Capteur non connecté", color: NeoStyle.amber)
+                        Pill(text: tr("Capteur non connecté"), color: NeoStyle.amber)
                     }
                 }
                 if let seen = device.lastSeen {
-                    Text("Dernier message \(Fmt.ago(Fmt.date(ms: seen)))")
+                    Text(tr("Dernier message \(Fmt.ago(Fmt.date(ms: seen)))"))
                         .font(.caption)
                         .foregroundStyle(NeoStyle.ink3)
                 }
@@ -248,17 +248,17 @@ struct DeviceDetailView: View {
                 .foregroundStyle(on == true ? NeoStyle.moss : NeoStyle.ink3)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(on == true ? "Allumée" : on == false ? "Coupée" : "État inconnu")
+                Text(on == true ? tr("Allumée") : on == false ? tr("Coupée") : tr("État inconnu"))
                     .font(NeoStyle.display(.title3))
                     .foregroundStyle(NeoStyle.ink)
                 if let w = device.number("powerW") {
-                    Text("\(Fmt.watts(w)) en ce moment")
+                    Text(tr("\(Fmt.watts(w)) en ce moment"))
                         .font(.subheadline)
                         .foregroundStyle(NeoStyle.ink2)
                 }
             }
             Spacer()
-            Toggle("Marche / arrêt", isOn: Binding(get: { on == true }, set: { value in
+            Toggle(tr("Marche / arrêt"), isOn: Binding(get: { on == true }, set: { value in
                 Task { @MainActor in await power(value, confirm: false) }
             }))
             .labelsHidden()
@@ -307,7 +307,7 @@ struct DeviceDetailView: View {
         if !list.isEmpty {
             let entity = list.first(where: { $0.key == key })
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitle("Historique")
+                SectionTitle(tr("Historique"))
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
                         ForEach(list) { e in
@@ -320,14 +320,14 @@ struct DeviceDetailView: View {
                         }
                     }
                 }
-                Picker("Période", selection: $range) {
+                Picker(tr("Période"), selection: $range) {
                     ForEach(HistoryRange.allCases) { r in
                         Text(r.label).tag(r)
                     }
                 }
                 .pickerStyle(.segmented)
                 if points.isEmpty {
-                    Text("Pas encore d'historique pour cette valeur.")
+                    Text(tr("Pas encore d'historique pour cette valeur."))
                         .font(.subheadline)
                         .foregroundStyle(NeoStyle.ink2)
                         .frame(maxWidth: .infinity)
@@ -350,8 +350,8 @@ struct DeviceDetailView: View {
         if !all.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    SectionTitle("Ce que dit l'appareil")
-                    Button(showAll ? "Moins" : "Tout voir") { showAll.toggle() }
+                    SectionTitle(tr("Ce que dit l'appareil"))
+                    Button(showAll ? tr("Moins") : tr("Tout voir")) { showAll.toggle() }
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(NeoStyle.ember)
                 }
@@ -400,12 +400,12 @@ struct DeviceDetailView: View {
 
     private func infos(_ device: NeoDevice) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Infos")
-            infoRow("Protocole", DeviceText.protocolName(device.integration))
-            if let node = device.nodeId { infoRow("Nœud", "n° \(Int(node))") }
-            infoRow("Dernier message", Fmt.ago(device.lastSeen.map { Fmt.date(ms: $0) }))
-            if let b = device.number("battery") { infoRow("Pile", "\(Int(b)) %") }
-            if let label = device.profile?.label { infoRow("Profil", label) }
+            SectionTitle(tr("Infos"))
+            infoRow(tr("Protocole"), DeviceText.protocolName(device.integration))
+            if let node = device.nodeId { infoRow(tr("Nœud"), "n° \(Int(node))") }
+            infoRow(tr("Dernier message"), Fmt.ago(device.lastSeen.map { Fmt.date(ms: $0) }))
+            if let b = device.number("battery") { infoRow(tr("Pile"), "\(Int(b)) %") }
+            if let label = device.profile?.label { infoRow(tr("Profil"), label) }
             ForEach(device.profile?.notes ?? [], id: \.self) { note in
                 Label(note, systemImage: "info.circle")
                     .font(.caption)
@@ -417,23 +417,23 @@ struct DeviceDetailView: View {
                     Button {
                         Task { @MainActor in await ping(Int(node)) }
                     } label: {
-                        Label("Vérifier", systemImage: "dot.radiowaves.left.and.right")
+                        Label(tr("Vérifier"), systemImage: "dot.radiowaves.left.and.right")
                     }
                     .buttonStyle(NeoChipStyle(selected: false))
-                    .accessibilityHint("Envoie un ping radio à l'appareil")
+                    .accessibilityHint(tr("Envoie un ping radio à l'appareil"))
                 }
                 Button {
                     Task { @MainActor in await reread(device) }
                 } label: {
-                    Label("Relire", systemImage: "arrow.clockwise")
+                    Label(tr("Relire"), systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(NeoChipStyle(selected: false))
-                .accessibilityHint("Redemande ses valeurs à l'appareil")
+                .accessibilityHint(tr("Redemande ses valeurs à l'appareil"))
             }
             .disabled(model.busy)
             if let url = model.webURL("#/appareils/\(device.id)") {
                 Link(destination: url) {
-                    Label("Modifier sur le site", systemImage: "safari")
+                    Label(tr("Modifier sur le site"), systemImage: "safari")
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(NeoStyle.ember)
@@ -458,10 +458,10 @@ struct DeviceDetailView: View {
             let result = try await model.api.ping(node: node)
             model.busy = false
             if result.alive == false {
-                model.show("Pas de réponse au ping", isError: true)
+                model.show(tr("Pas de réponse au ping"), isError: true)
                 Haptics.error()
             } else {
-                model.show("L'appareil répond", isError: false)
+                model.show(tr("L'appareil répond"), isError: false)
                 Haptics.success()
             }
         } catch {
@@ -516,7 +516,7 @@ struct HeaterControlCard: View {
                     }
                     .buttonStyle(.plain)
                 } else {
-                    Text("Réglage de la tête")
+                    Text(tr("Réglage de la tête"))
                         .font(NeoStyle.display(.headline))
                         .foregroundStyle(NeoStyle.ink)
                 }
@@ -531,14 +531,14 @@ struct HeaterControlCard: View {
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("MESURÉ")
+                    Text(tr("MESURÉ"))
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(NeoStyle.ink3)
                     Text(Fmt.temperature(t))
                         .font(NeoStyle.display(.title2))
                         .foregroundStyle(t == nil ? NeoStyle.ink3 : NeoStyle.thermal(t))
                     if valve > 5 {
-                        Label("ouverte à \(Int(valve)) %", systemImage: "flame.fill")
+                        Label(tr("ouverte à \(Int(valve)) %"), systemImage: "flame.fill")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(NeoStyle.ember)
                     }
@@ -563,17 +563,17 @@ struct HeaterControlCard: View {
             }
 
             if device.isDead {
-                Label("Ne répond pas", systemImage: "exclamationmark.octagon.fill")
+                Label(tr("Ne répond pas"), systemImage: "exclamationmark.octagon.fill")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(NeoStyle.alert)
             } else if !controlEnabled {
-                Text("Pilotage désactivé sur le serveur.")
+                Text(tr("Pilotage désactivé sur le serveur."))
                     .font(.footnote)
                     .foregroundStyle(NeoStyle.amber)
             }
 
             HStack {
-                Text("Mesuré \(Fmt.ago(device.temperatureAt))")
+                Text(tr("Mesuré \(Fmt.ago(device.temperatureAt))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
                 Spacer()
@@ -583,12 +583,12 @@ struct HeaterControlCard: View {
                         await onChanged()
                     }
                 } label: {
-                    Label("Relire", systemImage: "arrow.clockwise")
+                    Label(tr("Relire"), systemImage: "arrow.clockwise")
                         .font(.caption.weight(.bold))
                 }
                 .foregroundStyle(NeoStyle.ember)
                 .disabled(model.busy)
-                .accessibilityHint("Redemande ses valeurs à la tête")
+                .accessibilityHint(tr("Redemande ses valeurs à la tête"))
             }
         }
         .neoCard()
@@ -596,19 +596,19 @@ struct HeaterControlCard: View {
 
     private func stepper(_ control: SetpointControl) -> some View {
         HStack(spacing: 8) {
-            roundButton("minus", label: "Baisser la consigne de \(device.name)") { step(-1, control) }
+            roundButton("minus", label: tr("Baisser la consigne de \(device.name)")) { step(-1, control) }
             VStack(spacing: 0) {
                 Text(shownSetpoint.map { Fmt.temperature($0, compact: true) } ?? "–")
                     .font(NeoStyle.display(.title2))
                     .foregroundStyle(NeoStyle.ink)
                     .contentTransition(.numericText())
-                Text(pending != nil ? "envoi…" : "consigne")
+                Text(pending != nil ? tr("envoi…") : tr("consigne"))
                     .font(.caption2)
                     .foregroundStyle(NeoStyle.ink3)
             }
             .frame(minWidth: 76)
             .accessibilityElement(children: .combine)
-            roundButton("plus", label: "Monter la consigne de \(device.name)") { step(1, control) }
+            roundButton("plus", label: tr("Monter la consigne de \(device.name)")) { step(1, control) }
         }
     }
 
@@ -637,7 +637,7 @@ struct HeaterControlCard: View {
         sendTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 1_100_000_000)
             if Task.isCancelled { return }
-            let ok = await model.act("\(name) : consigne \(Fmt.temperature(value, compact: true)) envoyée") {
+            let ok = await model.act(tr("\(name) : consigne \(Fmt.temperature(value, compact: true)) envoyée")) {
                 try await model.api.command(device: id, DeviceCommand(action: "setpoint", value: .number(value), confirm: nil))
             }
             if ok { sent = value }
@@ -668,7 +668,7 @@ struct HeaterControlCard: View {
             let result = try await model.api.refreshDevice(device.id)
             model.busy = false
             let fresh = !(result.refreshed ?? []).isEmpty
-            model.show(fresh ? "Valeurs relues à l'instant" : (result.skipped ?? "Rien de nouveau"), isError: false)
+            model.show(fresh ? tr("Valeurs relues à l'instant") : (result.skipped ?? tr("Rien de nouveau")), isError: false)
             Haptics.success()
         } catch {
             model.busy = false
@@ -714,23 +714,23 @@ struct CoverMovesCard: View {
     private func card(_ m: CoverMoves) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                SectionTitle("Manœuvres")
+                SectionTitle(tr("Manœuvres"))
                 Spacer()
-                Picker("Période", selection: $days) {
-                    Text("Semaine").tag(7)
-                    Text("Mois").tag(30)
+                Picker(tr("Période"), selection: $days) {
+                    Text(tr("Semaine")).tag(7)
+                    Text(tr("Mois")).tag(30)
                 }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 180)
             }
             HStack(spacing: 10) {
-                count("Aujourd'hui", m.today)
-                count(days == 7 ? "Sur 7 jours" : "Sur 30 jours", m.total)
+                count(tr("Aujourd'hui"), m.today)
+                count(days == 7 ? tr("Sur 7 jours") : tr("Sur 30 jours"), m.total)
             }
             if m.total.up + m.total.down > 0 {
                 bars(m.days)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(m.total.up) montées et \(m.total.down) descentes sur la période")
+                    .accessibilityLabel(tr("\(m.total.up) montées et \(m.total.down) descentes sur la période"))
                 VStack(alignment: .leading, spacing: 8) {
                     ForEach(m.recent.prefix(6)) { move in
                         HStack(spacing: 8) {
@@ -750,7 +750,7 @@ struct CoverMovesCard: View {
                     }
                 }
             } else {
-                Text("Aucune manœuvre relevée sur cette période. Le compte commence le jour où le volet a été ajouté à NeoHome.")
+                Text(tr("Aucune manœuvre relevée sur cette période. Le compte commence le jour où le volet a été ajouté à NeoHome."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
             }
@@ -775,7 +775,7 @@ struct CoverMovesCard: View {
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(NeoStyle.panel2.opacity(0.7)))
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title) : \(c.up) montées, \(c.down) descentes")
+        .accessibilityLabel(tr("\(title) : \(c.up) montées, \(c.down) descentes"))
     }
 
     private func bars(_ list: [CoverMoves.Day]) -> some View {
@@ -810,7 +810,7 @@ struct CoverMovesCard: View {
     }
 
     private func when(_ date: Date) -> String {
-        Calendar.current.isDateInToday(date) ? "aujourd'hui à \(Fmt.time(date))" : Fmt.shortDateTime(date)
+        Calendar.current.isDateInToday(date) ? tr("aujourd'hui à \(Fmt.time(date))") : Fmt.shortDateTime(date)
     }
 
     private func load() async {
@@ -875,22 +875,22 @@ struct AdvancedInfo: Decodable, Equatable {
     /// Mode démo et captures : une page plausible, sans serveur.
     static func demo(_ id: String) -> AdvancedInfo {
         let now = Date().timeIntervalSince1970 * 1000
-        return AdvancedInfo(device: id, name: "Appareil de démonstration", at: now, sections: [
-            AdvancedSection(id: "identity", title: "Identité", note: nil, raw: nil, rows: [
-                AdvancedRow(label: "Identifiant", value: id, time: nil, detail: nil, mono: true),
-                AdvancedRow(label: "Fabricant", value: "SONOFF", time: nil, detail: nil, mono: nil),
-                AdvancedRow(label: "Modèle", value: "SNZB-02D", time: nil, detail: nil, mono: nil),
+        return AdvancedInfo(device: id, name: tr("Appareil de démonstration"), at: now, sections: [
+            AdvancedSection(id: "identity", title: tr("Identité"), note: nil, raw: nil, rows: [
+                AdvancedRow(label: tr("Identifiant"), value: id, time: nil, detail: nil, mono: true),
+                AdvancedRow(label: tr("Fabricant"), value: "SONOFF", time: nil, detail: nil, mono: nil),
+                AdvancedRow(label: tr("Modèle"), value: "SNZB-02D", time: nil, detail: nil, mono: nil),
             ]),
-            AdvancedSection(id: "link", title: "Liaison", note: "Comment l'appareil parle à NeoHome.", raw: nil, rows: [
-                AdvancedRow(label: "Protocole", value: "Zigbee", time: nil, detail: "réseau principal", mono: nil),
-                AdvancedRow(label: "Qualité du signal", value: "152 sur 255", time: now - 540_000, detail: nil, mono: nil),
+            AdvancedSection(id: "link", title: tr("Liaison"), note: tr("Comment l'appareil parle à NeoHome."), raw: nil, rows: [
+                AdvancedRow(label: tr("Protocole"), value: "Zigbee", time: nil, detail: tr("réseau principal"), mono: nil),
+                AdvancedRow(label: tr("Qualité du signal"), value: tr("152 sur 255"), time: now - 540_000, detail: nil, mono: nil),
             ]),
-            AdvancedSection(id: "values", title: "Toutes les valeurs", note: nil, raw: true, rows: [
+            AdvancedSection(id: "values", title: tr("Toutes les valeurs"), note: nil, raw: true, rows: [
                 AdvancedRow(label: "temperature", value: "20.4", time: now - 540_000, detail: "zigbee", mono: true),
                 AdvancedRow(label: "humidity", value: "48", time: now - 540_000, detail: "zigbee", mono: true),
                 AdvancedRow(label: "battery", value: "100", time: now - 3_600_000, detail: "zigbee", mono: true),
             ]),
-        ], text: "Appareil de démonstration (\(id))")
+        ], text: tr("Appareil de démonstration (\(id))"))
     }
 }
 
@@ -904,7 +904,7 @@ struct DeviceAdvancedView: View {
     var body: some View {
         NeoScreen {
             if let info {
-                Text("Tout ce que NeoHome sait lire sur cet appareil. Rien ne se modifie ici.")
+                Text(tr("Tout ce que NeoHome sait lire sur cet appareil. Rien ne se modifie ici."))
                     .font(.footnote)
                     .foregroundStyle(NeoStyle.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -915,14 +915,14 @@ struct DeviceAdvancedView: View {
                     Button {
                         UIPasteboard.general.string = text
                         Haptics.success()
-                        model.show("Copié", isError: false)
+                        model.show(tr("Copié"), isError: false)
                     } label: {
-                        Label("Copier pour le support", systemImage: "doc.on.doc")
+                        Label(tr("Copier pour le support"), systemImage: "doc.on.doc")
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
                 }
             } else if failed {
-                Text("Ces informations ne sont pas disponibles pour cet appareil.")
+                Text(tr("Ces informations ne sont pas disponibles pour cet appareil."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -930,7 +930,7 @@ struct DeviceAdvancedView: View {
                 LoadingNote()
             }
         }
-        .navigationTitle("Avancé")
+        .navigationTitle(tr("Avancé"))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }
         .task(id: deviceId) { await load() }

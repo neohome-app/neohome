@@ -38,7 +38,7 @@ struct RootView: View {
             NeoStyle.background.ignoresSafeArea()
             switch model.phase {
             case .starting:
-                ProgressView("Connexion à NeoHome…")
+                ProgressView(tr("Connexion à NeoHome…"))
                     .tint(NeoStyle.ember)
                     .foregroundStyle(NeoStyle.ink2)
             case .login:
@@ -129,9 +129,9 @@ struct OfflineBanner: View {
             Image(systemName: "wifi.slash")
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text("NeoHome ne répond pas")
+                Text(tr("NeoHome ne répond pas"))
                     .font(.subheadline.weight(.bold))
-                Text(lastUpdate.map { "Dernières valeurs reçues \(Fmt.ago($0))." } ?? "Vérifie ta connexion internet.")
+                Text(lastUpdate.map { tr("Dernières valeurs reçues \(Fmt.ago($0)).") } ?? tr("Vérifie ta connexion internet."))
                     .font(.footnote)
             }
             Spacer(minLength: 0)

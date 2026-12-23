@@ -244,7 +244,7 @@ export function flow(a: Pick<Automation, "trigger" | "conditions" | "actions"> &
       }
     } else if (t.type === "state") {
       seen.add(t);
-      const to = (Array.isArray(t.to) ? t.to : [t.to]).map((x) => val(t.deviceId, t.key, x)).join(" ou ");
+      const to = (Array.isArray(t.to) ? t.to : [t.to]).map((x) => val(t.deviceId, t.key, x)).join(tr(" ou "));
       when.push({ icon: iconOf(t.deviceId, t.key) === "gauge" ? "state" : iconOf(t.deviceId, t.key), text: tr("{name} : {deviceId} devient {to}", { name: shortName(name(t.deviceId)), deviceId: label(t.deviceId, t.key).toLowerCase(), to }), chips: [] });
     } else if (t.type === "sun") {
       seen.add(t);
@@ -262,10 +262,10 @@ export function flow(a: Pick<Automation, "trigger" | "conditions" | "actions"> &
       when.push({ icon: "power", text: `${shortName(name(t.deviceId))} : ${pressLabel(t.action)}`, chips: [] });
     } else if (t.type === "tempo") {
       seen.add(t);
-      when.push({ icon: "tempo", text: tr("Demain est un jour Tempo {v}", { v: t.colors.map((c) => TEMPO[c]).join(" ou ") }), chips: [], title: tr("Vérifié à {at}", { at: hhmm(t.at) }) });
+      when.push({ icon: "tempo", text: tr("Demain est un jour Tempo {v}", { v: t.colors.map((c) => TEMPO[c]).join(tr(" ou ")) }), chips: [], title: tr("Vérifié à {at}", { at: hhmm(t.at) }) });
     } else {
       seen.add(t);
-      when.push({ icon: "home", text: tr("La maison passe en {v}", { v: t.to.map((m) => HOUSE_MODES[m]).join(" ou ") }), chips: [] });
+      when.push({ icon: "home", text: tr("La maison passe en {v}", { v: t.to.map((m) => HOUSE_MODES[m]).join(tr(" ou ")) }), chips: [] });
     }
   }
 
@@ -289,8 +289,8 @@ export function flow(a: Pick<Automation, "trigger" | "conditions" | "actions"> &
       if (same.length > 1) ifs.push({ icon: iconOf(c.deviceId, c.key), text: `${cap(label(c.deviceId, c.key))} : ${rule} ${match === "any" ? "quelque part" : "partout"}`, chips: same.map((x) => chip(x.deviceId, x.key)), test });
       else ifs.push({ icon: iconOf(c.deviceId, c.key), text: `${shortName(name(c.deviceId))} : ${label(c.deviceId, c.key).toLowerCase()} ${numeric ? rule : `${OPS[c.op]} ${v}`}`, chips: [], now: chip(c.deviceId, c.key), test });
     } else if (c.type === "time") ifs.push({ icon: "clock", text: tr("Entre {after} et {before}", { after: hhmm(c.after), before: hhmm(c.before) }), chips: [] });
-    else if (c.type === "mode") ifs.push({ icon: "home", text: tr("Maison en {v}", { v: c.is.map((m) => HOUSE_MODES[m]).join(" ou ") }), chips: [], modes: c.is });
-    else if (c.type === "tempo") ifs.push({ icon: "tempo", text: tr("{v} : jour {v2}", { v: c.day === "today" ? tr("Aujourd'hui") : tr("Demain"), v2: c.colors.map((x) => TEMPO[x]).join(" ou ") }), chips: [] });
+    else if (c.type === "mode") ifs.push({ icon: "home", text: tr("Maison en {v}", { v: c.is.map((m) => HOUSE_MODES[m]).join(tr(" ou ")) }), chips: [], modes: c.is });
+    else if (c.type === "tempo") ifs.push({ icon: "tempo", text: tr("{v} : jour {v2}", { v: c.day === "today" ? tr("Aujourd'hui") : tr("Demain"), v2: c.colors.map((x) => TEMPO[x]).join(tr(" ou ")) }), chips: [] });
     else if (c.type === "sun") ifs.push({ icon: "sun", text: c.when === "day" ? tr("Il fait jour") : tr("Il fait nuit"), chips: [] });
     else if (c.type === "expr") ifs.push({ icon: "expr", text: tr("Formule vraie"), chips: [], title: c.expr });
     else ifs.push({ icon: "days", text: cap(daysText(c.days)), chips: [] });
@@ -334,7 +334,7 @@ export function flow(a: Pick<Automation, "trigger" | "conditions" | "actions"> &
       else if (x.type === "wait") out.push({ icon: "wait", text: tr("Attendre {v} min", { v: x.minutes.toLocaleString(locale) }), chips: [] });
       else if (x.type === "mode") out.push({ icon: "home", text: tr("Maison en {v}", { v: HOUSE_MODES[x.mode] }), chips: [] });
       else {
-        const setting = (h: Extract<AutoAction, { type: "heat" }>) => ((h as { frost?: boolean }).frost ? tr("en hors-gel") : h.setpoint !== undefined ? tr("à {v} °C", { v: h.setpoint.toLocaleString(locale) }) : h.mode ? `en ${MODE_LABEL[h.mode] ?? h.mode}` : "");
+        const setting = (h: Extract<AutoAction, { type: "heat" }>) => ((h as { frost?: boolean }).frost ? tr("en hors-gel") : h.setpoint !== undefined ? tr("à {v} °C", { v: h.setpoint.toLocaleString(locale) }) : h.mode ? tr("en {v}", { v: MODE_LABEL[h.mode] ?? h.mode }) : "");
         // Seulement les radiateurs qui se suivent : l'ordre des actions compte (attente entre deux).
         const same: Array<Extract<AutoAction, { type: "heat" }>> = [];
         for (let i = list.indexOf(x); i < list.length; i++) {

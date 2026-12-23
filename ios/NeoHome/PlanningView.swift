@@ -17,10 +17,10 @@ struct PlanningView: View {
                 roomsCard(heating)
                 programsSection(heating)
             } else if !model.offline {
-                LoadingNote(text: "Lecture du planning…")
+                LoadingNote(text: tr("Lecture du planning…"))
             }
         }
-        .navigationTitle("Planning")
+        .navigationTitle(tr("Planning"))
         .refreshable { await model.refresh() }
         .task {
             await model.refresh()
@@ -51,7 +51,7 @@ struct PlanningView: View {
         let saved = heating.temps
         let shown = temps ?? saved
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Les quatre températures", subtitle: "Communes à toute la maison")
+            SectionTitle(tr("Les quatre températures"), subtitle: tr("Communes à toute la maison"))
             if let shown {
                 ForEach(Preset.allCases) { preset in
                     Stepper(value: Binding(get: { shown.value(preset) }, set: { temps = shown.with(preset, $0) }),
@@ -76,13 +76,13 @@ struct PlanningView: View {
                 if let temps, temps != saved {
                     Button {
                         Task { @MainActor in
-                            let ok = await model.act("Températures enregistrées") {
+                            let ok = await model.act(tr("Températures enregistrées")) {
                                 try await model.api.savePresets(temps)
                             }
                             if ok { self.temps = model.heating?.temps }
                         }
                     } label: {
-                        Text("Enregistrer les températures")
+                        Text(tr("Enregistrer les températures"))
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
                     .disabled(model.busy)
@@ -98,7 +98,7 @@ struct PlanningView: View {
         let rooms = (heating.rooms ?? []).filter { ($0.heaters ?? 0) > 0 }
         let programs = heating.programs ?? []
         return VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Pièces")
+            SectionTitle(tr("Pièces"))
             ForEach(rooms, id: \.room) { room in
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -112,13 +112,13 @@ struct PlanningView: View {
                     }
                     Spacer(minLength: 8)
                     Menu {
-                        Button("Manuel (pas de planning)") { assign(room.room, nil, name: nil) }
+                        Button(tr("Manuel (pas de planning)")) { assign(room.room, nil, name: nil) }
                         ForEach(programs) { program in
                             Button(program.name) { assign(room.room, program.id, name: program.name) }
                         }
                     } label: {
                         HStack(spacing: 4) {
-                            Text(room.programName ?? "Manuel")
+                            Text(room.programName ?? tr("Manuel"))
                                 .font(.subheadline.weight(.semibold))
                             Image(systemName: "chevron.up.chevron.down")
                                 .font(.caption2)
@@ -129,7 +129,7 @@ struct PlanningView: View {
                         .background(Capsule().fill(NeoStyle.emberSoft))
                     }
                     .disabled(model.busy)
-                    .accessibilityLabel("Programme de \(room.name ?? room.room) : \(room.programName ?? "manuel")")
+                    .accessibilityLabel(tr("Programme de \(room.name ?? room.room) : \(room.programName ?? tr("manuel"))"))
                 }
                 .padding(.vertical, 4)
             }
@@ -142,10 +142,10 @@ struct PlanningView: View {
         if let target = room.target {
             text = "\(HeatingText.source(target)) · \(target.frost ? "hors-gel" : Fmt.temperature(target.setpoint, compact: true))"
             if let next = target.next {
-                text += " · puis \(Preset.label(for: next.preset)) \(Fmt.when(Fmt.date(ms: next.at)))"
+                text += tr(" · puis \(Preset.label(for: next.preset)) \(Fmt.when(Fmt.date(ms: next.at)))")
             }
         } else {
-            text = "Réglage manuel"
+            text = tr("Réglage manuel")
         }
         if let error = room.lastError, !error.isEmpty { text += " · ⚠︎ \(error)" }
         return text
@@ -154,7 +154,7 @@ struct PlanningView: View {
     private func assign(_ room: String, _ programId: String?, name: String?) {
         Haptics.tap()
         Task { @MainActor in
-            await model.act(name.map { "Programme « \($0) » appliqué" } ?? "Pièce en réglage manuel") {
+            await model.act(name.map { tr("Programme « \($0) » appliqué") } ?? tr("Pièce en réglage manuel")) {
                 try await model.api.assignProgram(room: room, programId: programId)
                 model.roomViews[room] = nil
             }
@@ -167,13 +167,13 @@ struct PlanningView: View {
         let programs = heating.programs ?? []
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                SectionTitle("Programmes")
+                SectionTitle(tr("Programmes"))
                 Button {
                     let base = programs.first(where: { $0.id == "chambre" }) ?? programs.first
                     isNew = true
-                    editing = HeatingProgram(id: "nouveau-\(UUID().uuidString)", name: "Nouveau programme", days: base?.days ?? [:])
+                    editing = HeatingProgram(id: "nouveau-\(UUID().uuidString)", name: tr("Nouveau programme"), days: base?.days ?? [:])
                 } label: {
-                    Label("Nouveau", systemImage: "plus")
+                    Label(tr("Nouveau"), systemImage: "plus")
                         .font(.subheadline.weight(.semibold))
                 }
                 .foregroundStyle(NeoStyle.ember)
@@ -195,7 +195,7 @@ struct PlanningView: View {
                                 .accessibilityHidden(true)
                         }
                         let rooms = usedBy(program.id, heating: heating)
-                        Text(rooms.isEmpty ? "Aucune pièce" : rooms.joined(separator: ", "))
+                        Text(rooms.isEmpty ? tr("Aucune pièce") : rooms.joined(separator: ", "))
                             .font(.caption)
                             .foregroundStyle(NeoStyle.ink2)
                         WeekBars(program: program)
@@ -203,7 +203,7 @@ struct PlanningView: View {
                     .neoCard(padding: 14)
                 }
                 .buttonStyle(PressableStyle())
-                .accessibilityHint("Modifier les horaires")
+                .accessibilityHint(tr("Modifier les horaires"))
             }
             PresetLegend()
         }
@@ -317,14 +317,14 @@ struct ProgramEditorView: View {
         NavigationStack {
             List {
                 Section {
-                    TextField("Nom du programme", text: $program.name)
+                    TextField(tr("Nom du programme"), text: $program.name)
                         .foregroundStyle(NeoStyle.ink)
                         .listRowBackground(NeoStyle.panel)
                 } header: {
-                    Text("Nom")
+                    Text(tr("Nom"))
                 } footer: {
                     if !usedBy.isEmpty {
-                        Text("Suivi par : \(usedBy.joined(separator: ", "))")
+                        Text(tr("Suivi par : \(usedBy.joined(separator: ", "))"))
                     }
                 }
                 Section {
@@ -349,7 +349,7 @@ struct ProgramEditorView: View {
                         .listRowBackground(NeoStyle.panel)
                     }
                 } header: {
-                    Text("Horaires")
+                    Text(tr("Horaires"))
                 }
                 Section {
                     PresetLegend()
@@ -360,7 +360,7 @@ struct ProgramEditorView: View {
                         Button(role: .destructive) {
                             confirmDelete = true
                         } label: {
-                            Label("Supprimer le programme", systemImage: "trash")
+                            Label(tr("Supprimer le programme"), systemImage: "trash")
                         }
                         .listRowBackground(NeoStyle.panel)
                     }
@@ -368,29 +368,29 @@ struct ProgramEditorView: View {
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle(isNew ? "Nouveau programme" : "Modifier le programme")
+            .navigationTitle(isNew ? tr("Nouveau programme") : tr("Modifier le programme"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(tr("Annuler")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Enregistrer") { save() }
+                    Button(tr("Enregistrer")) { save() }
                         .disabled(model.busy || program.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
-            .confirmationDialog("Supprimer « \(program.name) » ?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button("Supprimer", role: .destructive) { remove() }
-                Button("Annuler", role: .cancel) {}
+            .confirmationDialog(tr("Supprimer « \(program.name) » ?"), isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button(tr("Supprimer"), role: .destructive) { remove() }
+                Button(tr("Annuler"), role: .cancel) {}
             } message: {
-                Text(usedBy.isEmpty ? "Aucune pièce ne le suit." : "Les pièces qui le suivent passeront en réglage manuel.")
+                Text(usedBy.isEmpty ? tr("Aucune pièce ne le suit.") : tr("Les pièces qui le suivent passeront en réglage manuel."))
             }
         }
     }
 
     private func daySummary(_ day: Int) -> String {
         let slots = Planning.sorted(program.slots(day))
-        if slots.isEmpty { return "comme la veille" }
+        if slots.isEmpty { return tr("comme la veille") }
         return slots.map { "\($0.at) \($0.presetValue.label)" }.joined(separator: " · ")
     }
 
@@ -398,7 +398,7 @@ struct ProgramEditorView: View {
         let body = ProgramBody(name: program.name.trimmingCharacters(in: .whitespaces), days: program.days)
         let id: String? = isNew ? nil : program.id
         Task { @MainActor in
-            let ok = await model.act("Programme enregistré") {
+            let ok = await model.act(tr("Programme enregistré")) {
                 try await model.api.saveProgram(id: id, body)
             }
             if ok { dismiss() }
@@ -408,7 +408,7 @@ struct ProgramEditorView: View {
     private func remove() {
         let id = program.id
         Task { @MainActor in
-            let ok = await model.act("Programme supprimé") {
+            let ok = await model.act(tr("Programme supprimé")) {
                 try await model.api.deleteProgram(id)
                 model.roomViews = [:]
             }
@@ -447,9 +447,9 @@ struct DayEditorView: View {
                 ForEach(slots) { slot in
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            DatePicker("Heure", selection: timeBinding(slot.id), displayedComponents: .hourAndMinute)
+                            DatePicker(tr("Heure"), selection: timeBinding(slot.id), displayedComponents: .hourAndMinute)
                                 .labelsHidden()
-                                .environment(\.locale, Locale(identifier: "fr_FR"))
+                                .environment(\.locale, L10n.locale)
                             Spacer()
                             Button(role: .destructive) {
                                 let id = slot.id
@@ -458,9 +458,9 @@ struct DayEditorView: View {
                                 Image(systemName: "trash")
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel("Retirer cet horaire")
+                            .accessibilityLabel(tr("Retirer cet horaire"))
                         }
-                        Picker("Réglage", selection: presetBinding(slot.id)) {
+                        Picker(tr("Réglage"), selection: presetBinding(slot.id)) {
                             ForEach(Preset.allCases) { preset in
                                 Text(preset.label).tag(preset)
                             }
@@ -474,11 +474,11 @@ struct DayEditorView: View {
                     let start = Calendar.current.startOfDay(for: Date())
                     slots.append(EditableSlot(time: start.addingTimeInterval(12 * 3600), preset: .comfort))
                 } label: {
-                    Label("Ajouter un horaire", systemImage: "plus")
+                    Label(tr("Ajouter un horaire"), systemImage: "plus")
                 }
                 .listRowBackground(NeoStyle.panel)
             } header: {
-                Text("Horaires")
+                Text(tr("Horaires"))
             }
 
             Section {
@@ -492,7 +492,7 @@ struct DayEditorView: View {
                     }
                 }
             } header: {
-                Text("Copier aussi vers")
+                Text(tr("Copier aussi vers"))
             }
         }
         .scrollContentBackground(.hidden)
@@ -501,7 +501,7 @@ struct DayEditorView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("Valider") { apply() }
+                Button(tr("Valider")) { apply() }
             }
         }
     }

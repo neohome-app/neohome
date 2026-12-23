@@ -201,7 +201,7 @@
       {@const st = STATUS[u.status] ?? ["?", ""]}
       <div class="row user">
         <div class="grow">
-          <div class="title">{u.name} {#if u.id === me}<span class="faint">(toi)</span>{/if}</div>
+          <div class="title">{u.name} {#if u.id === me}<span class="faint">{tr("(toi)")}</span>{/if}</div>
           <div class="sub">
             {u.email ?? (u.role === "tablet" ? tr("portée {v}", { v: u.scope === "guest" ? tr("invité") : tr("famille") }) : tr("par QR code"))}
             {#if u.scope === "guest"} · {u.rooms.map(roomName).join(", ")} · {u.bounds.min}–{u.bounds.max} °C{/if}

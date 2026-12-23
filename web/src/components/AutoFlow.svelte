@@ -51,7 +51,7 @@
     <span class="tag">{tr("Quand")}</span>
     <ul>
       {#each f.when as item, i (i)}
-        {#if i > 0}<li class="sep">ou</li>{/if}
+        {#if i > 0}<li class="sep">{tr("ou")}</li>{/if}
         {@render line(item, "when", null)}
       {/each}
     </ul>
@@ -59,7 +59,7 @@
   {#if f.ifs.length}
     <span class="arrow"><ArrowRight size={18} /></span>
     <div class="blk if">
-      <span class="tag">Si{#if f.ifs.length > 1}<small>{f.any ? tr("l'une suffit") : tr("tout à la fois")}</small>{/if}{#if ready === true}<em class="yes">{tr("c'est le cas")}</em>{:else if ready === false}<em>{tr("pas en ce moment")}</em>{/if}</span>
+      <span class="tag">{tr("Si")}{#if f.ifs.length > 1}<small>{f.any ? tr("l'une suffit") : tr("tout à la fois")}</small>{/if}{#if ready === true}<em class="yes">{tr("c'est le cas")}</em>{:else if ready === false}<em>{tr("pas en ce moment")}</em>{/if}</span>
       <ul>
         {#each f.ifs as item, i (i)}
           {@render line(item, "if", oks[i] ?? null)}

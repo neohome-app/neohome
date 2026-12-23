@@ -22,7 +22,7 @@ struct HouseModeControls: View {
                         VStack(spacing: 4) {
                             Image(systemName: kind.symbol)
                                 .accessibilityHidden(true)
-                            Text(kind.label)
+                            Text(kind == .frost ? tr("Hors-gel", "court") : kind.label)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.8)
                         }
@@ -30,7 +30,7 @@ struct HouseModeControls: View {
                     // Le mode touché s'allume tout de suite, sans attendre la réponse du serveur.
                     .buttonStyle(NeoChipStyle(selected: model.shownMode(mode.kind) == kind, tint: kind == .frost ? NeoStyle.glacier : NeoStyle.ember))
                     .disabled(model.busy)
-                    .accessibilityLabel("Maison en \(kind.label)")
+                    .accessibilityLabel(tr("Maison en \(kind.label)"))
                     .accessibilityAddTraits(model.shownMode(mode.kind) == kind ? .isSelected : [])
                 }
             }
@@ -54,10 +54,10 @@ struct HouseModeControls: View {
                             Image(systemName: "airplane.arrival")
                                 .foregroundStyle(NeoStyle.glacier)
                                 .accessibilityHidden(true)
-                            Text("Arrivée prévue")
+                            Text(tr("Arrivée prévue"))
                                 .foregroundStyle(NeoStyle.ink)
                             Spacer(minLength: 4)
-                            Text("Aucune")
+                            Text(tr("Aucune"))
                                 .foregroundStyle(NeoStyle.ink3)
                             Chevron()
                         }
@@ -66,8 +66,8 @@ struct HouseModeControls: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(PressableStyle())
-                    .accessibilityLabel("Arrivée prévue : aucune")
-                    .accessibilityHint("Programme le réchauffage de la maison avant ton retour")
+                    .accessibilityLabel(tr("Arrivée prévue : aucune"))
+                    .accessibilityHint(tr("Programme le réchauffage de la maison avant ton retour"))
                     InfoButton(HeatingText.houseMode(mode))
                 }
             }
@@ -80,14 +80,14 @@ struct HouseModeControls: View {
     /// Arrivée programmée : jour et heure, temps restant, début du préchauffage, modifier ou annuler.
     private func arrivalBlock(arrival: Date, now: Date) -> some View {
         let heatAt = arrival.addingTimeInterval(-(mode.preheatMinutes ?? 240) * 60)
-        let until = heatAt > now ? " (dans \(Fmt.countdown(heatAt.timeIntervalSince(now))))" : ""
+        let until = heatAt > now ? tr(" (dans \(Fmt.countdown(heatAt.timeIntervalSince(now))))") : ""
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Arrivée \(Fmt.when(arrival, now: now))")
+                    Text(tr("Arrivée \(Fmt.when(arrival, now: now))"))
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(NeoStyle.ink)
-                    Text("\(mode.kind.label) jusqu'au préchauffage \(Fmt.when(heatAt, now: now))\(until)")
+                    Text(tr("\(mode.kind.label) jusqu'au préchauffage \(Fmt.when(heatAt, now: now))\(until)"))
                         .font(.caption)
                         .foregroundStyle(NeoStyle.ink2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -96,9 +96,9 @@ struct HouseModeControls: View {
                 countdownColumn(arrival: arrival, now: now)
             }
             HStack(spacing: 8) {
-                Button("Modifier") { arrivalOpen = true }
+                Button(tr("Modifier")) { arrivalOpen = true }
                     .buttonStyle(NeoChipStyle(selected: false, tint: NeoStyle.glacier))
-                Button("Annuler l'arrivée") {
+                Button(tr("Annuler l'arrivée")) {
                     Haptics.tap()
                     Task { @MainActor in await model.cancelArrival(mode) }
                 }
@@ -115,10 +115,10 @@ struct HouseModeControls: View {
     private func preheatBlock(arrival: Date, now: Date) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Préchauffage en cours")
+                Text(tr("Préchauffage en cours"))
                     .font(.subheadline.weight(.bold))
                     .foregroundStyle(NeoStyle.ink)
-                Text("Arrivée \(Fmt.when(arrival, now: now))")
+                Text(tr("Arrivée \(Fmt.when(arrival, now: now))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink2)
             }
@@ -137,7 +137,7 @@ struct HouseModeControls: View {
                 .foregroundStyle(NeoStyle.ink)
                 .monospacedDigit()
                 .lineLimit(1)
-            Text("avant l'arrivée")
+            Text(tr("avant l'arrivée"))
                 .font(.caption)
                 .foregroundStyle(NeoStyle.ink2)
         }
@@ -169,31 +169,31 @@ struct ArrivalSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    DatePicker("Arrivée", selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
-                        .environment(\.locale, Locale(identifier: "fr_FR"))
+                    DatePicker(tr("Arrivée"), selection: $date, in: Date()..., displayedComponents: [.date, .hourAndMinute])
+                        .environment(\.locale, L10n.locale)
                 } header: {
-                    Text("Quand arrives-tu ?")
+                    Text(tr("Quand arrives-tu ?"))
                 } footer: {
-                    Text("La maison reste protégée, puis se réchauffe avant ton arrivée.")
+                    Text(tr("La maison reste protégée, puis se réchauffe avant ton arrivée."))
                 }
 
                 Section {
                     Stepper(value: $preheatHours, in: 0...24, step: 0.5) {
-                        Text(preheatHours == 0 ? "Pas de préchauffage" : "\(Fmt.number(preheatHours, compact: true)) h avant")
+                        Text(preheatHours == 0 ? tr("Pas de préchauffage") : tr("\(Fmt.number(preheatHours, compact: true)) h avant"))
                     }
-                    .accessibilityValue("\(Fmt.number(preheatHours, compact: true)) heures")
+                    .accessibilityValue(tr("\(Fmt.number(preheatHours, compact: true)) heures"))
                 } header: {
-                    Text("Préchauffer")
+                    Text(tr("Préchauffer"))
                 }
 
                 Section {
-                    Picker("En attendant", selection: $waiting) {
-                        Text("Hors-gel").tag(HouseModeKind.frost)
-                        Text("Absent (Éco)").tag(HouseModeKind.away)
+                    Picker(tr("En attendant"), selection: $waiting) {
+                        Text(tr("Hors-gel")).tag(HouseModeKind.frost)
+                        Text(tr("Absent (Éco)")).tag(HouseModeKind.away)
                     }
                     .pickerStyle(.segmented)
                 } header: {
-                    Text("En attendant")
+                    Text(tr("En attendant"))
                 }
 
                 Section {
@@ -206,7 +206,7 @@ struct ArrivalSheet: View {
                             dismiss()
                         }
                     } label: {
-                        Text(current.arrival == nil ? "Programmer l'arrivée" : "Enregistrer la modification")
+                        Text(current.arrival == nil ? tr("Programmer l'arrivée") : tr("Enregistrer la modification"))
                     }
                     .buttonStyle(NeoPrimaryButtonStyle())
                     .disabled(model.busy)
@@ -216,11 +216,11 @@ struct ArrivalSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle("Arrivée prévue")
+            .navigationTitle(tr("Arrivée prévue"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Annuler") { dismiss() }
+                    Button(tr("Annuler")) { dismiss() }
                 }
             }
         }

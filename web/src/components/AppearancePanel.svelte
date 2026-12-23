@@ -20,13 +20,13 @@
       <Segmented label={tr("Mode de couleur")} value={theme.mode} onchange={(v) => setTheme(v)} options={[{ value: "auto", label: tr("Automatique") }, { value: "light", label: tr("Clair") }, { value: "dark", label: tr("Sombre") }]} />
     </div>
     <div class="row">
-      <span class="lbl">Effet verre <small>cartes transparentes sur une aurore, façon iPhone</small></span>
-      <Toggle label="Effet verre" checked={theme.glass} onchange={(v) => setGlass(v)} />
+      <span class="lbl">{tr("Effet verre")} <small>{tr("cartes transparentes sur une aurore, façon iPhone")}</small></span>
+      <Toggle label={tr("Effet verre")} checked={theme.glass} onchange={(v) => setGlass(v)} />
     </div>
     {#if theme.glass}
       <div class="row">
-        <span class="lbl">Ambiance <small>{ambianceById(theme.ambiance).label}</small></span>
-        <div class="accents" role="group" aria-label="Ambiance">
+        <span class="lbl">{tr("Ambiance")} <small>{ambianceById(theme.ambiance).label}</small></span>
+        <div class="accents" role="group" aria-label={tr("Ambiance")}>
           {#each AMBIANCES as a (a.id)}
             <button class="swatch aura" class:on={theme.ambiance === a.id} style:background="radial-gradient(circle at 28% 28%, rgb({a.aura[0]} / 95%), transparent 62%), radial-gradient(circle at 78% 70%, rgb({a.aura[1]} / 85%), transparent 60%), radial-gradient(circle at 40% 90%, rgb({a.aura[2]} / 80%), transparent 55%), {a.dark}" style:--g={a.glow} title={a.label} aria-label={a.label} aria-pressed={theme.ambiance === a.id} onclick={() => setAmbiance(a.id)}>
               {#if theme.ambiance === a.id}<Check size={18} />{/if}

@@ -15,12 +15,12 @@ enum Ambiance: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .bleuNuit: return "Bleu nuit"
-        case .bleuGlacier: return "Bleu glacier"
-        case .auroreVerte: return "Aurore verte"
-        case .violet: return "Violet"
-        case .ambre: return "Ambre"
-        case .graphite: return "Graphite"
+        case .bleuNuit: return tr("Bleu nuit")
+        case .bleuGlacier: return tr("Bleu glacier")
+        case .auroreVerte: return tr("Aurore verte")
+        case .violet: return tr("Violet")
+        case .ambre: return tr("Ambre")
+        case .graphite: return tr("Graphite")
         }
     }
 
@@ -123,13 +123,13 @@ struct AppearanceRows: View {
         VStack(alignment: .leading, spacing: 14) {
             Toggle(isOn: $glass) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Effet verre").font(.body.weight(.semibold)).foregroundStyle(NeoStyle.ink)
-                    Text("Cartes transparentes sur une aurore").font(.caption).foregroundStyle(NeoStyle.ink3)
+                    Text(tr("Effet verre")).font(.body.weight(.semibold)).foregroundStyle(NeoStyle.ink)
+                    Text(tr("Cartes transparentes sur une aurore")).font(.caption).foregroundStyle(NeoStyle.ink3)
                 }
             }
             .tint(NeoStyle.glacier)
             if glass {
-                Text("Ambiance : \((Ambiance(rawValue: ambianceId) ?? .bleuNuit).label)")
+                Text(tr("Ambiance : \((Ambiance(rawValue: ambianceId) ?? .bleuNuit).label)"))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(NeoStyle.ink2)
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 10) {
@@ -179,15 +179,15 @@ enum Moon {
     static func phase(_ date: Date) -> String {
         let a = fraction(date)
         switch a {
-        case ..<0.0339: return "Nouvelle lune"
-        case ..<0.2161: return "Premier croissant"
-        case ..<0.2839: return "Premier quartier"
-        case ..<0.4661: return "Gibbeuse croissante"
-        case ..<0.5339: return "Pleine lune"
-        case ..<0.7161: return "Gibbeuse décroissante"
-        case ..<0.7839: return "Dernier quartier"
-        case ..<0.9661: return "Dernier croissant"
-        default: return "Nouvelle lune"
+        case ..<0.0339: return tr("Nouvelle lune")
+        case ..<0.2161: return tr("Premier croissant")
+        case ..<0.2839: return tr("Premier quartier")
+        case ..<0.4661: return tr("Gibbeuse croissante")
+        case ..<0.5339: return tr("Pleine lune")
+        case ..<0.7161: return tr("Gibbeuse décroissante")
+        case ..<0.7839: return tr("Dernier quartier")
+        case ..<0.9661: return tr("Dernier croissant")
+        default: return tr("Nouvelle lune")
         }
     }
 
@@ -260,14 +260,14 @@ enum WxFmt {
 
     static func dayMonth(_ d: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = "d MMM"
+        f.locale = L10n.locale
+        f.dateFormat = tr("d MMM")
         return f.string(from: d)
     }
 
     static func hour(_ ms: Double) -> String {
         let h = Calendar.current.component(.hour, from: Fmt.date(ms: ms))
-        return "\(h) h"
+        return L10n.lang == "fr" ? "\(h) h" : "\(h):00"
     }
 
     static func dayKey(_ ms: Double) -> String {
@@ -313,16 +313,16 @@ struct WeatherTopCards: View {
         let code = c.code.map { Int($0) }
         let today = w.daily.first
         var facts: [String] = []
-        if let a = c.apparent { facts.append("Ressenti \(WxFmt.round(a))") }
-        if let h = c.humidity { facts.append("Humidité \(Fmt.percent(h))") }
-        if let t = today { facts.append("Min \(WxFmt.round(t.tmin)) · Max \(WxFmt.round(t.tmax))") }
+        if let a = c.apparent { facts.append(tr("Ressenti \(WxFmt.round(a))")) }
+        if let h = c.humidity { facts.append(tr("Humidité \(Fmt.percent(h))")) }
+        if let t = today { facts.append(tr("Min \(WxFmt.round(t.tmin)) · Max \(WxFmt.round(t.tmax))")) }
         var air: [String] = []
         if let wind = c.wind {
-            air.append("Vent \(Int(wind.rounded())) km/h" + ((c.gust ?? 0) > 0 ? ", rafales \(Int((c.gust ?? 0).rounded()))" : ""))
+            air.append(tr("Vent \(Int(wind.rounded())) km/h") + ((c.gust ?? 0) > 0 ? tr(", rafales \(Int((c.gust ?? 0).rounded()))") : ""))
         }
-        if let p = c.pressure { air.append("\(Int(p.rounded())) hPa") }
+        if let p = c.pressure { air.append(tr("\(Int(p.rounded())) hPa")) }
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Maintenant").font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink2)
+            Text(tr("Maintenant")).font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink2)
             HStack(spacing: 14) {
                 Image(systemName: Weather.symbol(code, isDay: c.isDay ?? true))
                     .symbolRenderingMode(.multicolor)
@@ -348,10 +348,10 @@ struct WeatherTopCards: View {
             return Int(((a - b) / 60).rounded())
         }()
         return VStack(alignment: .leading, spacing: 8) {
-            Text(day == 0 ? "Soleil" : "Soleil · \(DayLabel.short(d?.date ?? ""))").font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink2)
-            line("sunrise.fill", "Lever", d?.sunrise.map { Fmt.time(Fmt.date(ms: $0)) } ?? "–")
-            line("sunset.fill", "Coucher", d?.sunset.map { Fmt.time(Fmt.date(ms: $0)) } ?? "–")
-            line("hourglass", "Jour", (d?.daylight.map { WxFmt.hm($0) } ?? "–") + (delta.map { " \($0 >= 0 ? "+" : "−")\(abs($0))" } ?? ""))
+            Text(day == 0 ? tr("Soleil") : tr("Soleil · \(DayLabel.short(d?.date ?? ""))")).font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink2)
+            line("sunrise.fill", tr("Lever"), d?.sunrise.map { Fmt.time(Fmt.date(ms: $0)) } ?? "–")
+            line("sunset.fill", tr("Coucher"), d?.sunset.map { Fmt.time(Fmt.date(ms: $0)) } ?? "–")
+            line("hourglass", tr("Jour"), (d?.daylight.map { WxFmt.hm($0) } ?? "–") + (delta.map { " \($0 >= 0 ? "+" : "−")\(abs($0))" } ?? ""))
             if let uv = d?.uv { line("sun.max", "UV", "\(Int(uv.rounded()))") }
         }
         .neoCard(padding: 14)
@@ -361,16 +361,16 @@ struct WeatherTopCards: View {
     private var moon: some View {
         let t = moonDate
         return VStack(alignment: .leading, spacing: 8) {
-            Text("Lune").font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink2)
+            Text(tr("Lune")).font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink2)
             HStack(spacing: 10) {
                 MoonDisc(date: t, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(Moon.phase(t)).font(.subheadline.weight(.bold)).foregroundStyle(NeoStyle.ink).fixedSize(horizontal: false, vertical: true)
-                    Text("\(Int((Moon.light(t) * 100).rounded())) % éclairée").font(.caption).foregroundStyle(NeoStyle.ink2)
+                    Text(tr("\(Int((Moon.light(t) * 100).rounded())) % éclairée")).font(.caption).foregroundStyle(NeoStyle.ink2)
                 }
             }
-            line("circle.fill", "Pleine", WxFmt.dayMonth(Moon.next(t, fraction: 0.5)))
-            line("circle", "Nouvelle", WxFmt.dayMonth(Moon.next(t, fraction: 0)))
+            line("circle.fill", tr("Pleine"), WxFmt.dayMonth(Moon.next(t, fraction: 0.5)))
+            line("circle", tr("Nouvelle"), WxFmt.dayMonth(Moon.next(t, fraction: 0)))
         }
         .neoCard(padding: 14)
         .accessibilityElement(children: .combine)
@@ -436,7 +436,7 @@ struct WeatherDayTiles: View {
                     selected = entry.offset
                 } label: {
                     VStack(spacing: 5) {
-                        Text(entry.offset == 0 ? "Auj." : entry.offset == 1 ? "Demain" : DayLabel.short(d.date))
+                        Text(entry.offset == 0 ? tr("Auj.") : entry.offset == 1 ? tr("Demain") : DayLabel.short(d.date))
                             .font(.caption.weight(.bold))
                             .foregroundStyle(on ? NeoStyle.ember : NeoStyle.ink2)
                             .lineLimit(1)
@@ -475,7 +475,7 @@ struct WeatherDayTiles: View {
                     )
                 }
                 .buttonStyle(PressableStyle())
-                .accessibilityLabel("\(DayLabel.relative(d.date, index: entry.offset)) : \(Weather.label(d.code.map { Int($0) })), de \(Fmt.temperature(d.tmin)) à \(Fmt.temperature(d.tmax))")
+                .accessibilityLabel(tr("\(DayLabel.relative(d.date, index: entry.offset)) : \(Weather.label(d.code.map { Int($0) })), de \(Fmt.temperature(d.tmin)) à \(Fmt.temperature(d.tmax))"))
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
@@ -493,7 +493,7 @@ struct HomeWeatherCards: View {
             WeatherTopCards(w: report)
         }
         .buttonStyle(PressableStyle())
-        .accessibilityHint("Ouvre la page Météo")
+        .accessibilityHint(tr("Ouvre la page Météo"))
     }
 }
 

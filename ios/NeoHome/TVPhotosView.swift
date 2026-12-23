@@ -22,7 +22,7 @@ struct TVPhotosView: View {
         List {
             Section {
                 PhotosPicker(selection: $picked, maxSelectionCount: 50, matching: .images) {
-                    Label(sending == nil ? "Ajouter des photos" : "Envoi \(sending!.done)/\(sending!.total)…", systemImage: "plus.circle.fill")
+                    Label(sending == nil ? tr("Ajouter des photos") : tr("Envoi \(sending!.done)/\(sending!.total)…"), systemImage: "plus.circle.fill")
                         .foregroundStyle(NeoStyle.ember)
                 }
                 .disabled(sending != nil || model.isDemo)
@@ -33,18 +33,18 @@ struct TVPhotosView: View {
                         .listRowBackground(NeoStyle.panel)
                 }
             } footer: {
-                Text(message ?? "Elles défilent en fond d'écran de l'accueil de la box TV, à la place du ciel. Les photos partent en qualité 4K.")
+                Text(message ?? tr("Elles défilent en fond d'écran de l'accueil de la box TV, à la place du ciel. Les photos partent en qualité 4K."))
             }
 
-            Section("Diaporama") {
-                Toggle("Sur l'accueil de la box", isOn: Binding(get: { settings.enabled }, set: { settings.enabled = $0; save() }))
+            Section(tr("Diaporama")) {
+                Toggle(tr("Sur l'accueil de la box"), isOn: Binding(get: { settings.enabled }, set: { settings.enabled = $0; save() }))
                     .tint(NeoStyle.ember)
                     .listRowBackground(NeoStyle.panel)
-                Picker("Chaque photo", selection: Binding(get: { settings.interval }, set: { settings.interval = $0; save() })) {
+                Picker(tr("Chaque photo"), selection: Binding(get: { settings.interval }, set: { settings.interval = $0; save() })) {
                     ForEach(intervals, id: \.self) { s in Text(label(s)).tag(s) }
                 }
                 .listRowBackground(NeoStyle.panel)
-                Toggle("Ordre au hasard", isOn: Binding(get: { settings.shuffle }, set: { settings.shuffle = $0; save() }))
+                Toggle(tr("Ordre au hasard"), isOn: Binding(get: { settings.shuffle }, set: { settings.shuffle = $0; save() }))
                     .tint(NeoStyle.ember)
                     .listRowBackground(NeoStyle.panel)
             }
@@ -53,7 +53,7 @@ struct TVPhotosView: View {
                 if loading && photos.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).listRowBackground(NeoStyle.panel)
                 } else if photos.isEmpty {
-                    Text("Pas encore de photo : la box affiche le ciel du moment.")
+                    Text(tr("Pas encore de photo : la box affiche le ciel du moment."))
                         .foregroundStyle(NeoStyle.ink2)
                         .listRowBackground(NeoStyle.panel)
                 } else {
@@ -66,14 +66,14 @@ struct TVPhotosView: View {
                     .listRowBackground(NeoStyle.panel)
                 }
             } header: {
-                Text(photos.isEmpty ? "Photos" : "Photos (\(photos.count))")
+                Text(photos.isEmpty ? tr("Photos") : tr("Photos (\(photos.count))"))
             } footer: {
-                if !photos.isEmpty { Text("Appui long sur une photo pour la retirer.") }
+                if !photos.isEmpty { Text(tr("Appui long sur une photo pour la retirer.")) }
             }
         }
         .scrollContentBackground(.hidden)
         .background(AuroraBackground().ignoresSafeArea())
-        .navigationTitle("Photos de la télé")
+        .navigationTitle(tr("Photos de la télé"))
         .navigationBarTitleDisplayMode(.inline)
         .task { await reload() }
         .refreshable { await reload() }
@@ -81,11 +81,11 @@ struct TVPhotosView: View {
             guard !items.isEmpty else { return }
             Task { await upload(items) }
         }
-        .confirmationDialog("Retirer cette photo du diaporama ?", isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), titleVisibility: .visible) {
-            Button("Retirer", role: .destructive) {
+        .confirmationDialog(tr("Retirer cette photo du diaporama ?"), isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }), titleVisibility: .visible) {
+            Button(tr("Retirer"), role: .destructive) {
                 if let p = toDelete { Task { await remove(p) } }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         }
     }
 
@@ -103,12 +103,12 @@ struct TVPhotosView: View {
         .contentShape(Rectangle())
         .task(id: p.id) { await loadThumb(p) }
         .contextMenu {
-            Button(role: .destructive) { toDelete = p } label: { Label("Retirer du diaporama", systemImage: "trash") }
+            Button(role: .destructive) { toDelete = p } label: { Label(tr("Retirer du diaporama"), systemImage: "trash") }
         }
-        .accessibilityLabel(p.by == nil ? "Photo" : "Photo ajoutée par " + (p.by ?? ""))
+        .accessibilityLabel(p.by == nil ? tr("Photo") : tr("Photo ajoutée par ") + (p.by ?? ""))
     }
 
-    private func label(_ s: Int) -> String { s < 60 ? "\(s) s" : "\(s / 60) min" }
+    private func label(_ s: Int) -> String { s < 60 ? "\(s) s" : tr("\(s / 60) min") }
 
     @MainActor private func reload() async {
         defer { loading = false }
@@ -143,8 +143,8 @@ struct TVPhotosView: View {
         }
         sending = nil
         picked = []
-        if failed == 0 { message = items.count == 1 ? "Photo envoyée : elle apparaît sur la box d'ici quelques minutes." : "\(items.count) photos envoyées : elles apparaissent sur la box d'ici quelques minutes." }
-        else if message == nil { message = "\(failed) photo\(failed > 1 ? "s" : "") n'\(failed > 1 ? "ont" : "a") pas pu partir." }
+        if failed == 0 { message = items.count == 1 ? tr("Photo envoyée : elle apparaît sur la box d'ici quelques minutes.") : tr("\(items.count) photos envoyées : elles apparaissent sur la box d'ici quelques minutes.") }
+        else if message == nil { message = tr("\(failed) photo\(failed > 1 ? "s" : "") n'\(failed > 1 ? tr("ont") : "a") pas pu partir.") }
         await reload()
     }
 

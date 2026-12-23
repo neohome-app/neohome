@@ -8,17 +8,17 @@ import Foundation
 enum IntentRunner {
     static func setMode(_ kind: HouseModeKind) async -> String {
         guard let api = SessionStore.savedAPI(), SessionStore.lastUser != nil else {
-            return "Ouvre d'abord NeoHome pour te connecter."
+            return tr("Ouvre d'abord NeoHome pour te connecter.")
         }
         if SessionStore.lastUser?.isGuest == true {
-            return "Ton accès invité ne permet pas de changer le mode de la maison."
+            return tr("Ton accès invité ne permet pas de changer le mode de la maison.")
         }
         do {
             _ = try await api.setHouseMode(HouseModeRequest(mode: kind.rawValue, arrival: nil, preheatMinutes: nil))
             switch kind {
-            case .home: return "C'est fait : la maison est en Présent, chaque pièce reprend son planning."
-            case .away: return "C'est fait : la maison est en Absent, toutes les pièces sont en Éco."
-            case .frost: return "C'est fait : la maison est en Hors-gel."
+            case .home: return tr("C'est fait : la maison est en Présent, chaque pièce reprend son planning.")
+            case .away: return tr("C'est fait : la maison est en Absent, toutes les pièces sont en Éco.")
+            case .frost: return tr("C'est fait : la maison est en Hors-gel.")
             }
         } catch {
             return failure(error)
@@ -27,7 +27,7 @@ enum IntentRunner {
 
     static func temperature() async -> String {
         guard let api = SessionStore.savedAPI(), let user = SessionStore.lastUser else {
-            return "Ouvre d'abord NeoHome pour te connecter."
+            return tr("Ouvre d'abord NeoHome pour te connecter.")
         }
         do {
             if user.isGuest {
@@ -36,17 +36,17 @@ enum IntentRunner {
                     guard let t = room.temperature else { return nil }
                     return "\(room.name) \(spoken(t))"
                 }
-                return parts.isEmpty ? "Je n'ai pas de température pour tes pièces." : "Il fait " + parts.joined(separator: ", ") + "."
+                return parts.isEmpty ? tr("Je n'ai pas de température pour tes pièces.") : tr("Il fait \(parts.joined(separator: ", ")).")
             }
             let home = try await api.home()
             var text: String
             if let inside = home.insideTemperature {
-                text = "Il fait \(spoken(inside)) dans la maison"
+                text = tr("Il fait \(spoken(inside)) dans la maison")
             } else {
-                text = "Je n'ai pas de température pour la maison"
+                text = tr("Je n'ai pas de température pour la maison")
             }
             if let outside = home.outside?.temperature {
-                text += ", et \(spoken(outside)) dehors"
+                text += tr(", et \(spoken(outside)) dehors")
             }
             return text + "."
         } catch {
@@ -56,12 +56,12 @@ enum IntentRunner {
 
     /// « 19,5 degrés » (plus naturel à l'oral que « °C »).
     static func spoken(_ value: Double) -> String {
-        "\(Fmt.number(value, compact: true)) degrés"
+        tr("\(Fmt.number(value, compact: true)) degrés")
     }
 
     static func failure(_ error: Error) -> String {
         if let api = error as? APIError, case .unauthorized = api {
-            return "Ta session NeoHome a expiré. Ouvre l'app pour te reconnecter."
+            return tr("Ta session NeoHome a expiré. Ouvre l'app pour te reconnecter.")
         }
         return error.userMessage
     }

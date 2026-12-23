@@ -1,0 +1,13 @@
+/* Phrases dites à Siri */
+"Passe la maison en Absent avec ${applicationName}" = "Stell das Haus mit ${applicationName} auf Abwesend";
+"Mets ${applicationName} en Absent" = "Stell ${applicationName} auf Abwesend";
+"${applicationName} maison en Absent" = "${applicationName} Haus auf Abwesend";
+"Passe la maison en Présent avec ${applicationName}" = "Stell das Haus mit ${applicationName} auf Anwesend";
+"Mets ${applicationName} en Présent" = "Stell ${applicationName} auf Anwesend";
+"${applicationName} maison en Présent" = "${applicationName} Haus auf Anwesend";
+"Passe la maison en Hors-gel avec ${applicationName}" = "Stell das Haus mit ${applicationName} auf Frostschutz";
+"Mets ${applicationName} en Hors-gel" = "Stell ${applicationName} auf Frostschutz";
+"${applicationName} maison en Hors-gel" = "${applicationName} Haus auf Frostschutz";
+"Température de la maison avec ${applicationName}" = "Temperatur im Haus mit ${applicationName}";
+"Quelle température dans la maison avec ${applicationName}" = "Wie warm ist es im Haus mit ${applicationName}";
+"${applicationName} température" = "${applicationName} Temperatur";

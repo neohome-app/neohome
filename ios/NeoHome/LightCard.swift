@@ -69,24 +69,24 @@ struct LightSwatch: Identifiable {
 /// Règles des lumières (mêmes que web/src/lib/light.ts).
 enum LightMath {
     static let whites: [(kelvin: Double, label: String)] = [
-        (2200, "Bougie"),
-        (2700, "Chaud"),
-        (3400, "Doux"),
-        (4200, "Neutre"),
-        (5200, "Jour"),
-        (6500, "Froid"),
+        (2200, tr("Bougie")),
+        (2700, tr("Chaud")),
+        (3400, tr("Doux")),
+        (4200, tr("Neutre")),
+        (5200, tr("Jour")),
+        (6500, tr("Froid")),
     ]
 
     /// Des couleurs franches que les ampoules RVB rendent bien.
     static let colors: [LightSwatch] = [
-        LightSwatch(hex: "#ff0000", label: "Rouge"),
-        LightSwatch(hex: "#ff7a00", label: "Orange"),
-        LightSwatch(hex: "#ffd000", label: "Jaune"),
-        LightSwatch(hex: "#00c853", label: "Vert"),
-        LightSwatch(hex: "#00c8ff", label: "Turquoise"),
-        LightSwatch(hex: "#0050ff", label: "Bleu"),
-        LightSwatch(hex: "#8a2be2", label: "Violet"),
-        LightSwatch(hex: "#ff2d95", label: "Rose"),
+        LightSwatch(hex: "#ff0000", label: tr("Rouge")),
+        LightSwatch(hex: "#ff7a00", label: tr("Orange")),
+        LightSwatch(hex: "#ffd000", label: tr("Jaune")),
+        LightSwatch(hex: "#00c853", label: tr("Vert")),
+        LightSwatch(hex: "#00c8ff", label: tr("Turquoise")),
+        LightSwatch(hex: "#0050ff", label: tr("Bleu")),
+        LightSwatch(hex: "#8a2be2", label: tr("Violet")),
+        LightSwatch(hex: "#ff2d95", label: tr("Rose")),
     ]
 
     static func nameOfWhite(_ kelvin: Double) -> String {
@@ -121,7 +121,7 @@ enum LightMath {
     /// Nom courant de la couleur la plus proche de la palette.
     static func nameOfColor(_ hex: String) -> String {
         guard let c = rgb(hex) else { return hex }
-        if c.r > 235 && c.g > 235 && c.b > 235 { return "Blanc" }
+        if c.r > 235 && c.g > 235 && c.b > 235 { return tr("Blanc") }
         var best = colors[0]
         var distance = Double.infinity
         for swatch in colors {
@@ -176,16 +176,16 @@ enum LightMath {
 
     /// « Éteinte », « Allumée · 40 % · Orange », « Allumée · 80 % · Chaud »… (sans l'état si `withState` est faux)
     static func summary(_ s: LightState, withState: Bool = true) -> String {
-        guard let on = s.on else { return "État inconnu" }
-        if !on { return withState ? "Éteinte" : "" }
-        var parts: [String] = withState ? ["Allumée"] : []
+        guard let on = s.on else { return tr("État inconnu") }
+        if !on { return withState ? tr("Éteinte") : "" }
+        var parts: [String] = withState ? [tr("Allumée")] : []
         if let brightness = s.brightness { parts.append(Fmt.percent(brightness)) }
         if s.mode == "color", let color = s.color {
             parts.append(nameOfColor(color))
         } else if s.mode == "white", let kelvin = s.kelvin {
             parts.append(nameOfWhite(kelvin))
         } else if s.mode == "scene" {
-            parts.append("Scène")
+            parts.append(tr("Scène"))
         }
         return parts.joined(separator: " · ")
     }
@@ -212,8 +212,8 @@ enum LightMath {
             let minutes = Int((seconds.truncatingRemainder(dividingBy: 3600) / 60).rounded())
             return "\(hours) h " + String(format: "%02d", minutes)
         }
-        if seconds >= 60 { return "\(Int((seconds / 60).rounded())) min" }
-        return "moins d'une minute"
+        if seconds >= 60 { return tr("\(Int((seconds / 60).rounded())) min") }
+        return tr("moins d'une minute")
     }
 }
 
@@ -279,7 +279,7 @@ struct LightDial<Center: View>: View {
     let center: (Double) -> Center
     @State private var drag: Double?
 
-    init(value: Double?, ramp: DialRamp = .white, label: String = "Température de couleur", dim: Bool, disabled: Bool, onCommit: @escaping (Double) -> Void, @ViewBuilder center: @escaping (Double) -> Center) {
+    init(value: Double?, ramp: DialRamp = .white, label: String = tr("Température de couleur"), dim: Bool, disabled: Bool, onCommit: @escaping (Double) -> Void, @ViewBuilder center: @escaping (Double) -> Center) {
         self.value = value
         self.ramp = ramp
         self.label = label
@@ -413,10 +413,10 @@ struct LightCard: View {
 
     private static func tabLabel(_ tab: String) -> String {
         switch tab {
-        case "white": return "Blanc"
-        case "bright": return "Luminosité"
-        case "color": return "Couleur"
-        default: return "Scène"
+        case "white": return tr("Blanc")
+        case "bright": return tr("Luminosité")
+        case "color": return tr("Couleur")
+        default: return tr("Scène")
         }
     }
 
@@ -428,7 +428,7 @@ struct LightCard: View {
         VStack(spacing: 14) {
             header(s, on: on)
             if allTabs.count > 1 {
-                Picker("Réglage de la lumière", selection: Binding<String>(get: { tab }, set: { picked = $0 })) {
+                Picker(tr("Réglage de la lumière"), selection: Binding<String>(get: { tab }, set: { picked = $0 })) {
                     ForEach(allTabs, id: \.self) { name in
                         Text(LightCard.tabLabel(name)).tag(name)
                     }
@@ -468,7 +468,7 @@ struct LightCard: View {
     // MARK: En-tête
 
     private func header(_ s: LightState, on: Bool?) -> some View {
-        let stateText: String = on == nil ? "État inconnu" : (on == true ? "Allumée" : "Éteinte")
+        let stateText: String = on == nil ? tr("État inconnu") : (on == true ? tr("Allumée") : tr("Éteinte"))
         return HStack(alignment: .center, spacing: 12) {
             Image(systemName: on == true ? "lightbulb.fill" : "lightbulb")
                 .font(.title3.weight(.semibold))
@@ -509,8 +509,8 @@ struct LightCard: View {
         var text = LightMath.summary(shown, withState: showsLink)
         let remaining: Double = extras.timer?.remaining ?? 0
         if remaining > 0 {
-            let verb: String = on == true ? "s'éteint" : "s'allume"
-            let tail: String = "\(verb) dans \(LightMath.span(remaining))"
+            let verb: String = on == true ? tr("s'éteint") : tr("s'allume")
+            let tail: String = tr("\(verb) dans \(LightMath.span(remaining))")
             text = text.isEmpty ? tail : text + " · " + tail
         }
         return text.isEmpty ? " " : text
@@ -534,7 +534,7 @@ struct LightCard: View {
                     .foregroundStyle(NeoStyle.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text("Température de couleur")
+                Text(tr("Température de couleur"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink2)
                     .multilineTextAlignment(.center)
@@ -551,7 +551,7 @@ struct LightCard: View {
     private func brightDial(_ s: LightState, on: Bool?) -> some View {
         let actual: Double? = s.brightness.map { Swift.min(1, Swift.max(0, $0 / 100)) }
         let shown: Double = sentLevel.map { $0 / 100 } ?? actual ?? 1
-        return LightDial(value: shown, ramp: .bright, label: "Luminosité", dim: on == false, disabled: disabled || busy, onCommit: { t in
+        return LightDial(value: shown, ramp: .bright, label: tr("Luminosité"), dim: on == false, disabled: disabled || busy, onCommit: { t in
             let level: Double = Swift.max(1, (t * 100).rounded())
             sentLevel = level
             send(["brightness": .number(level)])
@@ -563,7 +563,7 @@ struct LightCard: View {
                     .foregroundStyle(NeoStyle.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                Text("Luminosité")
+                Text(tr("Luminosité"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink2)
                     .multilineTextAlignment(.center)
@@ -601,7 +601,7 @@ struct LightCard: View {
                     .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }
-            ColorPicker("Autre couleur", selection: $custom, supportsOpacity: false)
+            ColorPicker(tr("Autre couleur"), selection: $custom, supportsOpacity: false)
                 .font(.subheadline)
                 .foregroundStyle(NeoStyle.ink2)
                 .disabled(disabled)
@@ -660,7 +660,7 @@ struct LightCard: View {
             })
             .tint(s.tint)
             .disabled(disabled)
-            .accessibilityLabel(Text("Luminosité de \(device.name)"))
+            .accessibilityLabel(Text(tr("Luminosité de \(device.name)")))
             Text(Fmt.percent(level))
                 .font(.subheadline.weight(.bold))
                 .monospacedDigit()
@@ -674,10 +674,10 @@ struct LightCard: View {
         let hasTimer: Bool = extras.timer != nil
         let hasOptions: Bool = !(extras.options ?? []).isEmpty
         let lit: Bool = on == true
-        let action: String = lit ? "Éteindre" : "Allumer"
+        let action: String = lit ? tr("Éteindre") : tr("Allumer")
         return HStack(alignment: .center) {
             if hasTimer {
-                sideButton(symbol: "hourglass", label: remaining > 0 ? LightMath.span(remaining) : "Minuterie", armed: remaining > 0) {
+                sideButton(symbol: "hourglass", label: remaining > 0 ? LightMath.span(remaining) : tr("Minuterie"), armed: remaining > 0) {
                     timerOpen = true
                 }
             } else {
@@ -701,7 +701,7 @@ struct LightCard: View {
             .accessibilityLabel(Text("\(action) \(device.name)"))
             Spacer(minLength: 0)
             if hasOptions {
-                sideButton(symbol: "square.grid.2x2", label: "Plus", armed: false) {
+                sideButton(symbol: "square.grid.2x2", label: tr("Plus"), armed: false) {
                     moreOpen = true
                 }
             } else {
@@ -732,8 +732,8 @@ struct LightCard: View {
     private func timerSheet(on: Bool?) -> some View {
         let remaining: Double = extras.timer?.remaining ?? 0
         let lit: Bool = on == true
-        let title: String = lit ? "Éteindre dans…" : "Allumer dans…"
-        let running: String = "La lampe \(lit ? "s'éteindra" : "s'allumera") dans \(LightMath.span(remaining))."
+        let title: String = lit ? tr("Éteindre dans…") : tr("Allumer dans…")
+        let running: String = tr("La lampe \(lit ? tr("s'éteindra") : tr("s'allumera")) dans \(LightMath.span(remaining)).")
         let choices: [Int] = [5, 15, 30, 60, 120]
         return NavigationStack {
             ScrollView {
@@ -745,8 +745,8 @@ struct LightCard: View {
                                 .foregroundStyle(NeoStyle.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 8)
-                            Button("Annuler") {
-                                extra(.object(["timer": .number(0)]), done: "Minuterie annulée")
+                            Button(tr("Annuler")) {
+                                extra(.object(["timer": .number(0)]), done: tr("Minuterie annulée"))
                             }
                             .buttonStyle(NeoChipStyle(selected: false))
                             .disabled(busy)
@@ -755,7 +755,7 @@ struct LightCard: View {
                     }
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
                         ForEach(choices, id: \.self) { minutes in
-                            let label: String = minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h"
+                            let label: String = minutes < 60 ? tr("\(minutes) min") : "\(minutes / 60) h"
                             Button(label) {
                                 startTimer(Double(minutes), lit: lit)
                             }
@@ -763,7 +763,7 @@ struct LightCard: View {
                             .disabled(busy)
                         }
                     }
-                    Text("La minuterie tourne dans la lampe elle-même : elle marche même si NeoHome est arrêté.")
+                    Text(tr("La minuterie tourne dans la lampe elle-même : elle marche même si NeoHome est arrêté."))
                         .font(.footnote)
                         .foregroundStyle(NeoStyle.ink2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -810,7 +810,7 @@ struct LightCard: View {
                 .padding(16)
             }
             .background(AuroraBackground().ignoresSafeArea())
-            .navigationTitle("Plus de réglages")
+            .navigationTitle(tr("Plus de réglages"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -867,8 +867,8 @@ struct LightCard: View {
     }
 
     private func startTimer(_ minutes: Double, lit: Bool) {
-        let verb: String = lit ? "extinction" : "allumage"
-        extra(.object(["timer": .number((minutes * 60).rounded())]), done: "Minuterie lancée : \(verb) dans \(LightMath.span(minutes * 60))")
+        let verb: String = lit ? tr("extinction") : tr("allumage")
+        extra(.object(["timer": .number((minutes * 60).rounded())]), done: tr("Minuterie lancée : \(verb) dans \(LightMath.span(minutes * 60))"))
         timerOpen = false
     }
 

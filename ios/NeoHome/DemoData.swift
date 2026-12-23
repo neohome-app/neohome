@@ -84,6 +84,9 @@ final class DemoAPI: NeoHomeAPI {
     var demoRuns: [AutomationRun] = []
     var boilerAlert = BoilerAlert(enabled: true, hours: 2, onlyWhenDemand: true, noPower: true)
     var demoReliefDevice: String?
+    /// Mise à jour de démonstration (1.33) : quand elle a été lancée.
+    var demoUpdateStart: Date?
+    var demoUpdateMode = "manual"
     var demoAccounts: [AccountView] = []
     var demoScenes: [NeoScene] = DemoAPI.makeScenes()
     var lastScene: LastScene?
@@ -95,7 +98,7 @@ final class DemoAPI: NeoHomeAPI {
         let now = Date()
         let nowMs = Double(Fmt.ms(now))
         if guest {
-            user = AuthUser(id: "demo-invite", name: "Famille Martin", email: "invites@exemple.fr", role: "guest", scope: "guest",
+            user = AuthUser(id: "demo-invite", name: tr("Famille Martin"), email: "invites@exemple.fr", role: "guest", scope: "guest",
                             rooms: ["chambre-bleue", "chambre-verte", "salon"], bounds: Bounds(min: 17, max: 21),
                             validFrom: nowMs - 86_400_000, validTo: nowMs + 4 * 86_400_000)
         } else {
@@ -103,22 +106,22 @@ final class DemoAPI: NeoHomeAPI {
                             rooms: [], bounds: Bounds(min: 17, max: 21), validFrom: nil, validTo: nil)
         }
         rooms = [
-            DemoRoom(id: "cuisine", name: "Cuisine", floor: "Rez-de-chaussée", sort: 1, temperature: 19.4, humidity: 52, heating: false, programmed: true, override: nil, sensorName: nil),
-            DemoRoom(id: "salon", name: "Salon", floor: "Rez-de-chaussée", sort: 2, temperature: 19.8, humidity: 48, heating: true, programmed: true, override: nil, sensorName: "Thermomètre salon"),
-            DemoRoom(id: "entree", name: "Entrée", floor: "Rez-de-chaussée", sort: 3, temperature: 17.2, humidity: nil, heating: false, programmed: true, override: nil, sensorName: nil),
-            DemoRoom(id: "chambre-rdc", name: "Chambre RDC", floor: "Rez-de-chaussée", sort: 4, temperature: 18.1, humidity: 55, heating: false, programmed: true, override: nil, sensorName: nil),
-            DemoRoom(id: "sous-sol", name: "Sous-sol", floor: "Sous-sol", sort: 5, temperature: 12.8, humidity: 71, heating: false, programmed: false, override: nil, sensorName: nil),
-            DemoRoom(id: "chambre-bleue", name: "Chambre bleue", floor: "Étage", sort: 6, temperature: 18.6, humidity: 50, heating: true, programmed: true, override: nil, sensorName: nil),
-            DemoRoom(id: "chambre-verte", name: "Chambre verte", floor: "Étage", sort: 7, temperature: 17.9, humidity: 51, heating: false, programmed: true, override: nil, sensorName: nil),
+            DemoRoom(id: "cuisine", name: tr("Cuisine"), floor: tr("Rez-de-chaussée"), sort: 1, temperature: 19.4, humidity: 52, heating: false, programmed: true, override: nil, sensorName: nil),
+            DemoRoom(id: "salon", name: tr("Salon"), floor: tr("Rez-de-chaussée"), sort: 2, temperature: 19.8, humidity: 48, heating: true, programmed: true, override: nil, sensorName: tr("Thermomètre salon")),
+            DemoRoom(id: "entree", name: tr("Entrée"), floor: tr("Rez-de-chaussée"), sort: 3, temperature: 17.2, humidity: nil, heating: false, programmed: true, override: nil, sensorName: nil),
+            DemoRoom(id: "chambre-rdc", name: tr("Chambre RDC"), floor: tr("Rez-de-chaussée"), sort: 4, temperature: 18.1, humidity: 55, heating: false, programmed: true, override: nil, sensorName: nil),
+            DemoRoom(id: "sous-sol", name: tr("Sous-sol"), floor: tr("Sous-sol"), sort: 5, temperature: 12.8, humidity: 71, heating: false, programmed: false, override: nil, sensorName: nil),
+            DemoRoom(id: "chambre-bleue", name: tr("Chambre bleue"), floor: tr("Étage", "démo"), sort: 6, temperature: 18.6, humidity: 50, heating: true, programmed: true, override: nil, sensorName: nil),
+            DemoRoom(id: "chambre-verte", name: tr("Chambre verte"), floor: tr("Étage", "démo"), sort: 7, temperature: 17.9, humidity: 51, heating: false, programmed: true, override: nil, sensorName: nil),
         ]
         // Les chambres suivent le programme « Chambre », les autres pièces la « Semaine type ».
         for i in rooms.indices where rooms[i].programmed {
             rooms[i].programId = rooms[i].id.hasPrefix("chambre") ? "chambre" : "semaine-type"
         }
         alerts = [
-            NeoNotification(at: nowMs - 25 * 60_000, title: "Fenêtre ouverte ?", message: "Chambre bleue : la température est tombée de 19,4 à 18,2 °C en 10 min. Chauffage en pause 15 min, il reprend tout seul.", source: "heating", level: "info", read: false),
-            NeoNotification(at: nowMs - 3 * 3_600_000, title: "Pile faible", message: "Radiateur entrée : pile à 18 %, à changer bientôt.", source: "battery", level: "warning", read: true),
-            NeoNotification(at: nowMs - 26 * 3_600_000, title: "Chaudière", message: "Elle a redémarré après une coupure de courant.", source: "boiler", level: "alert", read: true),
+            NeoNotification(at: nowMs - 25 * 60_000, title: tr("Fenêtre ouverte ?"), message: tr("Chambre bleue : la température est tombée de 19,4 à 18,2 °C en 10 min. Chauffage en pause 15 min, il reprend tout seul."), source: "heating", level: "info", read: false),
+            NeoNotification(at: nowMs - 3 * 3_600_000, title: tr("Pile faible"), message: tr("Radiateur entrée : pile à 18 %, à changer bientôt."), source: "battery", level: "warning", read: true),
+            NeoNotification(at: nowMs - 26 * 3_600_000, title: tr("Chaudière"), message: tr("Elle a redémarré après une coupure de courant."), source: "boiler", level: "alert", read: true),
         ]
         // Le salon a une dérogation en cours : on voit « Revenir au programme » sur sa fiche.
         if let i = rooms.firstIndex(where: { $0.id == "salon" }) {
@@ -128,7 +131,7 @@ final class DemoAPI: NeoHomeAPI {
         setUpPlus(now: now)
     }
 
-    var serverLabel: String { "démo" }
+    var serverLabel: String { tr("démo") }
 
     // MARK: Programmes
 
@@ -186,11 +189,11 @@ final class DemoAPI: NeoHomeAPI {
             let wanted: Double? = (target?.frost ?? true) || !room.correction ? nil : target?.setpoint
             let sent = wanted.map { $0 + 1.5 }
             calibration = Calibration(
-                sensor: CalibrationSensor(deviceId: "th-\(room.id)", key: "temperature", name: sensorName, label: "Température"),
+                sensor: CalibrationSensor(deviceId: "th-\(room.id)", key: "temperature", name: sensorName, label: tr("Température")),
                 correction: room.correction, windowDetection: room.windowDetection,
                 room: CalibrationRoom(value: room.temperature, last: room.temperature, at: Double(Fmt.ms(now)) - 120_000),
                 wanted: wanted,
-                valves: [CalibrationValve(deviceId: "trv-\(room.id)", name: "Radiateur \(room.name.lowercased())", corrected: room.correction, skipped: nil,
+                valves: [CalibrationValve(deviceId: "trv-\(room.id)", name: tr("Radiateur \(midSentence(room.name))"), corrected: room.correction, skipped: nil,
                                           temperature: room.temperature + 2.4, next: sent, sent: sent, issue: nil)],
                 window: nil, fallback: nil)
         }
@@ -207,14 +210,14 @@ final class DemoAPI: NeoHomeAPI {
         return RoomSummary(id: room.id, name: room.name, floor: room.floor, sort: room.sort, icon: nil,
                            temperature: room.temperature, temperatureAt: Double(Fmt.ms(now)) - 4 * 60_000, setpoint: setpoint,
                            humidity: room.humidity, heating: room.heating, valve: room.heating ? 40 : 0, devices: 1, heaters: 1,
-                           issues: room.id == "entree" ? [RoomIssue(device: "trv-entree", name: "Radiateur entrée", kind: "battery")] : [],
-                           stale: false, active: room.id == "salon" ? ["Prise télé"] : [])
+                           issues: room.id == "entree" ? [RoomIssue(device: "trv-entree", name: tr("Radiateur entrée"), kind: "battery")] : [],
+                           stale: false, active: room.id == "salon" ? [tr("Prise télé")] : [])
     }
 
     // MARK: NeoHomeAPI
 
     func authStatus() async throws -> AuthInfo {
-        AuthInfo(mode: "builtin", loggedIn: true, setupDone: true, needsAdmin: false, site: "Ma maison", user: user, error: nil)
+        AuthInfo(mode: "builtin", loggedIn: true, setupDone: true, needsAdmin: false, site: tr("Ma maison"), user: user, error: nil)
     }
 
     func login(email: String, password: String) async throws {}
@@ -229,13 +232,13 @@ final class DemoAPI: NeoHomeAPI {
         let indoor: Double? = heated.isEmpty ? nil : ((heated.reduce(0, +) / Double(heated.count)) * 10).rounded() / 10
         let starts = [52.0, 38.0, 24.0, 9.0].map { nowMs - $0 * 60_000 }
         let boiler = BoilerSummary(phase: "burn", burnerOn: true, powered: true,
-                                   verdict: "Elle chauffe normalement : 4 allumages dans la dernière heure.",
-                                   lastStartAt: starts.last, health: "ok", headline: "Brûleur allumé",
-                                   detail: "Flamme depuis 9 min.", watts: 207, plugOn: true, since: starts.last,
+                                   verdict: tr("Elle chauffe normalement : 4 allumages dans la dernière heure."),
+                                   lastStartAt: starts.last, health: "ok", headline: tr("Brûleur allumé"),
+                                   detail: tr("Flamme depuis 9 min."), watts: 207, plugOn: true, since: starts.last,
                                    lastHour: BoilerHour(cycles: 4, burnMinutes: 31, dutyPct: 52, starts: starts),
                                    consumption: BoilerConsumption(idleW: 65, activeW: 207),
                                    today: BoilerToday(cycles: 38, burnMinutes: 312, avgCycleMinutes: 8.2, failedIgnitions: 0))
-        return HomeData(site: SiteInfo(name: "Ma maison"), now: nowMs,
+        return HomeData(site: SiteInfo(name: tr("Ma maison")), now: nowMs,
                         outside: Outside(temperature: 6.7, humidity: 82, apparent: 4.7, code: 3, isDay: true, at: nowMs - 600_000),
                         today: TodayForecast(tmin: 2.1, tmax: 9.4, code: 3, precipProb: 20),
                         boiler: boiler, indoor: indoor, rooms: summaries,
@@ -256,7 +259,7 @@ final class DemoAPI: NeoHomeAPI {
             return GuestRoom(id: room.id, name: room.name, icon: nil, temperature: room.temperature, temperatureAt: Double(Fmt.ms(now)) - 240_000,
                              humidity: room.humidity, heating: room.heating, setpoint: target?.setpoint, preset: target?.preset, override: override)
         }
-        return GuestHomeData(guest: true, site: SiteInfo(name: "Ma maison"), now: Double(Fmt.ms(now)),
+        return GuestHomeData(guest: true, site: SiteInfo(name: tr("Ma maison")), now: Double(Fmt.ms(now)),
                              outside: Outside(temperature: 6.7, humidity: nil, apparent: nil, code: 3, isDay: true, at: nil),
                              rooms: guestRooms, bounds: bounds,
                              presets: GuestPresets(comfort: GuestRules.clamp(temps.comfort, bounds: bounds), eco: GuestRules.clamp(temps.eco, bounds: bounds)),
@@ -268,14 +271,14 @@ final class DemoAPI: NeoHomeAPI {
     }
 
     func roomView(_ roomId: String) async throws -> RoomHeatingView {
-        guard let room = rooms.first(where: { $0.id == roomId }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
+        guard let room = rooms.first(where: { $0.id == roomId }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
         return view(for: room)
     }
 
     func setHouseMode(_ request: HouseModeRequest) async throws -> HouseModeState {
         let nowMs = Double(Fmt.ms(Date()))
         let arrival = request.arrival.map { Double($0) }
-        if let arrival, arrival <= nowMs { throw APIError.server(status: 400, message: "L'heure d'arrivée est déjà passée") }
+        if let arrival, arrival <= nowMs { throw APIError.server(status: 400, message: tr("L'heure d'arrivée est déjà passée")) }
         let preheat = Double(request.preheatMinutes ?? 240)
         mode = HouseModeState(mode: request.mode, arrival: arrival, preheatMinutes: preheat, since: nowMs, effective: request.mode,
                               preheatAt: arrival.map { $0 - preheat * 60_000 })
@@ -284,13 +287,13 @@ final class DemoAPI: NeoHomeAPI {
     }
 
     func setOverride(room: String, _ request: OverrideRequest) async throws -> RoomHeatingView {
-        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
+        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
         var setpoint = request.setpoint
         var preset = request.preset
         if user.isGuest {
             let bounds = user.bounds ?? Bounds(min: 17, max: 21)
             if let value = setpoint, !GuestRules.isAllowed(value, bounds: bounds) {
-                throw APIError.server(status: 400, message: "La température doit rester entre \(Fmt.number(bounds.min, compact: true)) et \(Fmt.number(bounds.max, compact: true)) °C")
+                throw APIError.server(status: 400, message: tr("La température doit rester entre \(Fmt.number(bounds.min, compact: true)) et \(Fmt.number(bounds.max, compact: true)) °C"))
             }
             if setpoint == nil, let p = preset.flatMap({ Preset(rawValue: $0) }) {
                 setpoint = GuestRules.clamp(temps.value(p), bounds: bounds)
@@ -305,7 +308,7 @@ final class DemoAPI: NeoHomeAPI {
     }
 
     func clearOverride(room: String) async throws -> RoomHeatingView {
-        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: "Pièce inconnue") }
+        guard let i = rooms.firstIndex(where: { $0.id == room }) else { throw APIError.server(status: 404, message: tr("Pièce inconnue")) }
         rooms[i].override = nil
         return view(for: rooms[i])
     }

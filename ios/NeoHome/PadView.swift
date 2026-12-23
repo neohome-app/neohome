@@ -14,12 +14,12 @@ enum PadSection: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .board: return "Tableau"
-        case .rooms: return "Pièces"
-        case .energy: return "Énergie"
-        case .weather: return "Météo"
-        case .scenarios: return "Scénarios"
-        case .more: return "Plus"
+        case .board: return tr("Tableau")
+        case .rooms: return tr("Pièces")
+        case .energy: return tr("Énergie")
+        case .weather: return tr("Météo")
+        case .scenarios: return tr("Scénarios")
+        case .more: return tr("Plus")
         }
     }
 
@@ -97,13 +97,13 @@ enum PadRules {
     static let forecastDays = 6
 
     static func dayLabel(_ day: WeatherDay, index: Int) -> String {
-        index == 0 ? "Aujourd'hui" : DayLabel.short(day.date).capitalized(with: Locale(identifier: "fr_FR"))
+        index == 0 ? tr("Aujourd'hui") : DayLabel.short(day.date).capitalized(with: L10n.locale)
     }
 
     /// « 3 mm », « 2 cm de neige », ou rien quand il ne tombe rien.
     static func fall(_ day: WeatherDay) -> String? {
-        if let snow = day.snow, snow >= 0.5 { return "\(Int(snow.rounded())) cm de neige" }
-        if let rain = day.precip, rain >= 0.5 { return "\(Int(rain.rounded())) mm" }
+        if let snow = day.snow, snow >= 0.5 { return tr("\(Int(snow.rounded())) cm de neige") }
+        if let rain = day.precip, rain >= 0.5 { return tr("\(Int(rain.rounded())) mm") }
         return nil
     }
 
@@ -232,7 +232,7 @@ struct PadRootView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { dimmed = false }
                     .transition(.opacity)
-                    .accessibilityLabel("Écran de nuit, toucher pour réveiller")
+                    .accessibilityLabel(tr("Écran de nuit, toucher pour réveiller"))
             }
         }
         .onAppear {
@@ -317,21 +317,21 @@ struct PadRootView: View {
             Button {
                 Haptics.tap()
                 wall.toggle()
-                model.show(wall ? "Mode mural : l'écran reste allumé et revient au tableau" : "Mode mural arrêté : l'écran s'éteint comme d'habitude", isError: false)
+                model.show(wall ? tr("Mode mural : l'écran reste allumé et revient au tableau") : tr("Mode mural arrêté : l'écran s'éteint comme d'habitude"), isError: false)
             } label: {
                 VStack(spacing: 4) {
                     Image(systemName: wall ? "pin.fill" : "pin.slash")
                         .font(.title3.weight(.semibold))
-                    Text("Mural")
+                    Text(tr("Mural"))
                         .font(.caption2.weight(.semibold))
                 }
                 .frame(width: 76, height: 62)
                 .foregroundStyle(wall ? NeoStyle.moss : NeoStyle.ink3)
             }
             .buttonStyle(PressableStyle())
-            .accessibilityLabel("Mode mural")
-            .accessibilityValue(wall ? "activé" : "arrêté")
-            .accessibilityHint("L'écran reste allumé, revient au tableau et s'assombrit la nuit")
+            .accessibilityLabel(tr("Mode mural"))
+            .accessibilityValue(wall ? tr("activé") : tr("arrêté"))
+            .accessibilityHint(tr("L'écran reste allumé, revient au tableau et s'assombrit la nuit"))
         }
         .padding(.vertical, 14)
         .frame(width: 92)
@@ -369,7 +369,7 @@ struct PadSheetView: View {
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("Fermer") { dismiss() }
+                        Button(tr("Fermer")) { dismiss() }
                     }
                 }
         }
@@ -410,7 +410,7 @@ struct PadBoardView: View {
                         .padding(20)
                     }
                 } else if !model.offline {
-                    ProgressView("Lecture de la maison…")
+                    ProgressView(tr("Lecture de la maison…"))
                         .tint(NeoStyle.ember)
                         .foregroundStyle(NeoStyle.ink2)
                         .frame(maxWidth: .infinity)
@@ -428,13 +428,13 @@ struct PadBoardView: View {
         .task {
             if model.devicesAreStale { await model.loadDevices(quiet: true) }
         }
-        .confirmationDialog(askScene.map { "Appliquer la scène « \($0.name) » ?" } ?? "", isPresented: Binding(get: { askScene != nil }, set: { if !$0 { askScene = nil } }), titleVisibility: .visible) {
+        .confirmationDialog(askScene.map { tr("Appliquer la scène « \($0.name) » ?") } ?? "", isPresented: Binding(get: { askScene != nil }, set: { if !$0 { askScene = nil } }), titleVisibility: .visible) {
             if let scene = askScene {
-                Button("Appliquer") {
+                Button(tr("Appliquer")) {
                     Task { @MainActor in await model.applyScene(scene) }
                 }
             }
-            Button("Annuler", role: .cancel) {}
+            Button(tr("Annuler"), role: .cancel) {}
         } message: {
             Text(askScene?.subtitle ?? "")
         }
@@ -456,7 +456,7 @@ struct PadBoardView: View {
                 } label: {
                     CardRow(symbol: boiler.burnerOn == true ? "flame.fill" : "flame",
                             tint: boiler.needsAttention ? NeoStyle.alert : (boiler.burnerOn == true ? NeoStyle.ember : NeoStyle.ink2),
-                            title: "Chaudière", subtitle: HomeText.boiler(boiler)) {
+                            title: tr("Chaudière"), subtitle: HomeText.boiler(boiler)) {
                         Chevron()
                     }
                 }
@@ -472,8 +472,8 @@ struct PadBoardView: View {
                 Button {
                     open(.alerts)
                 } label: {
-                    CardRow(symbol: "bell.badge.fill", tint: NeoStyle.ember, title: "Alertes",
-                            subtitle: model.unreadCount == 1 ? "1 non lue" : "\(model.unreadCount) non lues") {
+                    CardRow(symbol: "bell.badge.fill", tint: NeoStyle.ember, title: tr("Alertes"),
+                            subtitle: model.unreadCount == 1 ? tr("1 non lue") : tr("\(model.unreadCount) non lues")) {
                         Chevron()
                     }
                 }
@@ -487,9 +487,9 @@ struct PadBoardView: View {
 
     private func footer(_ home: HomeData) -> String {
         let updated = model.lastUpdate ?? home.now.map { Fmt.date(ms: $0) }
-        var text = "Mis à jour \(Fmt.ago(updated))"
-        if home.control?.enabled == false { text += " · pilotage désactivé sur le serveur" }
-        if model.isDemo { text += " · démonstration" }
+        var text = tr("Mis à jour \(Fmt.ago(updated))")
+        if home.control?.enabled == false { text += tr(" · pilotage désactivé sur le serveur") }
+        if model.isDemo { text += tr(" · démonstration") }
         return text
     }
 
@@ -545,7 +545,7 @@ struct PadBoardView: View {
                     }
                     .buttonStyle(PressableStyle())
                     .disabled(model.busy || home.control?.enabled == false)
-                    .accessibilityHint("Demande confirmation puis règle toute la maison")
+                    .accessibilityHint(tr("Demande confirmation puis règle toute la maison"))
                 }
             }
         }
@@ -593,12 +593,12 @@ struct PadRoomTile: View {
                 HStack(spacing: 8) {
                     stepButton(delta: -0.5, view: view)
                     VStack(spacing: 0) {
-                        Text(pending == nil ? "Consigne" : "Envoi…")
+                        Text(pending == nil ? tr("Consigne") : tr("Envoi…"))
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(NeoStyle.ink3)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
-                        Text(shown(view).map { Fmt.temperature($0, compact: true) } ?? "Hors-gel")
+                        Text(shown(view).map { Fmt.temperature($0, compact: true) } ?? tr("Hors-gel"))
                             .font(NeoStyle.display(.title3))
                             .foregroundStyle(NeoStyle.ink)
                             .lineLimit(1)
@@ -610,7 +610,7 @@ struct PadRoomTile: View {
                 }
                 .padding(.horizontal, 4)
                 .accessibilityElement(children: .contain)
-                .accessibilityLabel("Consigne de \(room.name)")
+                .accessibilityLabel(tr("Consigne de \(room.name)"))
             }
         }
     }
@@ -642,7 +642,7 @@ struct PadRoomTile: View {
         }
         .buttonStyle(PressableStyle())
         .disabled(!canSet || value == nil)
-        .accessibilityLabel(delta < 0 ? "Baisser d'un demi-degré" : "Monter d'un demi-degré")
+        .accessibilityLabel(delta < 0 ? tr("Baisser d'un demi-degré") : tr("Monter d'un demi-degré"))
     }
 
     /// −/+ 0,5 °C : on peut appuyer plusieurs fois, l'envoi part après une petite pause.
@@ -654,7 +654,7 @@ struct PadRoomTile: View {
         sendTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 900_000_000)
             if Task.isCancelled { return }
-            await model.applyOverride(room: id, .setpoint(value), message: "Consigne \(Fmt.temperature(value, compact: true)) jusqu'au prochain créneau")
+            await model.applyOverride(room: id, .setpoint(value), message: tr("Consigne \(Fmt.temperature(value, compact: true)) jusqu'au prochain créneau"))
             if !Task.isCancelled { pending = nil }
         }
     }
@@ -671,9 +671,9 @@ struct PadPlugsCard: View {
     var body: some View {
         let list = PadRules.switchable(model.devices)
         VStack(alignment: .leading, spacing: 10) {
-            SectionTitle("Prises et appareils")
+            SectionTitle(tr("Prises et appareils"))
             if list.isEmpty {
-                Text("Aucune prise à piloter pour l'instant.")
+                Text(tr("Aucune prise à piloter pour l'instant."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink3)
             } else {
@@ -716,7 +716,7 @@ struct PadPlugsCard: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(PressableStyle())
-            Toggle("Marche / arrêt de \(device.name)", isOn: Binding(
+            Toggle(tr("Marche / arrêt de \(device.name)"), isOn: Binding(
                 get: { on == true },
                 set: { value in
                     Haptics.tap()
@@ -730,11 +730,11 @@ struct PadPlugsCard: View {
     }
 
     private func detail(_ device: NeoDevice, on: Bool?) -> String {
-        if device.isDead { return "Ne répond pas" }
+        if device.isDead { return tr("Ne répond pas") }
         var parts: [String] = []
         if let room = model.home?.rooms.first(where: { $0.id == device.room })?.name { parts.append(room) }
         if on == false {
-            parts.append("coupée")
+            parts.append(tr("coupée"))
         } else if let watts = device.number("powerW") {
             parts.append(Fmt.watts(watts))
         }
@@ -753,7 +753,7 @@ struct PadForecastCard: View {
             open(.weather)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                SectionTitle("Météo à venir")
+                SectionTitle(tr("Météo à venir"))
                 if let report {
                     let days = Array(report.daily.prefix(PadRules.forecastDays))
                     HStack(alignment: .top, spacing: 10) {
@@ -762,7 +762,7 @@ struct PadForecastCard: View {
                         }
                     }
                 } else {
-                    Text(model.offline ? "Prévisions indisponibles hors connexion." : "Lecture des prévisions…")
+                    Text(model.offline ? tr("Prévisions indisponibles hors connexion.") : tr("Lecture des prévisions…"))
                         .font(.subheadline)
                         .foregroundStyle(NeoStyle.ink3)
                 }
@@ -771,7 +771,7 @@ struct PadForecastCard: View {
             .neoCard()
         }
         .buttonStyle(PressableStyle())
-        .accessibilityHint("Ouvre la météo détaillée")
+        .accessibilityHint(tr("Ouvre la météo détaillée"))
         .task { await keepFresh() }
     }
 

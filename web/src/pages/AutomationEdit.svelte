@@ -108,7 +108,7 @@
 </section>
 
 <section class="block if">
-  <h2><span class="k">Si</span> {tr("les conditions")} <small>{tr("facultatif")}</small></h2>
+  <h2><span class="k">{tr("Si")}</span> {tr("les conditions")} <small>{tr("facultatif")}</small></h2>
   <ConditionsEditor bind:conditions={draft.conditions} bind:match={draft.match} {cat} />
 </section>
 

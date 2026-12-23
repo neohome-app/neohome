@@ -31,7 +31,7 @@ struct SectionTitle: View {
 
 /// « Chargement… » centré.
 struct LoadingNote: View {
-    var text = "Lecture…"
+    var text = tr("Lecture…")
 
     var body: some View {
         HStack {
@@ -70,7 +70,7 @@ struct EmptyNote: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let retry {
-                Button("Réessayer", action: retry)
+                Button(tr("Réessayer"), action: retry)
                     .buttonStyle(NeoChipStyle(selected: false))
                     .frame(maxWidth: 200)
             }
@@ -101,7 +101,7 @@ struct InfoButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Explication")
+        .accessibilityLabel(tr("Explication"))
         .accessibilityHint(text)
         .popover(isPresented: $open) {
             Text(text)

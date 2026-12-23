@@ -13,7 +13,7 @@
   });
   async function test() {
     const r = await post<{ delivered: boolean; error?: string; push?: { sent: number }; webhook?: { delivered: boolean } }>("/api/notifications/test");
-    const to = [r.push?.sent ? tr("{sent} téléphone{v}", { sent: r.push.sent, v: r.push.sent > 1 ? "s" : "" }) : "", r.webhook?.delivered ? tr("le workflow") : ""].filter(Boolean).join(" et ");
+    const to = [r.push?.sent ? tr("{sent} téléphone{v}", { sent: r.push.sent, v: r.push.sent > 1 ? "s" : "" }) : "", r.webhook?.delivered ? tr("le workflow") : ""].filter(Boolean).join(tr(" et "));
     toast(r.delivered ? tr("Alerte de test envoyée à {to}", { to }) : r.error ? tr("Envoi impossible : {error}", { error: r.error }) : tr("Alerte de test enregistrée (aucun téléphone abonné, aucun workflow réglé)"), r.error && !r.delivered ? "error" : "ok");
     list = await get<Notification[]>("/api/notifications");
   }

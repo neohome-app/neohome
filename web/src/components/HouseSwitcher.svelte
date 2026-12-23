@@ -29,7 +29,7 @@
   {#if open}
     <div class="menu" role="menu">
       <div class="head">{tr("Mes maisons")}</div>
-      <div class="item current" role="menuitem" aria-current="true"><House size={18} /><span class="grow"><b>{here}</b><small>tu es ici</small></span><Check size={16} /></div>
+      <div class="item current" role="menuitem" aria-current="true"><House size={18} /><span class="grow"><b>{here}</b><small>{tr("tu es ici")}</small></span><Check size={16} /></div>
       {#each houses.list as h (h.url)}
         <a class="item" role="menuitem" href={h.url}><House size={18} /><span class="grow"><b>{h.name}</b><small>{houseHost(h.url)}</small></span></a>
       {/each}

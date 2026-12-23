@@ -69,7 +69,7 @@
           <div class="now">
             <span class="tag" style:--c={t.preset ? COLORS[t.preset] : "var(--ember)"}>{t.source === "override" ? tr("Réglage temporaire") : t.source === "mode" ? (t.preset === "eco" ? tr("Maison en Absent") : tr("Maison en Hors-gel")) : t.source === "arrival" ? tr("Arrivée") : t.source === "manual" ? tr("Manuel") : t.preset ? LABELS[t.preset] : ""}</span>
             {#if t.source === "manual"}
-              <span>{tr("Consigne de la pièce :")} <b class="num">{t.setpoint.toLocaleString(locale)} °C</b> <span class="muted">(manuel)</span></span>
+              <span>{tr("Consigne de la pièce :")} <b class="num">{t.setpoint.toLocaleString(locale)} °C</b> <span class="muted">{tr("(manuel)")}</span></span>
             {:else}
               <span class="num big">{t.frost ? tr("Hors-gel") : `${t.setpoint.toLocaleString(locale)} °C`}</span>
             {/if}

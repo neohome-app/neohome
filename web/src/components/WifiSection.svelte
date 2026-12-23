@@ -250,65 +250,65 @@
       <div class="panel pad card">
         <h3><QrCode size={20} /> {tr("Smart Life, Tuya, LSC")}</h3>
         {#if !tuya.connected}
-          <p class="muted">Prises, ampoules et caméras installées avec l'appli Smart Life. À faire <b>une seule fois</b>, environ 10 minutes : NeoHome récupère la clé de chaque appareil, puis les pilote en direct, sans passer par Internet.</p>
+          <p class="muted">{tr("Prises, ampoules et caméras installées avec l'appli Smart Life. À faire une seule fois, environ 10 minutes : NeoHome récupère la clé de chaque appareil, puis les pilote en direct, sans passer par Internet.")}</p>
           <ol class="steps">
             <li class:on={tuyaStep === 1} class:done={tuyaStep > 1}>
-              <button class="step-head" type="button" onclick={() => (tuyaStep = 1)}><span class="num">1</span>Crée ton compte Tuya (gratuit)</button>
+              <button class="step-head" type="button" onclick={() => (tuyaStep = 1)}><span class="num">1</span>{tr("Crée ton compte Tuya (gratuit)")}</button>
               {#if tuyaStep === 1}
                 <div class="step-body">
-                  <p>Tuya est le fabricant derrière Smart Life. Sa plateforme pour les développeurs est gratuite : il suffit d'un e-mail et d'un mot de passe.</p>
+                  <p>{tr("Tuya est le fabricant derrière Smart Life. Sa plateforme pour les développeurs est gratuite : il suffit d'un e-mail et d'un mot de passe.")}</p>
                   <div class="bar">
-                    <a class="btn" href="https://auth.tuya.com/register" target="_blank" rel="noopener">Ouvrir le site de Tuya ↗</a>
-                    <button class="btn primary" type="button" onclick={() => (tuyaStep = 2)}>C'est fait</button>
+                    <a class="btn" href="https://auth.tuya.com/register" target="_blank" rel="noopener">{tr("Ouvrir le site de Tuya ↗")}</a>
+                    <button class="btn primary" type="button" onclick={() => (tuyaStep = 2)}>{tr("C'est fait")}</button>
                   </div>
                 </div>
               {/if}
             </li>
             <li class:on={tuyaStep === 2} class:done={tuyaStep > 2}>
-              <button class="step-head" type="button" onclick={() => (tuyaStep = 2)}><span class="num">2</span>Crée un projet</button>
+              <button class="step-head" type="button" onclick={() => (tuyaStep = 2)}><span class="num">2</span>{tr("Crée un projet")}</button>
               {#if tuyaStep === 2}
                 <div class="step-body">
-                  <p>Sur le site de Tuya : menu <b>Cloud</b>, puis <b>Development</b>, puis le bouton <b>Create Cloud Project</b>. Remplis :</p>
+                  <p>{tr("Sur le site de Tuya : menu")} <b>Cloud</b>{tr(", puis")} <b>Development</b>{tr(", puis le bouton")} <b>Create Cloud Project</b>{tr(". Remplis :")}</p>
                   <ul>
-                    <li>Nom : <b>celui que tu veux</b> (par exemple le nom de ta maison)</li>
-                    <li>Industry et Development Method : <b>Smart Home</b></li>
-                    <li>Data Center : <b>Central Europe Data Center</b> (important)</li>
+                    <li>{tr("Nom :")} <b>{tr("celui que tu veux")}</b> {tr("(par exemple le nom de ta maison)")}</li>
+                    <li>{tr("Industry et Development Method :")} <b>Smart Home</b></li>
+                    <li>Data Center : <b>Central Europe Data Center</b> {tr("(important)")}</li>
                   </ul>
-                  <p>Valide, puis garde les services proposés sur l'écran suivant (dont <b>IoT Core</b>) et valide encore.</p>
+                  <p>{tr("Valide, puis garde les services proposés sur l'écran suivant (dont")} <b>IoT Core</b>{tr(") et valide encore.")}</p>
                   <div class="bar">
-                    <a class="btn" href="https://platform.tuya.com/cloud" target="_blank" rel="noopener">Ouvrir les projets ↗</a>
-                    <button class="btn primary" type="button" onclick={() => (tuyaStep = 3)}>C'est fait</button>
+                    <a class="btn" href="https://platform.tuya.com/cloud" target="_blank" rel="noopener">{tr("Ouvrir les projets ↗")}</a>
+                    <button class="btn primary" type="button" onclick={() => (tuyaStep = 3)}>{tr("C'est fait")}</button>
                   </div>
                 </div>
               {/if}
             </li>
             <li class:on={tuyaStep === 3} class:done={tuyaStep > 3}>
-              <button class="step-head" type="button" onclick={() => (tuyaStep = 3)}><span class="num">3</span>Relie ton appli Smart Life au projet</button>
+              <button class="step-head" type="button" onclick={() => (tuyaStep = 3)}><span class="num">3</span>{tr("Relie ton appli Smart Life au projet")}</button>
               {#if tuyaStep === 3}
                 <div class="step-body">
-                  <p>Dans le projet : onglet <b>Devices</b>, puis <b>Link App Account</b>, puis <b>Add App Account</b>. Un QR code s'affiche.</p>
-                  <p>Sur ton téléphone, dans Smart Life : onglet <b>Moi</b>, l'icône de scan en haut à droite, et scanne ce QR code. Choisis <b>Automatic Link</b>.</p>
-                  <div class="bar"><button class="btn primary" type="button" onclick={() => (tuyaStep = 4)}>C'est fait</button></div>
+                  <p>{tr("Dans le projet : onglet")} <b>Devices</b>{tr(", puis")} <b>Link App Account</b>{tr(", puis")} <b>Add App Account</b>{tr(". Un QR code s'affiche.")}</p>
+                  <p>{tr("Sur ton téléphone, dans Smart Life : onglet")} <b>{tr("Moi")}</b>{tr(", l'icône de scan en haut à droite, et scanne ce QR code. Choisis")} <b>Automatic Link</b>.</p>
+                  <div class="bar"><button class="btn primary" type="button" onclick={() => (tuyaStep = 4)}>{tr("C'est fait")}</button></div>
                 </div>
               {/if}
             </li>
             <li class:on={tuyaStep === 4}>
-              <button class="step-head" type="button" onclick={() => (tuyaStep = 4)}><span class="num">4</span>Donne le projet à NeoHome</button>
+              <button class="step-head" type="button" onclick={() => (tuyaStep = 4)}><span class="num">4</span>{tr("Donne le projet à NeoHome")}</button>
               {#if tuyaStep === 4}
                 <div class="step-body">
-                  <p>Dans le projet, onglet <b>Overview</b> : recopie l'<b>Access ID</b> et l'<b>Access Secret</b> (appelés aussi Client ID et Client Secret).</p>
-                  <form class="stack" onsubmit={(e) => (e.preventDefault(), tuyaCall("/api/wifi/tuya/project", { accessId, accessSecret }, "Projet Tuya relié"))}>
+                  <p>{tr("Dans le projet, onglet")} <b>Overview</b>{tr(" : recopie")} <b>Access ID</b> {tr("et")} <b>Access Secret</b> {tr("(appelés aussi Client ID et Client Secret).")}</p>
+                  <form class="stack" onsubmit={(e) => (e.preventDefault(), tuyaCall("/api/wifi/tuya/project", { accessId, accessSecret }, tr("Projet Tuya relié")))}>
                     <label class="field"><span>Access ID</span><input class="input" bind:value={accessId} autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
                     <label class="field"><span>Access Secret</span><input class="input" type="password" bind:value={accessSecret} autocomplete="off" autocapitalize="off" spellcheck="false" /></label>
-                    <button class="btn primary" type="submit" disabled={busy || !accessId.trim() || !accessSecret.trim()}>{busy ? "Connexion…" : "Relier et chercher mes appareils"}</button>
+                    <button class="btn primary" type="submit" disabled={busy || !accessId.trim() || !accessSecret.trim()}>{busy ? tr("Connexion…") : tr("Relier et chercher mes appareils")}</button>
                   </form>
-                  <p class="help">Le secret reste dans ta box NeoHome : il ne sert qu'à lire la liste de tes appareils et leurs clés.</p>
+                  <p class="help">{tr("Le secret reste dans ta box NeoHome : il ne sert qu'à lire la liste de tes appareils et leurs clés.")}</p>
                 </div>
               {/if}
             </li>
           </ol>
         {:else}
-          <p class="muted">{tuya.username ?? "Projet Tuya"} relié.</p>
+          <p class="muted">{tr("{name} relié.", { name: tuya.username ?? tr("Projet Tuya") })}</p>
           {#if tuya.devices.length}
             <div class="list">
               {#each tuya.devices as d (d.id)}
@@ -330,8 +330,8 @@
             <p class="muted">{tr("Aucun appareil dans ce compte.")}</p>
           {/if}
           <div class="bar">
-            <button class="linkish" type="button" disabled={busy} onclick={() => tuyaCall("/api/wifi/tuya/logout", undefined, "Projet délié")}>Délier le projet</button>
-            <button class="btn small" disabled={busy} onclick={() => tuyaCall("/api/wifi/tuya/refresh", undefined, "Liste des appareils relue")}>Chercher mes nouveaux appareils</button>
+            <button class="linkish" type="button" disabled={busy} onclick={() => tuyaCall("/api/wifi/tuya/logout", undefined, tr("Projet délié"))}>{tr("Délier le projet")}</button>
+            <button class="btn small" disabled={busy} onclick={() => tuyaCall("/api/wifi/tuya/refresh", undefined, tr("Liste des appareils relue"))}>{tr("Chercher mes nouveaux appareils")}</button>
           </div>
         {/if}
         {#if tuya.error}<p class="help warn">{tuya.error}</p>{/if}

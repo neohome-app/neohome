@@ -163,7 +163,7 @@ enum FuelText {
 
     /// « ≈ 18 L/jour »
     static func perDay(_ value: Double) -> String {
-        "≈" + Fmt.nbsp + Fmt.number(value, compact: true) + Fmt.nbsp + "L/jour"
+        "≈" + Fmt.nbsp + Fmt.number(value, compact: true) + Fmt.nbsp + tr("L/jour")
     }
 
     /// 3.4 → « 3,4 », 3.456 → « 3,46 », 3 → « 3 »
@@ -172,7 +172,7 @@ enum FuelText {
         while text.contains(".") && (text.hasSuffix("0") || text.hasSuffix(".")) {
             text.removeLast()
         }
-        return text.replacingOccurrences(of: ".", with: ",")
+        return text.replacingOccurrences(of: ".", with: Fmt.decimalSeparator)
     }
 
     /// Saisie au clavier français : « 0,85 », « 1 500 » → nombre.
@@ -189,9 +189,9 @@ enum FuelText {
 
     static func status(_ status: String) -> String? {
         switch status {
-        case "soon": return "Pense à commander"
-        case "reserve": return "Réserve atteinte"
-        case "no-rate": return "Débit à apprendre"
+        case "soon": return tr("Pense à commander")
+        case "reserve": return tr("Réserve atteinte")
+        case "no-rate": return tr("Débit à apprendre")
         default: return nil
         }
     }

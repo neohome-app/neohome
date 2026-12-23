@@ -24,10 +24,10 @@ struct BoilerView: View {
                 history(report)
                 if let days = report.daily, days.count > 1 {
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionTitle("Jour par jour", subtitle: "Nombre d'allumages")
+                        SectionTitle(tr("Jour par jour"), subtitle: tr("Nombre d'allumages"))
                         DayBarChart(bars: days.enumerated().map { BarValue(id: $0.offset, label: DayLabel.short($0.element.day), value: $0.element.cycles) },
                                     color: NeoStyle.glacier, unit: "")
-                        Text(days.map { "\(DayLabel.short($0.day)) : \(Fmt.number($0.burnHours, compact: true)) h de brûleur" }.joined(separator: " · "))
+                        Text(days.map { tr("\(DayLabel.short($0.day)) : \(Fmt.number($0.burnHours, compact: true)) h de brûleur") }.joined(separator: " · "))
                             .font(.caption)
                             .foregroundStyle(NeoStyle.ink3)
                             .fixedSize(horizontal: false, vertical: true)
@@ -43,7 +43,7 @@ struct BoilerView: View {
                 LoadingNote()
             }
         }
-        .navigationTitle("Chaudière")
+        .navigationTitle(tr("Chaudière"))
         .refreshable { await load() }
         .task { await load() }
     }
@@ -80,14 +80,14 @@ struct BoilerView: View {
 
     private func states(_ r: BoilerReport) -> some View {
         HStack(spacing: 8) {
-            StatTile(label: "Courant", value: r.powered == false ? "Non" : "Oui",
-                     detail: r.plugOn == false ? "prise coupée" : (r.powered == false ? "aucune conso" : "alimentée"),
+            StatTile(label: tr("Courant"), value: r.powered == false ? tr("Non") : tr("Oui"),
+                     detail: r.plugOn == false ? tr("prise coupée") : (r.powered == false ? tr("aucune conso") : tr("alimentée")),
                      color: r.powered == false ? NeoStyle.alert : NeoStyle.moss)
-            StatTile(label: "Brûleur", value: r.burnerOn == true ? "ACTIF" : "INACTIF",
-                     detail: r.since.map { "depuis " + Fmt.ago(Fmt.date(ms: $0)).replacingOccurrences(of: "il y a ", with: "") },
+            StatTile(label: tr("Brûleur"), value: r.burnerOn == true ? tr("ACTIF") : tr("INACTIF"),
+                     detail: r.since.map { Fmt.since(Fmt.date(ms: $0)) },
                      color: r.burnerOn == true ? NeoStyle.ember : NeoStyle.ink2)
-            StatTile(label: "Conso.", value: Fmt.watts(r.watts),
-                     detail: r.burnerOn == true ? "en chauffe" : (r.powered == false ? nil : "au repos"))
+            StatTile(label: tr("Conso."), value: Fmt.watts(r.watts),
+                     detail: r.burnerOn == true ? tr("en chauffe") : (r.powered == false ? nil : tr("au repos")))
         }
     }
 
@@ -103,7 +103,7 @@ struct BoilerView: View {
                 Spacer(minLength: 8)
                 Pill(text: BoilerText.health(r.health), color: color)
             }
-            Text((r.detail ?? "") + (r.demand == true ? " La maison demande de la chaleur en ce moment." : ""))
+            Text((r.detail ?? "") + (r.demand == true ? tr(" La maison demande de la chaleur en ce moment.") : ""))
                 .font(.subheadline)
                 .foregroundStyle(NeoStyle.ink2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -117,17 +117,17 @@ struct BoilerView: View {
         let n = r.lastHour?.starts?.count ?? Int(r.lastHour?.cycles ?? 0)
         let hasPower = !(r.powerHour ?? []).isEmpty || r.powerHourStart != nil
         return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("La dernière heure",
-                         subtitle: "\(n) allumage\(n > 1 ? "s" : "") · \(BoilerText.duration(minutes: r.lastHour?.burnMinutes ?? 0)) de flamme")
+            SectionTitle(tr("La dernière heure"),
+                         subtitle: tr("\(n) allumage\(n > 1 ? "s" : "") · \(BoilerText.duration(minutes: r.lastHour?.burnMinutes ?? 0)) de flamme"))
             if hasPower {
                 BoilerHourChart(report: r)
                 ChartLegend(items: [
-                    ChartLegend.Item(color: NeoStyle.ember.opacity(0.4), text: "Brûleur actif", dashed: false),
-                    ChartLegend.Item(color: NeoStyle.ember, text: "Allumage", dashed: true),
-                    ChartLegend.Item(color: NeoStyle.ink2, text: "Puissance (W)", dashed: false),
+                    ChartLegend.Item(color: NeoStyle.ember.opacity(0.4), text: tr("Brûleur actif"), dashed: false),
+                    ChartLegend.Item(color: NeoStyle.ember, text: tr("Allumage"), dashed: true),
+                    ChartLegend.Item(color: NeoStyle.ink2, text: tr("Puissance (W)"), dashed: false),
                 ])
             } else {
-                Text("Pas de mesure sur la dernière heure.")
+                Text(tr("Pas de mesure sur la dernière heure."))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
             }
@@ -139,14 +139,14 @@ struct BoilerView: View {
         let idle = r.consumption?.idleW ?? r.thresholds?.levels?.standby
         let active = r.consumption?.activeW ?? r.thresholds?.levels?.burn
         return VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Repos ou chauffe ?", subtitle: "Moyennes sur 24 h")
+            SectionTitle(tr("Repos ou chauffe ?"), subtitle: tr("Moyennes sur 24 h"))
             HStack(spacing: 8) {
-                StatTile(label: "Brûleur inactif", value: Fmt.watts(idle), color: NeoStyle.glacier)
-                StatTile(label: "Brûleur actif", value: Fmt.watts(active), color: NeoStyle.ember)
-                StatTile(label: "Maintenant", value: Fmt.watts(r.watts))
+                StatTile(label: tr("Brûleur inactif"), value: Fmt.watts(idle), color: NeoStyle.glacier)
+                StatTile(label: tr("Brûleur actif"), value: Fmt.watts(active), color: NeoStyle.ember)
+                StatTile(label: tr("Maintenant"), value: Fmt.watts(r.watts))
             }
             if let burnMin = r.thresholds?.burnMin {
-                Text("Brûleur compté actif au-dessus de \(Fmt.watts(burnMin))")
+                Text(tr("Brûleur compté actif au-dessus de \(Fmt.watts(burnMin))"))
                     .font(.caption)
                     .foregroundStyle(NeoStyle.ink3)
             }
@@ -161,12 +161,12 @@ struct BoilerView: View {
         if let a = alert {
             VStack(alignment: .leading, spacing: 12) {
                 Toggle(isOn: Binding(get: { a.enabled }, set: { v in save(BoilerAlert(enabled: v, hours: a.hours, onlyWhenDemand: a.onlyWhenDemand, noPower: a.noPower)) })) {
-                    Label("M'alerter", systemImage: "bell.badge.fill")
+                    Label(tr("M'alerter"), systemImage: "bell.badge.fill")
                         .font(NeoStyle.display(.headline))
                         .foregroundStyle(NeoStyle.ink)
                 }
                 .tint(NeoStyle.ember)
-                Text("Si le brûleur n'a pas démarré depuis plus de")
+                Text(tr("Si le brûleur n'a pas démarré depuis plus de"))
                     .font(.subheadline)
                     .foregroundStyle(NeoStyle.ink2)
                 Stepper(value: Binding(get: { a.hours }, set: { v in save(BoilerAlert(enabled: true, hours: v, onlyWhenDemand: a.onlyWhenDemand, noPower: a.noPower)) }),
@@ -175,12 +175,12 @@ struct BoilerView: View {
                         .font(.headline)
                         .foregroundStyle(NeoStyle.ink)
                 }
-                .accessibilityValue("\(Fmt.number(a.hours, compact: true)) heures")
-                Toggle("Seulement quand une pièce demande de la chaleur", isOn: Binding(get: { a.onlyWhenDemand }, set: { v in
+                .accessibilityValue(tr("\(Fmt.number(a.hours, compact: true)) heures"))
+                Toggle(tr("Seulement quand une pièce demande de la chaleur"), isOn: Binding(get: { a.onlyWhenDemand }, set: { v in
                     save(BoilerAlert(enabled: a.enabled, hours: a.hours, onlyWhenDemand: v, noPower: a.noPower))
                 }))
                 .tint(NeoStyle.ember)
-                Toggle("M'alerter aussi si la chaudière n'a plus de courant", isOn: Binding(get: { a.noPower }, set: { v in
+                Toggle(tr("M'alerter aussi si la chaudière n'a plus de courant"), isOn: Binding(get: { a.noPower }, set: { v in
                     save(BoilerAlert(enabled: a.enabled, hours: a.hours, onlyWhenDemand: a.onlyWhenDemand, noPower: v))
                 }))
                 .tint(NeoStyle.ember)
@@ -196,7 +196,7 @@ struct BoilerView: View {
         let previous = alert
         alert = next
         Task { @MainActor in
-            let message = next.enabled ? "Alerte réglée : brûleur arrêté plus de \(Fmt.number(next.hours, compact: true)) h" : "Alerte brûleur désactivée"
+            let message = next.enabled ? tr("Alerte réglée : brûleur arrêté plus de \(Fmt.number(next.hours, compact: true)) h") : tr("Alerte brûleur désactivée")
             let ok = await model.act(message) {
                 try await model.api.saveBoilerAlert(next)
             }
@@ -211,15 +211,15 @@ struct BoilerView: View {
         if let r = relief, let candidates = r.candidates, !candidates.isEmpty {
             let current = candidates.first { $0.id == r.deviceId }
             VStack(alignment: .leading, spacing: 12) {
-                SectionTitleInfo("Radiateur de décharge", info: "Tant que la chaudière tourne, NeoHome garde ce radiateur ouvert quand tous les autres sont fermés, pour que l'eau circule toujours.")
+                SectionTitleInfo(tr("Radiateur de décharge"), info: tr("Tant que la chaudière tourne, NeoHome garde ce radiateur ouvert quand tous les autres sont fermés, pour que l'eau circule toujours."))
                 Menu {
-                    Button("Aucun") { saveRelief(nil, name: nil) }
+                    Button(tr("Aucun")) { saveRelief(nil, name: nil) }
                     ForEach(candidates) { candidate in
                         Button(reliefLabel(candidate)) { saveRelief(candidate.id, name: candidate.name) }
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text(current?.name ?? "Aucun")
+                        Text(current?.name ?? tr("Aucun"))
                             .font(.subheadline.weight(.semibold))
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.caption2)
@@ -230,7 +230,7 @@ struct BoilerView: View {
                     .background(Capsule().fill(NeoStyle.emberSoft))
                 }
                 .disabled(model.busy || !model.isAdmin)
-                .accessibilityLabel("Radiateur de décharge : \(current?.name ?? "aucun")")
+                .accessibilityLabel(tr("Radiateur de décharge : \(current?.name ?? tr("aucun"))"))
                 if let text = r.text {
                     Text(text)
                         .font(.subheadline)
@@ -245,13 +245,13 @@ struct BoilerView: View {
     private func reliefLabel(_ candidate: ReliefCandidate) -> String {
         var parts = [candidate.name]
         if let room = candidate.room, !room.isEmpty { parts.append(room) }
-        if let battery = candidate.battery { parts.append("pile \(Int(battery.rounded())) %") }
+        if let battery = candidate.battery { parts.append(tr("pile \(Int(battery.rounded())) %")) }
         return parts.joined(separator: " · ")
     }
 
     private func saveRelief(_ id: String?, name: String?) {
         Task { @MainActor in
-            let message = name.map { "Radiateur de décharge : \($0)" } ?? "Radiateur de décharge désactivé"
+            let message = name.map { tr("Radiateur de décharge : \($0)") } ?? tr("Radiateur de décharge désactivé")
             _ = await model.act(message) {
                 relief = try await model.api.saveRelief(deviceId: id)
             }
@@ -262,12 +262,12 @@ struct BoilerView: View {
 
     private func history(_ r: BoilerReport) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionTitle("Les dernières 24 heures")
+            SectionTitle(tr("Les dernières 24 heures"))
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                StatTile(label: "Allumages aujourd'hui", value: "\(Int(r.today?.cycles ?? 0))")
-                StatTile(label: "Brûleur actif aujourd'hui", value: BoilerText.duration(minutes: r.today?.burnMinutes ?? 0))
-                StatTile(label: "Par allumage", value: (r.today?.avgCycleMinutes).map { "\(Fmt.number($0, compact: true)) min" } ?? "–")
-                StatTile(label: "Dernier allumage", value: r.lastStartAt.map { Fmt.ago(Fmt.date(ms: $0)) } ?? "–")
+                StatTile(label: tr("Allumages aujourd'hui"), value: "\(Int(r.today?.cycles ?? 0))")
+                StatTile(label: tr("Brûleur actif aujourd'hui"), value: BoilerText.duration(minutes: r.today?.burnMinutes ?? 0))
+                StatTile(label: tr("Par allumage"), value: (r.today?.avgCycleMinutes).map { tr("\(Fmt.number($0, compact: true)) min") } ?? "–")
+                StatTile(label: tr("Dernier allumage"), value: r.lastStartAt.map { Fmt.ago(Fmt.date(ms: $0)) } ?? "–")
             }
             if let timeline = r.timeline, !timeline.isEmpty {
                 TimelineStrip(segments: timeline)
@@ -283,14 +283,14 @@ struct BoilerView: View {
     private func how(_ r: BoilerReport) -> some View {
         let levels = r.thresholds?.levels
         return DisclosureGroup {
-            Text("La prise mesure la puissance. NeoHome y a appris trois niveaux propres à ta chaudière : repos autour de \(Fmt.watts(levels?.standby)), brûleur actif autour de \(Fmt.watts(levels?.burn)), allumage jusqu'à \(Fmt.watts(levels?.ignition)). "
-                + (r.thresholds?.calibrated == true ? "Ces seuils sont recalculés chaque jour sur la dernière semaine." : "Pas encore assez de mesures : valeurs par défaut."))
+            Text(tr("La prise mesure la puissance. NeoHome y a appris trois niveaux propres à ta chaudière : repos autour de \(Fmt.watts(levels?.standby)), brûleur actif autour de \(Fmt.watts(levels?.burn)), allumage jusqu'à \(Fmt.watts(levels?.ignition)). ")
+                + (r.thresholds?.calibrated == true ? tr("Ces seuils sont recalculés chaque jour sur la dernière semaine.") : tr("Pas encore assez de mesures : valeurs par défaut.")))
                 .font(.subheadline)
                 .foregroundStyle(NeoStyle.ink2)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
         } label: {
-            Text("Comment NeoHome le sait")
+            Text(tr("Comment NeoHome le sait"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(NeoStyle.ink)
         }
@@ -330,7 +330,7 @@ struct TimelineStrip: View {
         }
         .frame(height: 22)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Frise des états du brûleur depuis \(Fmt.time(Fmt.date(ms: start)))")
+        .accessibilityLabel(tr("Frise des états du brûleur depuis \(Fmt.time(Fmt.date(ms: start)))"))
     }
 }
 

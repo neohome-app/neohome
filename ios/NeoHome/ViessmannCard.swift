@@ -58,11 +58,11 @@ struct BoilerLiveCard: View {
         var over: Double?
     }
     private static let knobs = [
-        Knob(key: "hotWaterTarget", label: "Eau chaude"),
-        Knob(key: "roomTarget", label: "Température ambiante"),
-        Knob(key: "roomTargetReduced", label: "Ambiante réduite"),
+        Knob(key: "hotWaterTarget", label: tr("Eau chaude")),
+        Knob(key: "roomTarget", label: tr("Température ambiante")),
+        Knob(key: "roomTargetReduced", label: tr("Ambiante réduite")),
     ]
-    private static let programs: [Int: String] = [0: "Veille", 1: "Eau chaude seulement", 2: "Chauffage et eau"]
+    private static let programs: [Int: String] = [0: tr("Veille"), 1: tr("Eau chaude seulement"), 2: tr("Chauffage et eau")]
 
     // MARK: Lectures
 
@@ -76,11 +76,11 @@ struct BoilerLiveCard: View {
 
     private var say: (title: String, sub: String) {
         switch activity {
-        case "heating": return ("Chauffe la maison", "Le brûleur tourne pour les radiateurs.")
-        case "hotWater": return ("Chauffe l'eau chaude", "Le brûleur tourne pour le ballon.")
-        case "circulating": return ("Fait circuler l'eau", "Brûleur éteint, la pompe tourne encore.")
-        case "offline": return ("Ne répond plus", "La liaison avec la chaudière est coupée.")
-        default: return ("En veille", "Rien à chauffer pour l'instant.")
+        case "heating": return (tr("Chauffe la maison"), tr("Le brûleur tourne pour les radiateurs."))
+        case "hotWater": return (tr("Chauffe l'eau chaude"), tr("Le brûleur tourne pour le ballon."))
+        case "circulating": return (tr("Fait circuler l'eau"), tr("Brûleur éteint, la pompe tourne encore."))
+        case "offline": return (tr("Ne répond plus"), tr("La liaison avec la chaudière est coupée."))
+        default: return (tr("En veille"), tr("Rien à chauffer pour l'instant."))
         }
     }
 
@@ -114,17 +114,17 @@ struct BoilerLiveCard: View {
             if canSet { knobsView }
             facts
             notes
-            Label(canSet ? "Chaque réglage est relu dans la chaudière avant d'être dit fait" : "Lecture seule", systemImage: "leaf")
+            Label(canSet ? tr("Chaque réglage est relu dans la chaudière avant d'être dit fait") : tr("Lecture seule"), systemImage: "leaf")
                 .font(.caption2)
                 .foregroundStyle(NeoStyle.ink3)
         }
         .neoCard()
         .task(id: device.id) { await load() }
-        .confirmationDialog("Mettre la chaudière en veille ?", isPresented: $askStop, titleVisibility: .visible) {
-            Button("Mettre en veille", role: .destructive) { commit("boilerMode", 0) }
-            Button("Annuler", role: .cancel) {}
+        .confirmationDialog(tr("Mettre la chaudière en veille ?"), isPresented: $askStop, titleVisibility: .visible) {
+            Button(tr("Mettre en veille"), role: .destructive) { commit("boilerMode", 0) }
+            Button(tr("Annuler"), role: .cancel) {}
         } message: {
-            Text("Plus de chauffage ni d'eau chaude : elle ne garde que sa protection contre le gel.")
+            Text(tr("Plus de chauffage ni d'eau chaude : elle ne garde que sa protection contre le gel."))
         }
     }
 
@@ -155,7 +155,7 @@ struct BoilerLiveCard: View {
                         Text("%").font(.headline)
                     }
                     .foregroundStyle(NeoStyle.ember)
-                    Text("de la puissance du brûleur").font(.caption).foregroundStyle(NeoStyle.ink2)
+                    Text(tr("de la puissance du brûleur")).font(.caption).foregroundStyle(NeoStyle.ink2)
                 } else {
                     Text(say.sub).font(.caption).foregroundStyle(NeoStyle.ink2)
                 }
@@ -175,17 +175,17 @@ struct BoilerLiveCard: View {
     private var path: some View {
         let pump = n("pumpSpeed")
         return HStack(spacing: 6) {
-            node("flame.fill", "Brûleur", on: burning)
+            node("flame.fill", tr("Brûleur"), on: burning)
             pipe(on: burning)
-            node("fan", pumping && pump != nil ? "Pompe \(f0(pump!)) %" : "Pompe", on: pumping)
+            node("fan", pumping && pump != nil ? tr("Pompe \(f0(pump!)) %") : tr("Pompe"), on: pumping)
             pipe(on: pumping)
             VStack(spacing: 6) {
-                node("heater.vertical", "Radiateurs", on: pumping && !toWater)
-                node("drop", "Eau chaude", on: pumping && toWater, tint: NeoStyle.glacier)
+                node("heater.vertical", tr("Radiateurs"), on: pumping && !toWater)
+                node("drop", tr("Eau chaude"), on: pumping && toWater, tint: NeoStyle.glacier)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(pumping ? (toWater ? "La chaleur va au ballon d'eau chaude" : "La chaleur va aux radiateurs") : "La pompe est arrêtée")
+        .accessibilityLabel(pumping ? (toWater ? tr("La chaleur va au ballon d'eau chaude") : tr("La chaleur va aux radiateurs")) : tr("La pompe est arrêtée"))
     }
 
     private func node(_ symbol: String, _ label: String, on: Bool, tint: Color = NeoStyle.ember) -> some View {
@@ -218,7 +218,7 @@ struct BoilerLiveCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 Image(systemName: "drop.fill").foregroundStyle(NeoStyle.glacier)
                 value(f1(water))
-                Text("Eau chaude" + (target.map { " · réglée sur \(f0($0)) °C" } ?? "")).font(.caption).foregroundStyle(NeoStyle.ink2)
+                Text(tr("Eau chaude") + (target.map { tr(" · réglée sur \(f0($0)) °C") } ?? "")).font(.caption).foregroundStyle(NeoStyle.ink2)
                 if let target, target > 20 {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
@@ -237,14 +237,14 @@ struct BoilerLiveCard: View {
         HStack(alignment: .top, spacing: 8) {
             if let t = n("boilerTemp") {
                 let flow = n("flowTarget")
-                tile("thermometer.medium", f1(t), "Chaudière" + (flow != nil && burning && !toWater ? " · vise \(f0(flow!)) °C" : ""), NeoStyle.ember)
+                tile("thermometer.medium", f1(t), tr("Chaudière") + (flow != nil && burning && !toWater ? tr(" · vise \(f0(flow!)) °C") : ""), NeoStyle.ember)
             }
             if let o = n("outsideTemp") {
                 let meteo = model.home?.outside?.temperature
-                tile("sun.max", f1(o), "Dehors, à sa sonde" + (meteo.map { " · météo \(f1($0)) °C" } ?? ""), NeoStyle.thermal(o))
+                tile("sun.max", f1(o), tr("Dehors, à sa sonde") + (meteo.map { tr(" · météo \(f1($0)) °C") } ?? ""), NeoStyle.thermal(o))
             }
             if let fl = n("flueTemp") {
-                tile("wind", f0(fl), "Fumées", NeoStyle.ink3)
+                tile("wind", f0(fl), tr("Fumées"), NeoStyle.ink3)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -282,12 +282,12 @@ struct BoilerLiveCard: View {
                         Text(k.label).font(.subheadline).foregroundStyle(NeoStyle.ink)
                         Spacer()
                         if saving.contains(k.key) { ProgressView().controlSize(.small) }
-                        stepper("minus", disabled: saving.contains(k.key) || v <= b.min, label: "\(k.label) : baisser d'un degré") { step(k.key, -1) }
+                        stepper("minus", disabled: saving.contains(k.key) || v <= b.min, label: tr("\(k.label) : baisser d'un degré")) { step(k.key, -1) }
                         Text("\(f0(v)) °C")
                             .font(.headline.monospacedDigit())
                             .foregroundStyle(want[k.key] != nil ? NeoStyle.ember : NeoStyle.ink)
                             .frame(minWidth: 62)
-                        stepper("plus", disabled: saving.contains(k.key) || v >= b.max, label: "\(k.label) : monter d'un degré") { step(k.key, 1) }
+                        stepper("plus", disabled: saving.contains(k.key) || v >= b.max, label: tr("\(k.label) : monter d'un degré")) { step(k.key, 1) }
                     }
                     .padding(.vertical, 8).padding(.horizontal, 12)
                     .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.05)))
@@ -296,9 +296,9 @@ struct BoilerLiveCard: View {
             if let program = latest("boilerMode"), bounds("boilerMode") != nil {
                 let current = Int(want["boilerMode"] ?? program)
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Programme" + (device.flag("ecoMode") == true ? " · régime économique" : "") + (device.flag("partyMode") == true ? " · régime confort" : ""))
+                    Text(tr("Programme") + (device.flag("ecoMode") == true ? tr(" · régime économique") : "") + (device.flag("partyMode") == true ? tr(" · régime confort") : ""))
                         .font(.subheadline).foregroundStyle(NeoStyle.ink)
-                    Picker("Programme", selection: Binding(get: { current }, set: { choose($0, from: Int(program)) })) {
+                    Picker(tr("Programme"), selection: Binding(get: { current }, set: { choose($0, from: Int(program)) })) {
                         ForEach([0, 1, 2], id: \.self) { Text(Self.programs[$0] ?? "\($0)").tag($0) }
                     }
                     .pickerStyle(.segmented)
@@ -371,19 +371,19 @@ struct BoilerLiveCard: View {
     private var facts: some View {
         VStack(spacing: 0) {
             if !canSet, let room = n("roomTarget") {
-                fact("Consigne d'ambiance", "\(f0(room)) °C" + (n("roomTargetReduced").map { " · \(f0($0)) °C en réduit" } ?? ""))
+                fact(tr("Consigne d'ambiance"), "\(f0(room)) °C" + (n("roomTargetReduced").map { tr(" · \(f0($0)) °C en réduit") } ?? ""))
             }
             if let slope = n("curveSlope") {
-                fact("Courbe de chauffe", "pente \(f1(slope))" + (n("curveLevel").map { " · niveau \($0 > 0 ? "+" : "")\(f0($0)) K" } ?? ""))
+                fact(tr("Courbe de chauffe"), tr("pente \(f1(slope))") + (n("curveLevel").map { tr(" · niveau \($0 > 0 ? "+" : "")\(f0($0)) K") } ?? ""))
             }
             if !canSet, let program = n("boilerMode") {
-                fact("Programme", Self.programs[Int(program)] ?? "n° \(Int(program))")
+                fact(tr("Programme"), Self.programs[Int(program)] ?? "n° \(Int(program))")
             }
             if let day {
-                fact(day.spanH >= 23 ? "Depuis hier" : "Depuis \(f0(day.spanH)) h", "\(f0(day.starts)) démarrage\(day.starts > 1 ? "s" : "") · \(Fmt.number(day.hours, compact: true)) h de flamme")
+                fact(day.spanH >= 23 ? tr("Depuis hier") : tr("Depuis \(f0(day.spanH)) h"), tr("\(f0(day.starts)) démarrage\(day.starts > 1 ? "s" : "") · \(Fmt.number(day.hours, compact: true)) h de flamme"))
             }
             if let starts = n("burnerStarts"), let hours = n("burnerHours") {
-                fact("Depuis sa mise en service", "\(f0(starts)) démarrages · \(f0(hours)) h de flamme" + (starts > 0 ? " · \(f0(hours * 60 / starts)) min par démarrage" : ""))
+                fact(tr("Depuis sa mise en service"), tr("\(f0(starts)) démarrages · \(f0(hours)) h de flamme") + (starts > 0 ? tr(" · \(f0(hours * 60 / starts)) min par démarrage") : ""))
             }
         }
     }
@@ -406,10 +406,10 @@ struct BoilerLiveCard: View {
             note("exclamationmark.circle.fill", err, NeoStyle.alert)
         }
         if let drift = link?.clockDriftMin, abs(drift) >= 5 {
-            note("clock", "L'horloge de la chaudière \(drift < 0 ? "retarde" : "avance") de \(f0(abs(drift))) min : ses programmes horaires sont décalés d'autant.", NeoStyle.amber)
+            note("clock", tr("L'horloge de la chaudière \(drift < 0 ? tr("retarde") : tr("avance")) de \(f0(abs(drift))) min : ses programmes horaires sont décalés d'autant."), NeoStyle.amber)
         }
         if let fault = link?.faults?.first {
-            note("exclamationmark.circle", "Dernier défaut gardé en mémoire : \(fault.code), le \(fault.at.map { faultDate($0) } ?? "date inconnue").", NeoStyle.amber)
+            note("exclamationmark.circle", tr("Dernier défaut gardé en mémoire : \(fault.code), le \(fault.at.map { faultDate($0) } ?? tr("date inconnue"))."), NeoStyle.amber)
         }
     }
 
@@ -425,8 +425,8 @@ struct BoilerLiveCard: View {
 
     private func faultDate(_ ms: Double) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "fr_FR")
-        f.dateFormat = "d MMMM yyyy"
+        f.locale = L10n.locale
+        f.dateFormat = tr("d MMMM yyyy")
         return f.string(from: Fmt.date(ms: ms))
     }
 
